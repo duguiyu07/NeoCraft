@@ -1,0 +1,46 @@
+import base64
+import os
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from guide_agent import retrieval
+from guide_agent.contracts import Context, Evidence
+from guide_agent.model import mock_context
+
+
+def test_missing_model_keeps_search_offline(tmp_path, monkeypatch):
+    monkeypatch.setenv("GUIDE_MODEL_DIR", str(tmp_path))
+    app = FastAPI()
+    app.include_router(retrieval.router())
+    response = TestClient(app).post("/internal/guide/embed", json={"model": retrieval.MODEL, "texts": ["茶"]})
+    assert response.status_code == 503
+
+
+def test_context_order():
+    ctx = Context(purpose="compare", sources=[
+        Evidence(title="甲", excerpt="龙泉青瓷有青色釉面。", place=""),
+        Evidence(title="乙", excerpt="景德镇有悠久的制瓷历史。", place="")])
+    text = mock_context(ctx)
+    assert text.index("龙泉") < text.index("景德镇")
+
+
+@pytest.mark.skipif(not (Path(os.getenv("GUIDE_MODEL_DIR","models")) / "model_quantized.onnx").exists(),
+                    reason="fetch local BGE weights first")
+def test_real_vectors_deltas_and_recovery():
+    app = FastAPI()
+    app.include_router(retrieval.router())
+    client = TestClient(app)
+
+    def post(path, **values):
+        return client.post("/internal/guide/"+path, json={"model": retrieval.MODEL, **values})
+
+    a,b = post("embed",texts=["绿茶制作技艺，西湖龙井的采摘炒制","京剧是舞台上的表演艺术"]).json()
+    assert len(base64.b64decode(a)) == 2048
+    assert post("index",previous="",generation="a",remove=[],vectors={"tea:1":[a],"opera:1":[b]}).is_success
+    assert post("search",generation="a",text="怎么炒制茶叶").json()[0]["key"] == "tea:1"
+    assert post("index",previous="a",generation="b",remove=["tea:1"],vectors={}).is_success
+    assert post("search",generation="a",text="茶").status_code == 409
+    assert len(post("search",generation="b",text="茶").json()) == 1
+    assert not post("index",previous="a",generation="c",remove=[],vectors={}).json()["generation"]

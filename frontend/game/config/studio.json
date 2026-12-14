@@ -1,0 +1,21 @@
+{
+  "type":"map","version":"1.10","orientation":"orthogonal","renderorder":"right-down","infinite":false,
+  "width":1672,"height":941,"tilewidth":1,"tileheight":1,"tilesets":[],"nextlayerid":3,"nextobjectid":13,
+  "layers":[
+    {"type":"imagelayer","id":1,"name":"background","x":0,"y":0,"visible":true,"opacity":1,"image":"../../public/game/studio-spring.webp"},
+    {"type":"objectgroup","id":2,"name":"game","x":0,"y":0,"visible":true,"opacity":1,"objects":[
+      {"id":1,"name":"spawn","x":663.575,"y":679.611,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":2,"name":"floor","x":0,"y":0,"width":0,"height":0,"rotation":0,"visible":true,"polygon":[{"x":271.7,"y":623.151},{"x":675.07,"y":519.641},{"x":986.48,"y":533.233},{"x":1170.4,"y":721.433},{"x":1233.1,"y":839.581},{"x":405.46,"y":844.809}]},
+      {"id":3,"name":"exit","x":161.975,"y":325.168,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":4,"name":"exit.stop","x":327.085,"y":638.834,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":5,"name":"exit.hit","x":0,"y":167.289,"width":303.05,"height":423.45,"rotation":0,"visible":true},
+      {"id":6,"name":"teacher","x":876.755,"y":380.582,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":7,"name":"teacher.stop","x":705.375,"y":657.654,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":8,"name":"teacher.hit","x":788.975,"y":423.45,"width":158.84,"height":230.022,"rotation":0,"visible":true},
+      {"id":9,"name":"teacher.actor","x":876.755,"y":636.743,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":10,"name":"vat","x":1412.84,"y":414.04,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":11,"name":"vat.stop","x":1136.96,"y":737.117,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":12,"name":"vat.hit","x":1149.5,"y":419.268,"width":522.5,"height":369.081,"rotation":0,"visible":true}
+    ]}
+  ]
+}

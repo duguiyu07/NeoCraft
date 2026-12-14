@@ -1,0 +1,67 @@
+/* Identity and discussion */
+.member-avatar {position:relative;overflow:visible;isolation:isolate}
+.member-avatar img {border-radius:inherit}
+.official-badge {position:absolute;right:-3%;bottom:-3%;display:grid;place-items:center;background:#1687ee;color:white;border:1.5px solid var(--nc-paper);border-radius:50%;width:42%;aspect-ratio:1}
+.profile-uid {color:var(--nc-muted);font-variant-numeric:tabular-nums}
+.nav-tool,.community-bottom-nav a>span {position:relative}
+.unread-badge,.inbox nav b {border-radius:25px;background:#df4256;color:white;font:600 11px/17px system-ui;text-align:center;padding-inline:5px;min-width:17px}
+.unread-badge {position:absolute;right:-6px;top:-4px}
+.reading-comments li.thread-row {display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding-block:12px;scroll-margin:30px}
+.thread-row[data-child=true]{margin-left:46px}
+.thread-row[data-child=true] .member-avatar {width:28px;height:28px}
+.thread-row[data-focus=true] {animation:spot 3s ease;border-radius:12px}
+@keyframes spot {0%,55% {background:var(--nc-soft);box-shadow:0 0 0 7px var(--nc-soft)}}
+.thread-name {font-size:.92rem;color:var(--nc-muted);font-weight:600}
+.reading-comments li.thread-row p {margin:4px 0;line-height:1.65}
+.reading-comments li.thread-row time {margin:0}
+.thread-row p a,.thread-name a:hover,.notice-name:hover {color:var(--nc-accent);font-weight:600}
+.post-owner {font-size:.73rem;margin-left:8px;vertical-align:middle;background:color-mix(in srgb,var(--nc-danger) 11%,transparent);color:var(--nc-danger);padding:2px 7px;border-radius:16px}
+.thread-buttons,.notice-buttons {display:flex;align-items:center;gap:18px;margin-top:7px}
+.thread-buttons button,.notice-buttons button {display:inline-flex;align-items:center;gap:5px;font-size:.9rem;color:var(--nc-muted);min-height:30px}
+.thread-buttons button[aria-pressed=true],.notice-buttons button[aria-pressed=true]{color:#e44a61}
+.thread-buttons button:hover,.notice-buttons button:hover {color:var(--nc-ink)}
+.reply-target {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem;color:var(--nc-muted)}
+.reading-compose {grid-template-columns:minmax(0,1fr)}
+.mention-input {position:relative}
+.mention-options {position:absolute;bottom:100%;left:0;width:min(330px,100%);max-height:25dvh;overflow:auto;border-radius:14px;background:var(--nc-paper);box-shadow:0 6px 25px #0002;padding:5px;z-index:5}
+.mention-options button,.reading-compose .mention-options button {display:flex;align-items:center;justify-content:start;gap:9px;padding:6px 10px;background:transparent;color:var(--nc-ink);width:100%;text-align:left}
+.mention-options button:is(:hover,[aria-selected=true]) {background:var(--nc-soft)}
+.mention-options small {margin-left:auto;color:var(--nc-muted);white-space:nowrap}
+.mention-options .member-avatar{width:27px;height:27px}
+.mention-options button>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Inbox */
+.community-page.inbox {max-width:960px;width:100%;padding-top:30px}
+.inbox nav {display:flex;gap:6px;padding-bottom:17px;border-bottom:1px solid var(--nc-line)}
+.inbox nav button {display:flex;gap:5px;align-items:center;justify-content:center;border-radius:24px;padding:11px 18px;font-size:1.04rem;white-space:nowrap;color:var(--nc-muted)}
+.inbox nav button[aria-pressed=true],.inbox nav button:hover {background:var(--nc-soft);color:var(--nc-ink);font-weight:680}
+.inbox-row {display:flex;align-items:flex-start;gap:19px;padding-top:26px;overflow-wrap:anywhere}
+.notice-face .member-avatar {width:51px;height:51px;font-size:1.25rem}
+.notice-body {flex:1;min-width:0;padding-bottom:25px;border-bottom:1px solid var(--nc-line)}
+.notice-name {font-weight:720;line-height:1.5;font-size:1.05rem}
+.inbox-row[data-unread=true] .notice-name::after {display:inline-block;content:'';background:#ec5261;width:7px;height:7px;border-radius:50%;margin:0 0 3px 9px}
+.notice-copy {display:block;text-align:left;line-height:1.65;color:var(--nc-muted);font-size:.91rem}
+.notice-copy time {margin-left:7px;font-size:.85rem}
+.notice-copy p {color:var(--nc-ink);font-size:1rem;white-space:pre-wrap;margin-top:6px}
+.notice-copy blockquote {border-left:4px solid var(--nc-line);padding-left:9px;margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notice-cover {width:62px;height:62px;flex:none;overflow:hidden;border-radius:8px;background:var(--nc-soft)}
+.notice-cover img {width:100%;height:100%;object-fit:cover}
+.notice-cover span {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:16px;margin:7px}
+.notice-buttons {gap:12px;margin-top:12px}
+.notice-buttons button {min-height:37px;padding:0 14px;border:1px solid var(--nc-line);border-radius:24px;color:var(--nc-ink)}
+.notice-buttons button[aria-pressed] {width:37px;padding:0;justify-content:center}
+.notice-body form {margin-top:14px}
+.notice-body .mention-input textarea {min-height:85px;width:100%}
+@media(max-width:600px){
+  .inbox nav {gap:2px;justify-content:space-between}
+  .inbox nav button {font-size:clamp(.8rem,3.5vw,.94rem);padding:9px 2.2vw;gap:3px}
+  .inbox-row {gap:11px;padding-top:20px}
+  .notice-face .member-avatar {width:38px;height:38px;font-size:1rem}
+  .notice-cover {width:46px;height:46px}
+  .notice-copy time {display:inline-block;margin-left:3px}
+  .thread-row[data-child=true]{margin-left:32px}
+}
+
+.inbox-row .notice-copy {width:100%;overflow-wrap:anywhere}
+.inbox-row .notice-copy p {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.reading-comments .thread-row>div {min-width:0;overflow-wrap:anywhere}
+.account-avatar:has(.official-badge) {overflow:visible}

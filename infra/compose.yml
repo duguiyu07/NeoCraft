@@ -1,0 +1,167 @@
+name: neocraft
+
+x-official-build-args: &official-build-args
+  OFFICIAL_IMAGE_REGISTRY: ${OFFICIAL_IMAGE_REGISTRY:-}
+
+x-local-logging: &local-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  mysql:
+    logging: *local-logging
+    image: ${OFFICIAL_IMAGE_REGISTRY:-}mysql:8.4.11
+    environment:
+      MYSQL_DATABASE: reimagine
+      MYSQL_USER: reimagine
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-local-reimagine}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local-root-reimagine}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --user=\"$$MYSQL_USER\" --password=\"$$MYSQL_PASSWORD\" --database=\"$$MYSQL_DATABASE\" -h 127.0.0.1 -e 'SELECT 1' >/dev/null 2>&1"]
+      start_period: 2m
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    networks: [services]
+
+  redis:
+    logging: *local-logging
+    image: ${OFFICIAL_IMAGE_REGISTRY:-}redis:7.4.8-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks: [services]
+
+  agent:
+    image: neocraft-agent:v0.3.3
+    volumes:
+      - ../agent/models:/app/models:ro
+    logging: *local-logging
+    build:
+      context: ..
+      dockerfile: agent/Dockerfile
+      args: *official-build-args
+    environment:
+      AGENT_INTERNAL_KEY: ${AGENT_INTERNAL_KEY:-local-demo-agent-change-for-use-outside-compose}
+      GUIDE_MODEL_MODE: ${GUIDE_MODEL_MODE:-deepseek}
+      GUIDE_LLM_URL: ${GUIDE_LLM_URL:-}
+      GUIDE_LLM_MODEL: ${GUIDE_LLM_MODEL:-}
+      BUPT_API_KEY: ${BUPT_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      GUIDE_MOCK_DELAY_MS: ${GUIDE_MOCK_DELAY_MS:-180}
+      GUIDE_DEMO_FAULTS: ${GUIDE_DEMO_FAULTS:-0}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 25s
+      retries: 12
+    networks: [services, agent_egress]
+
+  backend:
+    image: neocraft-backend:v0.4.0
+    logging: *local-logging
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+      args: *official-build-args
+    environment:
+      JAVA_BIND: 0.0.0.0
+      SITE_ORIGIN: ${SITE_ORIGIN:-http://localhost:${SITE_PORT:-5280}}
+      JDBC_URL: jdbc:mysql://mysql:3306/reimagine?connectionTimeZone=UTC&sslMode=DISABLED&allowPublicKeyRetrieval=true
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-local-reimagine}
+      REDIS_HOST: redis
+      CONTENT_ROOT: /content
+      NEOCRAFT_GEOCODER_URL: ${NEOCRAFT_GEOCODER_URL-https://photon.komoot.io}
+      CONTENT_SEED: /seed
+      AGENT_URL: http://agent:8000
+      AGENT_INTERNAL_KEY: ${AGENT_INTERNAL_KEY:-local-demo-agent-change-for-use-outside-compose}
+      GUIDE_HMAC_KEY: ${GUIDE_HMAC_KEY:-local-demo-only-private-visitor-key}
+      GUIDE_VECTOR_ENABLED: ${GUIDE_VECTOR_ENABLED:-true}
+      GUIDE_MEMORY_ENABLED: ${GUIDE_MEMORY_ENABLED:-true}
+      GUIDE_TRAVEL_ENABLED: ${GUIDE_TRAVEL_ENABLED:-true}
+      GUIDE_AI_ACCESS: ${GUIDE_AI_ACCESS:-all}
+      GUIDE_ANALYTICS_ENABLED: ${GUIDE_ANALYTICS_ENABLED:-true}
+      GUIDE_CAMPUS_CIDRS: ${GUIDE_CAMPUS_CIDRS:-}
+      GUIDE_TRUSTED_PROXY: 172.30.218.10/32
+      GUIDE_POLICY_VERSION: ${GUIDE_POLICY_VERSION:-2026-12-13.1}
+      GUIDE_PRIVACY_CONTROLLER: ${GUIDE_PRIVACY_CONTROLLER:-新造物 / NeoCraft 本地演示}
+      GUIDE_PRIVACY_CONTACT: ${GUIDE_PRIVACY_CONTACT:-}
+      GUIDE_DEMO_EVENTS: ${GUIDE_DEMO_EVENTS:-false}
+      GUIDE_TIMEOUT_MS: ${GUIDE_TIMEOUT_MS:-29000}
+      GUIDE_MAX_PARALLEL: ${GUIDE_MAX_PARALLEL:-16}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ../content-data:/seed:ro
+      - content_volume:/content
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /api/healthz HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; read -r line <&3; [[ $$line == *' 200 '* ]]"]
+      start_period: 3m
+      interval: 5s
+      timeout: 15s
+      retries: 36
+    networks: [services]
+
+  frontend:
+    image: neocraft-frontend:v0.4.0
+    logging: *local-logging
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args: *official-build-args
+    environment:
+      JAVA_API_ORIGIN: http://backend:8080
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/favicon.svg').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 25s
+      retries: 15
+    networks: [services]
+
+  nginx:
+    logging: *local-logging
+    image: ${OFFICIAL_IMAGE_REGISTRY:-}nginx:1.28.2-alpine
+    ports:
+      - "127.0.0.1:${SITE_PORT:-5280}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx-upstreams.conf:/etc/nginx/upstreams.conf:ro
+      - ./nginx-site.conf:/etc/nginx/site.conf:ro
+    networks:
+      edge: {}
+      services:
+        ipv4_address: 172.30.218.10
+
+volumes:
+  mysql_data:
+    name: ${NEOCRAFT_MYSQL_VOLUME:-${COMPOSE_PROJECT_NAME}_mysql_data}
+  redis_data:
+  content_volume:
+    name: ${NEOCRAFT_CONTENT_VOLUME:-${COMPOSE_PROJECT_NAME}_content_volume}
+
+networks:
+  edge: {}
+  services:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.218.0/24
+  agent_egress: {}
+

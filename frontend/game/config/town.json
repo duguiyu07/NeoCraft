@@ -1,0 +1,24 @@
+{
+  "type":"map","version":"1.10","orientation":"orthogonal","renderorder":"right-down","infinite":false,
+  "width":1672,"height":941,"tilewidth":1,"tileheight":1,"tilesets":[],"nextlayerid":3,"nextobjectid":16,
+  "layers":[
+    {"type":"imagelayer","id":1,"name":"background","x":0,"y":0,"visible":true,"opacity":1,"image":"../../public/game/town-spring.webp"},
+    {"type":"objectgroup","id":2,"name":"game","x":0,"y":0,"visible":true,"opacity":1,"objects":[
+      {"id":1,"name":"spawn","x":1170.4,"y":620.014,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":2,"name":"floor","x":0,"y":0,"width":0,"height":0,"rotation":0,"visible":true,"polygon":[{"x":175.56,"y":603.286},{"x":532.95,"y":515.459},{"x":935.275,"y":515.459},{"x":1389.85,"y":589.693},{"x":1274.9,"y":683.793},{"x":879.89,"y":850.037},{"x":358.435,"y":829.126}]},
+      {"id":13,"name":"shop","x":598,"y":231,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":14,"name":"shop.stop","x":625,"y":609,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":15,"name":"shop.hit","x":450,"y":245,"width":265,"height":284,"rotation":0,"visible":true},
+      {"id":3,"name":"vendor","x":485.925,"y":369.081,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":4,"name":"vendor.stop","x":656.26,"y":614.787,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":5,"name":"vendor.hit","x":391.875,"y":410.903,"width":182.875,"height":219.567,"rotation":0,"visible":true},
+      {"id":6,"name":"vendor.actor","x":485.925,"y":625.242,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":7,"name":"stall","x":214.225,"y":333.532,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":8,"name":"stall.stop","x":303.05,"y":595.967,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":9,"name":"stall.hit","x":75.24,"y":271.844,"width":311.41,"height":288.573,"rotation":0,"visible":true},
+      {"id":10,"name":"door","x":1304.16,"y":257.207,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":11,"name":"door.stop","x":1271.765,"y":588.648,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":12,"name":"door.hit","x":1006.335,"y":120.239,"width":593.56,"height":426.587,"rotation":0,"visible":true}
+    ]}
+  ]
+}

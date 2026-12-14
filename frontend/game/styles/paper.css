@@ -1,0 +1,67 @@
+/* Bright enamel signs and inked edges echo the illustrated spring scenery. */
+:root {
+  --wood:linear-gradient(#ad5736,#8e412c);
+  --gold:#fff1c8;
+  --shade:0 3px 0 #533628,0 6px 9px #452e1526;
+}
+.home,.location,.tools button,.mission,.spot { outline:2px solid #44332a; outline-offset:0 }
+.home,.location,.spot,.tools button { border-width:2px }
+.home,.tools button:last-child { background:#ae4d2d }
+.location,.tools button,.spot { background:#205655 }
+.location { border-radius:12px; font-family:inherit; font-size:17px }
+.location:before,.location:after { display:none }
+.mission { background:#fff5d3; border-color:#ffc875; border-radius:16px }
+.spot { box-shadow:0 3px 0 #44332a; }
+.spot[data-active=true] { background:#ffda73 }
+.spot b { background:#bb441e }
+.portrait.artist { background:url('/game/artist.webp') no-repeat center / contain }
+.leave { position:absolute; top:calc(var(--top) + 53px); left:var(--left); padding:9px 16px; border-radius:24px; color:var(--paper); background:#205655; font-size:14px; border:2px solid var(--paper) }
+.stage:has([data-spot=exit]:not([hidden])) .leave { display:none }
+.window-art { position:absolute; left:695px; top:124px; width:207px; z-index:1; pointer-events:none; mix-blend-mode:multiply }
+.flower { display:block; width:100%; height:auto; overflow:visible }
+.paper.cut { width:min(870px,100%); background:#fff4d9; border-radius:22px }
+.paper-game nav { display:flex; gap:10px; margin:13px 0 8px }
+.paper-game nav button { min-width:52px; border-radius:12px; padding:3px 11px; min-height:36px; gap:3px; font-size:15px }
+.paper-game nav button:not([aria-pressed=true]) { color:#80502f; background:#f3deb0; box-shadow:0 2px #d9b885 }
+.paper-game nav button[aria-pressed=true] { background:#b54425; box-shadow:0 2px #7d2d20 }
+.cut-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:24px }
+.cut-board { position:relative; width:100%; aspect-ratio:1; border-radius:50%; background:#fffcf2; border:2px solid #edd5a1; box-shadow:inset 0 0 25px #96550121 }
+.cut-board button { position:absolute; clip-path:polygon(0 0,100% 0,69% 100%,31% 100%); height:26%; min-height:0; padding:0; background:transparent; box-shadow:none; touch-action:manipulation }
+.cut-board button:focus-visible { background:#fda51b33; box-shadow:inset 0 0 0 3px #205655 }
+.cut-board path { transition:fill .16s }
+.cut-info p { margin:12px 0; font-size:15px; line-height:1.65 }
+.cut-info strong { color:#11635a }
+.cut-goal { display:flex; align-items:center; gap:14px; padding:7px 13px; background:#f3dfb9; border-radius:14px; font-size:14px; line-height:1.7 }
+.cut-goal .flower { width:94px; flex-shrink:0 }
+.cut-tips { color:#8a471d; margin-top:6px; font-size:14px; min-height:24px }
+.cut-info .actions { margin-top:12px }
+.cut-info .actions button { padding:6px 13px; gap:4px }
+.pigments { display:flex; gap:6px; flex-wrap:wrap }
+.pigments button { background:#fffcf2; color:#532e24; padding:4px 9px; font-size:13px; box-shadow:none }
+.pigments button[aria-pressed=true] { outline:2px solid #205655 }
+.pigments i { width:17px; height:17px; border-radius:50% }
+@media(max-width:700px),(max-height:530px) {
+  .paper.cut { padding:20px }
+  .paper-game nav { gap:6px }
+  .paper-game nav button { min-width:38px; padding:5px 8px; min-height:32px }
+  .cut-body { gap:10px }
+  .cut-goal { padding:4px 7px; gap:7px; font-size:13px }
+  .cut-goal .flower { width:68px }
+  .cut-info p { font-size:13px; margin:6px 0 }
+  .cut-info .actions { gap:6px; margin-top:6px }
+  .cut-info .actions button { padding-inline:10px; font-size:13px; min-height:36px }
+  .cut-info h2 { margin:0 0 5px; font-size:21px }
+  .cut-tips { font-size:13px; min-height:19px }
+}
+@media(max-width:620px) {
+  .cut-body { grid-template-columns:1fr }
+  .cut-board { width:min(100%,36dvh); justify-self:center }
+  .cut-info h2 { text-align:center }
+}
+@media(max-height:510px) and (min-width:621px) {
+  .cut-body { grid-template-columns:min(40%,60dvh) 1fr }
+  .paper-game nav { margin:0 0 8px 14px; display:inline-flex }
+  .cut-info h2 { display:inline-block; vertical-align:middle; margin-right:10px; font-size:18px }
+  .cut-goal { display:inline-flex; vertical-align:middle; max-width:70% }
+  .cut-goal .flower { width:51px }
+}

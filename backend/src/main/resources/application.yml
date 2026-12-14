@@ -1,0 +1,66 @@
+server:
+  address: ${JAVA_BIND:127.0.0.1}
+  port: ${JAVA_PORT:8080}
+  forward-headers-strategy: none
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: reimagine_admin_csrf
+        http-only: true
+        same-site: strict
+  tomcat:
+    max-swallow-size: 10MB
+spring:
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${JDBC_URL:jdbc:mysql://127.0.0.1:3306/reimagine?connectionTimeZone=UTC}
+    username: ${MYSQL_USER:reimagine}
+    password: ${MYSQL_PASSWORD:local-reimagine}
+    hikari:
+      maximum-pool-size: 12
+      connection-timeout: 4000
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 1s
+      timeout: 2s
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
+  flyway:
+    enabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+    arg-name-based-constructor-auto-mapping: true
+
+site:
+  content-root: ${CONTENT_ROOT:../content-data}
+  content-seed: ${CONTENT_SEED:../content-data}
+  geocoder-url: "${NEOCRAFT_GEOCODER_URL:https://photon.komoot.io}"
+  origin: ${SITE_ORIGIN:http://localhost:5280}
+  trusted-proxy: "${GUIDE_TRUSTED_PROXY:}"
+  agent-url: ${AGENT_URL:http://127.0.0.1:8000}
+  agent-key: ${AGENT_INTERNAL_KEY:local-demo-agent-change-for-use-outside-compose}
+  visitor-key: ${GUIDE_HMAC_KEY:local-demo-only-private-visitor-key}
+  default-access: ${GUIDE_AI_ACCESS:all}
+  max-parallel: ${GUIDE_MAX_PARALLEL:16}
+  timeout-ms: ${GUIDE_TIMEOUT_MS:29000}
+  campus-cidrs: "${GUIDE_CAMPUS_CIDRS:}"
+  geoip-file: "${GUIDE_GEOIP_FILE:}"
+  consent-version: ${GUIDE_POLICY_VERSION:2026-12-13.1}
+  controller: ${GUIDE_PRIVACY_CONTROLLER:新造物 / NeoCraft 本地演示}
+  contact: "${GUIDE_PRIVACY_CONTACT:}"
+  analytics-enabled: ${GUIDE_ANALYTICS_ENABLED:true}
+  demo-events: ${GUIDE_DEMO_EVENTS:false}
+

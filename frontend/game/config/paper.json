@@ -1,0 +1,21 @@
+{
+  "type":"map","version":"1.10","orientation":"orthogonal","renderorder":"right-down","infinite":false,
+  "width":1672,"height":941,"tilewidth":1,"tileheight":1,"tilesets":[],"nextlayerid":3,"nextobjectid":13,
+  "layers":[
+    {"type":"imagelayer","id":1,"name":"background","x":0,"y":0,"visible":true,"opacity":1,"image":"../../public/game/paper.webp"},
+    {"type":"objectgroup","id":2,"name":"game","x":0,"y":0,"visible":true,"opacity":1,"objects":[
+      {"id":1,"name":"spawn","x":660,"y":740,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":2,"name":"floor","x":0,"y":0,"width":0,"height":0,"rotation":0,"visible":true,"polygon":[{"x":148,"y":716},{"x":451,"y":605},{"x":1054,"y":605},{"x":1170,"y":847},{"x":127,"y":847}]},
+      {"id":3,"name":"artist","x":870,"y":428,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":4,"name":"artist.stop","x":690,"y":706,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":5,"name":"artist.hit","x":782,"y":466,"width":176,"height":230,"rotation":0,"visible":true},
+      {"id":6,"name":"artist.actor","x":870,"y":690,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":7,"name":"exit","x":135,"y":371,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":8,"name":"exit.stop","x":205,"y":713,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":9,"name":"exit.hit","x":0,"y":160,"width":241,"height":512,"rotation":0,"visible":true},
+      {"id":10,"name":"bench","x":1340,"y":438,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":11,"name":"bench.stop","x":1035,"y":737,"width":0,"height":0,"rotation":0,"visible":true,"point":true},
+      {"id":12,"name":"bench.hit","x":1130,"y":384,"width":542,"height":477,"rotation":0,"visible":true}
+    ]}
+  ]
+}

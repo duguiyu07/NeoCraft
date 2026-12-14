@@ -1,0 +1,20 @@
+NeoCraft · 地图数据来源 / Map data
+
+全球地形、国家名称和海外国境线 / Global relief, country labels and international boundaries
+Natural Earth · public domain
+https://www.naturalearthdata.com/about/terms-of-use/
+https://www.naturalearthdata.com/downloads/50m-cultural-vectors/
+
+中国大陆近景地形 / Mainland China terrain
+Mapzen Terrain Tiles. SRTM / GMTED2010 elevation data and NOAA ETOPO1 bathymetry.
+SRTM and GMTED2010 data courtesy of the U.S. Geological Survey.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+分级地名 / Place labels
+GeoNames contributors · Creative Commons Attribution 4.0
+https://www.geonames.org/export/
+https://creativecommons.org/licenses/by/4.0/
+
+NeoCraft 对全球地形重新采样和晕渲，对中国近景地形分片，对海外国境线分类绘制，并按缩放等级和地理范围筛选地名。
+NeoCraft resamples and shades global relief, tiles mainland relief, styles international boundaries by category, and filters labels by scale and area.

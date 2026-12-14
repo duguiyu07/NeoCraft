@@ -1,0 +1,57 @@
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<p align="center"><img src="logo_tempt.png" width="750" alt="NeoCraft — Craft a new everyday"></p>
+
+---
+
+[Try NeoCraft online](https://cr.salmon-isle.com)
+
+**NeoCraft** is a community for exploring cultures around the world with an AI guide.
+
+- **Explore the globe.** Discover living traditions, local crafts, and stories from cities around the world on an interactive 3D map.
+- **Share your interests.** Publish posts with photos, join discussions, or read with an AI guide that suggests related stories and can remember your interests with your permission.
+- **Try a craft.** Visit Baiyi Town to design a Bai tie-dye pattern, solve Yuxian paper-cutting puzzles, and save your creations.
+
+NeoCraft uses a Next.js 16 and React 19 frontend written in TypeScript, with WebGL for the globe and Phaser 4 for the interactive town. The Java 21 and Spring Boot 4 backend organizes the application by domain. Java manages access and application state, while Python handles semantic search and language model calls.
+
+*Craft a new everyday.*
+
+## Contributing
+
+We welcome contributions made with AI coding agents. Before opening a pull request, read the [contribution guide](CONTRIBUTING.md) and ask your agent to follow it. It covers the architecture, local setup, feature development, testing, and the pull request workflow.
+
+You can start with this prompt.
+
+> Read CONTRIBUTING.md and follow its workflow. Define the acceptance criteria, implement and test my idea, commit the changes on a separate branch, push it, and open a pull request against the upstream repository.
+>
+> My idea is …
+
+For example, you could propose a new craft for Baiyi Town or describe how you want posts to look on a phone. Choose a model suited to the task and review the changes and test results before submission. All pull requests are subject to code review.
+
+## Technology and design
+
+| Area | Technologies | What they do |
+| --- | --- | --- |
+| Backend | Java 21, Spring Boot, MySQL, Redis | Manage content, keep published versions consistent, and coordinate concurrent updates |
+| Frontend | Next.js, React, TypeScript, Three.js | Render the globe and load map details as users zoom in |
+| AI guide | FastAPI, RAG, BGE, ONNX Runtime | Retrieve relevant passages and answer questions across posts |
+| Interactive crafts | Phaser, Tiled, React | Model craft techniques and turn them into playable challenges |
+
+1. **Geographic discovery.** Locations connect cultural references and community posts on the same globe.
+2. **Guided reading.** Retrieval-augmented generation (RAG) and reading history help the guide find posts from natural language descriptions, compare articles, and suggest what to explore next.
+3. **Interactive heritage.** Tie-dye designs are saved as parameters so they can be drawn again. Paper-cutting puzzles use a state-space search to find the shortest solution from the current pattern.
+
+## Run locally
+
+Install Docker with Compose v2. From the repository root, run the following commands. Skip the copy step if you already have `infra/.env`.
+
+```sh
+cp -n infra/.env.example infra/.env
+docker compose -f infra/compose.yml up -d --build --wait --wait-timeout 600
+```
+
+The example configuration uses a mock model and requires no API key. Open the [local site](http://localhost:5280/) and register an account. The default port is 5280. Set `SITE_PORT` to change it.
+
+## License
+
+The [NeoCraft Noncommercial Source License](LICENSE) prohibits commercial use. If you distribute software that includes NeoCraft code or make its functionality available over a network, you must publish the complete corresponding source code under the same license. Third-party code, characters, and assets retain their own licenses.

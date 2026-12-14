@@ -1,0 +1,12 @@
+/* Pointer focus should follow the shape of the control, without a native outline. */
+@media (forced-colors: none) {
+  html :focus {outline: none !important}
+  html :is(button,a,input,select,textarea,summary,[role=button]) {-webkit-tap-highlight-color:transparent}
+  html[data-focus-mode="keyboard"] :focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nc-accent,#3d806d) 48%, transparent);
+  }
+  html:not([data-focus-mode="keyboard"]) :is(.community-card,.profile-upload,.compose-add,.admin-file-button):focus-within {
+    outline:none;
+  }
+  html[data-focus-mode] .bubble-compose input:focus-visible {box-shadow:none}
+}

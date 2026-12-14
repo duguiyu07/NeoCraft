@@ -1,0 +1,60 @@
+NeoCraft Noncommercial Source License 1.0
+
+Copyright © 2026 NeoCraft contributors
+
+1. Grant of rights
+
+Subject to the conditions below, the rights holders grant everyone permission
+to use, copy, modify, and distribute the project's original code and
+accompanying developer documentation free of charge for noncommercial purposes.
+
+2. Prohibition of commercial use
+
+Without separate written permission from the relevant rights holders, you may
+not use this project or any work incorporating its code for direct or indirect
+commercial gain. Commercial use includes sales, paid services, advertising
+revenue, delivery of commercial projects, and internal systems used in a
+company's profit-making activities.
+
+3. Source disclosure and licensing under the same terms
+
+This section applies to any project created by copying, modifying, or
+integrating all or part of this project's code into other software. When you
+deliver or distribute such a project to others, or make its functionality
+available to others over a network, you must meet all of the following
+conditions at that time.
+
+(1) Make the complete corresponding source code for the version you provide
+    publicly available at no charge. Include your changes, the source code of
+    the project incorporating this code, build scripts, and sample
+    configurations needed to run the software.
+
+(2) Provide a clearly visible link to the source code in the distribution
+    package or service interface. Keep the link active for as long as you
+    provide the software or service.
+
+(3) Apply this license to all code in that project that you have the right
+    to license. Retain the original copyright notices and the full text of
+    this license. Describe your changes and give the dates you made them.
+    Do not impose additional terms that restrict the rights granted above.
+
+You need not publish personal experiments conducted solely for private study,
+modification, or testing on a personal device if you do not make them available
+to others. When publishing source code, exclude secrets, personal data, and
+third-party material you have no right to publish. Explain how to obtain
+external dependencies.
+
+4. Third-party content
+
+Third-party code, fonts, maps, characters, models, images, articles, and user
+content are licensed by their respective rights holders. This license does not
+change their terms. Software that runs independently of this project,
+communicates with it only through public interfaces, and contains none of its
+code is outside the scope of this license.
+
+5. Disclaimer and termination
+
+The project is provided as is. To the extent permitted by law, the rights
+holders disclaim all warranties and liability for losses arising from use of
+the project. Your rights under this license terminate automatically if you
+violate any of the conditions above.

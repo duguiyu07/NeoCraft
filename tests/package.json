@@ -1,0 +1,8 @@
+{
+  "name": "neocraft-checks",
+  "private": true,
+  "type": "module",
+  "scripts": {"browser": "node browser.mjs", "api": "node acceptance.mjs"},
+  "devDependencies": {"playwright-core": "1.65.1"}
+}
+

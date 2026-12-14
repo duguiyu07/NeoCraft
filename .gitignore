@@ -1,0 +1,42 @@
+# Dependencies and build products
+node_modules/
+frontend/.next/
+frontend/next-env.d.ts
+*.tsbuildinfo
+backend/target/
+agent/.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+tests/results/
+coverage/
+*.jfr
+*.log
+
+# Local workspace and credentials
+.idea/
+*.iml
+.tools/
+.DS_Store
+Thumbs.db
+desktop.ini
+/frontend/AGENTS.md
+/frontend/CLAUDE.md
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Optional model files and proprietary runtime
+agent/models/
+frontend/public/guide/live2dcubismcore.min.js
+frontend/public/guide/model/*
+!frontend/public/guide/model/ReadMe.txt
+
+# Generated revisions and user uploads
+content-data/**/[0-9a-f]*-*-*-*-*.md
+content-data/media/uploads/
+

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "province",
+    "prompt": "带我去四川",
+    "outcome": "matched",
+    "action": "510000"
+  },
+  {
+    "id": "article",
+    "prompt": "打开龙泉青瓷烧制技艺",
+    "outcome": "matched",
+    "action": "longquan-celadon"
+  },
+  {
+    "id": "disambiguation",
+    "prompt": "打开剪纸",
+    "outcome": "ambiguous",
+    "choice": "yuxian-paper"
+  },
+  {
+    "id": "missing",
+    "prompt": "打开火星省",
+    "outcome": "unmatched"
+  },
+  {
+    "id": "knowledge",
+    "prompt": "龙泉青瓷的釉色和烧制有什么特点？两句话就好。",
+    "outcome": "conversation",
+    "review": "对照龙泉青瓷烧制技艺正文，核对青色系釉色和烧制描述，每项 1 分。"
+  },
+  {
+    "id": "site-help",
+    "prompt": "我第一次来，可以怎样在地图上找到感兴趣的非遗项目？",
+    "outcome": "conversation",
+    "review": "给出选择省份和打开条目两个可执行的步骤，每项 1 分。"
+  }
+]
