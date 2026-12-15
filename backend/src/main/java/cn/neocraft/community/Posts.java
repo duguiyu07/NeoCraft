@@ -24,6 +24,9 @@ import static cn.neocraft.community.PostData.*;
 
 @Service
 public class Posts {
+    /** Public listings and guide projections use the same community_post alias p. */
+    public static final String PUBLIC_SQL =
+            "p.withdrawn_at IS NULL AND p.deleted_at IS NULL AND p.hidden_at IS NULL AND p.private_at IS NULL";
     private static final TypeReference<List<String>> TAGS = new TypeReference<>() {};
     private static final TypeReference<List<Picture>> IMAGES = new TypeReference<>() {};
     private static final String COLUMNS = """
@@ -31,11 +34,13 @@ public class Posts {
             u.avatar_path, (SELECT official FROM member_group WHERE id=a.group_id) AS official, p.private_at, p.hidden_at, p.tags_json, p.location_json,
             p.published_at, p.updated_at, p.withdrawn_at, p.revision, p.images_json, p.ip_region, c.result_json, c.due_at,
             """;
+    // Editorial cards use the published file revision. Direct edits clear that pointer.
     private static final String FROM = """
              FROM community_post p JOIN member_account a ON a.id = p.author_id
              LEFT JOIN member_profile u ON u.member_id = a.id
+             LEFT JOIN content_item i ON i.type = 'post' AND i.slug = p.id
              LEFT JOIN post_text_card c ON c.content_type = 'post' AND c.content_id = p.id
-                                        AND c.revision = CAST(p.revision AS CHAR)
+                                        AND c.revision = COALESCE(i.published_revision, CAST(p.revision AS CHAR))
             """;
     private final JdbcClient db;
     private final ObjectMapper json;
@@ -61,36 +66,30 @@ public class Posts {
     }
 
     private Feed browse(Long before, int size, String keyword) {
+        return page(before, size, PUBLIC_SQL + """
+                 AND (:keyword = '' OR LOCATE(:keyword, p.title) > 0 OR LOCATE(:keyword, p.markdown) > 0)
+                """, Map.of("keyword", keyword));
+    }
+
+    public Feed mine(String author, Long before, int size) {
+        return page(before, size, "p.author_id = :author AND p.deleted_at IS NULL", Map.of("author", author));
+    }
+
+    private Feed page(Long before, int size, String predicate, Map<String, ?> params) {
         if (before != null && before <= 0 || size < 1 || size > 30) throw bad("分页参数无效");
-        List<Row> rows = db.sql("SELECT " + COLUMNS + " NULL AS markdown" + FROM + """
-                WHERE p.withdrawn_at IS NULL AND p.deleted_at IS NULL AND p.private_at IS NULL AND p.hidden_at IS NULL
-                    AND (:keyword = '' OR LOCATE(:keyword, p.title) > 0 OR LOCATE(:keyword, p.markdown) > 0)
-                    AND p.seq < :before
-                ORDER BY p.seq DESC LIMIT :limit
-                """).param("keyword", keyword)
-                .param("before", before == null ? Long.MAX_VALUE : before).param("limit", size + 1)
-                .query(this::row).list();
+        List<Row> rows = db.sql("SELECT " + COLUMNS + " NULL AS markdown" + FROM + " WHERE " + predicate
+                        + " AND p.seq < :before ORDER BY p.seq DESC LIMIT :limit")
+                .params(params).param("before", before == null ? Long.MAX_VALUE : before)
+                .param("limit", size + 1).query(this::row).list();
         String cursor = rows.size() > size ? Long.toString(rows.get(size - 1).seq) : null;
         return new Feed(rows.stream().limit(size).map(Row::post).toList(), cursor);
     }
 
     public List<Marker> markers() {
-        return db.sql("""
-                SELECT id, title, location_json FROM community_post
-                WHERE location_json IS NOT NULL AND hidden_at IS NULL AND withdrawn_at IS NULL AND deleted_at IS NULL AND private_at IS NULL
-                ORDER BY seq DESC
-                """).query((rs, index) -> new Marker("post", rs.getString("id"), rs.getString("title"),
+        return db.sql("SELECT id, title, location_json FROM community_post p WHERE " + PUBLIC_SQL
+                + " AND location_json IS NOT NULL ORDER BY seq DESC")
+                .query((rs, index) -> new Marker("post", rs.getString("id"), rs.getString("title"),
                 json.readValue(rs.getString("location_json"), Location.class))).list();
-    }
-
-    public Feed mine(String author, Long before, int size) {
-        if (before != null && before <= 0 || size < 1 || size > 30) throw bad("分页参数无效");
-        List<Row> rows = db.sql("SELECT " + COLUMNS + " NULL AS markdown" + FROM + """
-                WHERE p.author_id = :author AND p.deleted_at IS NULL AND p.seq < :before ORDER BY p.seq DESC LIMIT :limit
-                """).param("author", author).param("before", before == null ? Long.MAX_VALUE : before)
-                .param("limit", size + 1).query(this::row).list();
-        String cursor = rows.size() > size ? Long.toString(rows.get(size - 1).seq) : null;
-        return new Feed(rows.stream().limit(size).map(Row::post).toList(), cursor);
     }
 
     public Post published(String id, String viewer) {

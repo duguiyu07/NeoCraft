@@ -139,6 +139,27 @@ class ServiceIntegrationTest {
     }
 
     @Autowired cn.neocraft.operations.OperationsStore operations;
+    @Autowired cn.neocraft.community.Posts posts;
+
+    @Test
+    void communityShowsOnlyThePublishedOfficialCard() throws Exception {
+        String slug = "card-" + UUID.randomUUID();
+        Detail first = content.save("post", slug, null, document(slug, "第一版"), "1");
+        content.publish("post", slug, first.revision(), "1");
+        String result = json.writeValueAsString(Map.of("text", "第一版摘要", "highlights", List.of()));
+        assertEquals(1, db.sql("UPDATE post_text_card SET result_json=?, due_at=NULL WHERE content_id=? AND revision=?")
+                .params(result, slug, first.revision()).update());
+        Detail second = content.save("post", slug, first.revision(), document(slug, "第二版"), "1");
+        var card = posts.published(slug, null).card();
+        assertNotNull(card);
+        assertEquals("第一版摘要", card.text());
+        content.publish("post", slug, second.revision(), "1");
+        // Simulate an obsolete result still being present when the new revision is read.
+        db.sql("UPDATE post_text_card SET result_json=?, revision=?, due_at=NULL WHERE content_id=?")
+                .params(result, first.revision(), slug).update();
+        assertNull(posts.published(slug, null).card());
+        content.unpublish("post", slug, second.revision(), "1");
+    }
 
     @Test
     void settledModelTokensMatchBalanceAndAdminTotals() throws Exception {
@@ -249,6 +270,34 @@ class ServiceIntegrationTest {
         } finally {
             db.sql("UPDATE member_account SET group_id=1 WHERE id=?").param(admin.id).update();
         }
+    }
+
+    @Test
+    void discoverSkipsPrivatePostWithoutLosingCursorOrAuthorsCopy() throws Exception {
+        var user = register();
+        var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        String keyword = "cursor" + UUID.randomUUID().toString().substring(0, 8);
+        for (var id : ids) {
+            var reply = send("/api/posts", "POST", Map.of("requestId", id, "title", keyword,
+                    "markdown", "分页测试正文"), user.cookie, null);
+            assertEquals(200, reply.statusCode(), reply.body());
+        }
+        assertEquals(200, send("/api/posts/" + ids.get(1) + "/visibility", "PUT",
+                Map.of("privatePost", true), user.cookie, null).statusCode());
+        String url = "/api/posts/discover?limit=1&q=" + keyword;
+        var first = json.readTree(send(url, "GET", null, user.cookie, null).body());
+        assertEquals(ids.getLast().toString(), first.get("items").get(0).get("id").asString());
+        var second = json.readTree(send(url + "&before=" + first.get("nextCursor").asString(),
+                "GET", null, user.cookie, null).body());
+        assertEquals(ids.getFirst().toString(), second.get("items").get(0).get("id").asString());
+        assertTrue(second.get("nextCursor").isNull());
+        var mine = json.readTree(send("/api/posts/mine", "GET", null, user.cookie, null).body());
+        assertEquals(3, mine.get("items").size());
+        assertEquals(ids.get(1).toString(), mine.get("items").get(1).get("id").asString());
+        String id = ids.getFirst().toString();
+        db.sql("UPDATE post_text_card SET result_json=?, due_at=NULL WHERE content_id=?")
+                .params(json.writeValueAsString(Map.of("text", "社区摘要", "highlights", List.of())), id).update();
+        assertEquals("社区摘要", posts.published(id, null).card().text());
     }
 
     @Test
