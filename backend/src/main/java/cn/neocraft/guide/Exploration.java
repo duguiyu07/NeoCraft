@@ -133,8 +133,7 @@ class Exploration {
         var evidence=new ArrayList<Evidence>();
         for(int i=0;i<refs.size();i++) {
             var p=docs.get(i);
-            var parts=GuideIndex.chunks(p);
-            var text=Redaction.clean(String.join("\n",parts.subList(0,Math.min(3,parts.size()))));
+            var text = GuidePassages.evidence(p, refs.get(i).position());
             evidence.add(new Evidence(Redaction.clean(p.title()),text,place(p)));
         }
         return new Plan(refs,new Context(purpose,evidence),null);
@@ -189,7 +188,7 @@ class Exploration {
         String msg="走，看看《"+p.title()+"》。";
         var suggestions=new ArrayList<String>();
         if(trip) {
-            String lead=GuideSearch.excerpt(p,ref.position()).replaceAll("(?m)^#+.*|[*_\\[\\]]","").strip().split("[。！？\\n]")[0];
+            String lead=GuidePassages.excerpt(p,ref.position()).replaceAll("(?m)^#+.*|[*_\\[\\]]","").strip().split("[。！？\\n]")[0];
             String intro=lead.isBlank() || lead.length()>85 ? p.summary() : lead;
             msg=(place(p).isBlank()?"这站咱们读读":"一起去"+place(p)+"看看")+"《"+p.title()+"》。";
             if(!intro.isBlank() && intro.length()<=110) msg+="\n\n"+intro.replaceAll("[。！]+$","")+"。";

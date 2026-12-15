@@ -15,7 +15,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Service
 public class GuideIndex {
     static final String MODEL = "bge-small-zh-v1.5-q8-2";
-    static final String PUBLIC = "p.withdrawn_at IS NULL AND p.deleted_at IS NULL AND p.hidden_at IS NULL AND p.private_at IS NULL";
     private final JdbcClient db;
     private final Posts posts;
     private final AgentClient agent;
@@ -75,31 +74,13 @@ public class GuideIndex {
     // Covers moderation and privacy changes even when revision did not advance.
     void reconcile() {
         db.sql("DELETE j FROM guide_index_job j LEFT JOIN community_post p ON p.id=j.post_id "
-                + "WHERE p.id IS NULL OR NOT (" + PUBLIC + ") OR p.revision<>j.revision OR j.model<>?")
+                + "WHERE p.id IS NULL OR NOT (" + Posts.PUBLIC_SQL + ") OR p.revision<>j.revision OR j.model<>?")
                 .param(MODEL).update();
         db.sql("UPDATE guide_index_job SET attempts=0 WHERE attempts>=6 AND due_at<?")
                 .param(clock.millis()-600000).update();
         db.sql("INSERT IGNORE INTO guide_index_job(post_id,revision,model,due_at) SELECT p.id,p.revision,?,0 "
                 + "FROM community_post p LEFT JOIN guide_index_job j ON p.id=j.post_id WHERE j.post_id IS NULL AND "
-                + PUBLIC + " AND p.id NOT IN ('about','privacy')").param(MODEL).update();
-    }
-
-    static List<String> chunks(Post post) {
-        String body = post.markdown().replaceAll("(?s)<!--.*?-->|!\\[[^\\]]*]\\([^)]*\\)", "").replaceAll("(?m)^\\s*[-*] \\[.*$|https?://\\S+", "").strip();
-        List<String> parts = new ArrayList<>();
-        for (int start=0; start<body.length(); ) {
-            int end = Math.min(start+340, body.length());
-            if (end < body.length()) {
-                int split = Math.max(body.lastIndexOf('\n', end), body.lastIndexOf('。', end));
-                if (split > start+175) end = split+1;
-                if (end < body.length() && Character.isLowSurrogate(body.charAt(end))) end--;
-            }
-            String excerpt = body.substring(start,end).strip();
-            if (!excerpt.isEmpty()) parts.add(excerpt);
-            start = end;
-        }
-        if (parts.isEmpty()) parts.add(post.summary().isBlank() ? post.title() : post.summary());
-        return parts;
+                + Posts.PUBLIC_SQL + " AND p.id NOT IN ('about','privacy')").param(MODEL).update();
     }
 
     private boolean build(Job j) {
@@ -109,7 +90,7 @@ public class GuideIndex {
         try {
             Post p = posts.published(j.id,null);
             if (p.revision()!=j.revision) return true;
-            var texts = chunks(p).stream().map(s -> p.title()+"\n"+s).toList();
+            var texts = GuidePassages.chunks(p).stream().map(s -> p.title()+"\n"+s).toList();
             List<String> vectors = new ArrayList<>();
             for (int i=0; i<texts.size(); i+=32) {
                 var batch = texts.subList(i,Math.min(texts.size(),i+32));
@@ -119,7 +100,7 @@ public class GuideIndex {
             }
             transaction.executeWithoutResult(status -> {
                 int claimed = db.sql("UPDATE guide_index_job j JOIN community_post p ON p.id=j.post_id SET j.due_at=NULL "
-                        + "WHERE j.post_id=? AND j.revision=? AND j.due_at=? AND j.model=? AND j.revision=p.revision AND "+PUBLIC)
+                        + "WHERE j.post_id=? AND j.revision=? AND j.due_at=? AND j.model=? AND j.revision=p.revision AND "+Posts.PUBLIC_SQL)
                         .params(j.id,j.revision,lease,MODEL).update();
                 if (claimed!=1) return;
                 db.sql("DELETE FROM guide_post_chunk WHERE post_id=?").param(j.id).update();
