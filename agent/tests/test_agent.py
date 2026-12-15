@@ -8,7 +8,7 @@ import pytest
 
 from guide_agent.contracts import Message, Target
 from guide_agent.main import build_app
-from guide_agent.model import DEEPSEEK_ENDPOINT, BUPT_ENDPOINT, GatewayError, Settings, generate
+from guide_agent.model import DEEPSEEK_ENDPOINT, BUPT_ENDPOINT, GatewayError, Settings, generate, text_card
 from guide_agent.navigation import navigate
 
 CATALOG = [
@@ -227,10 +227,24 @@ def gateway_answer(text, inputs=56, outputs=12):
 
 
 @pytest.mark.asyncio
+async def test_card_uses_validated_completion_and_rejects_unmetered_content():
+    config = Settings("deepseek", DEEPSEEK_ENDPOINT, "test", "synthetic", "test-key", 0, False)
+    answer = '{"text":"龙井炒制","highlights":["龙井","无关"]}'
+    responses = [gateway_answer(answer), gateway_answer(answer, outputs=0)]
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda req: responses.pop(0))) as client:
+        card = await text_card(config, client, "龙井", "炒制")
+        assert card["usage"] == {"inputTokens": 56, "outputTokens": 12}
+        assert card["text"] == "龙井炒制" and card["highlights"] == ["龙井"]
+        with pytest.raises(GatewayError, match="missing_usage"):
+            await text_card(config, client, "龙井", "炒制")
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("first,expected", [
     (httpx.Response(503), (56, 12)),
     (httpx.Response(429, headers={"Retry-After":"0"}), (56, 12)),
     (gateway_answer("", 52, 0), (108, 12)),
+    (gateway_answer({"unexpected": "object"}, 30, 9), (86, 21)),
     (gateway_answer('{"text":"未完成', 30, 9), (86, 21)),
 ])
 async def test_retry_count_and_usage(first, expected):
@@ -245,6 +259,7 @@ async def test_retry_count_and_usage(first, expected):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("response,expected", [
     (httpx.Response(401), 1),
+    (httpx.Response(200, json={"choices": [{"message": {"content": []}}]}), 1),
     (httpx.Response(429, headers={"Retry-After":"20"}), 1),
     (httpx.Response(502), 2),
 ])
