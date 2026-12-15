@@ -65,6 +65,16 @@ class Query(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
 
 
+def decode_matrix(np, rows):
+    try:
+        matrix = np.stack([np.frombuffer(base64.b64decode(v, validate=True), "<f4") for v in rows])
+    except ValueError as error:
+        raise HTTPException(422, "Malformed embedding rows") from error
+    if matrix.shape[1] != 512 or not np.isfinite(matrix).all():
+        raise HTTPException(422, "Invalid embedding values")
+    return matrix
+
+
 def router():
     api = APIRouter(prefix="/internal/guide")
     lock = threading.Lock()
@@ -102,10 +112,7 @@ def router():
             for key in delta.remove:
                 replacement.pop(key, None)
             for key, rows in delta.vectors.items():
-                matrix = np.stack([np.frombuffer(base64.b64decode(v, validate=True), "<f4") for v in rows])
-                if matrix.shape[1] != 512 or not np.isfinite(matrix).all():
-                    raise HTTPException(422)
-                replacement[key] = matrix
+                replacement[key] = decode_matrix(np, rows)
             index, generation = replacement, delta.generation
             return {"generation": generation}
 
