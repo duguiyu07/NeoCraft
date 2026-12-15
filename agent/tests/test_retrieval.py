@@ -26,6 +26,31 @@ def test_context_order():
     assert text.index("龙泉") < text.index("景德镇")
 
 
+def test_invalid_delta_is_rejected_without_replacing_snapshot(monkeypatch):
+    import numpy as np
+
+    class FakeEncoder:
+        def __init__(self, folder):
+            self.np = np
+
+        def encode(self, texts):
+            return np.ones((len(texts), 512), dtype="<f4")
+
+    monkeypatch.setattr(retrieval, "Encoder", FakeEncoder)
+    app = FastAPI()
+    app.include_router(retrieval.router())
+    client = TestClient(app)
+    vector = base64.b64encode(np.zeros(512, dtype="<f4").tobytes()).decode()
+    delta = dict(model=retrieval.MODEL, previous="", generation="a", remove=[], vectors={"tea:1": [vector]})
+    assert client.post("/internal/guide/index", json=delta).is_success
+    nan = base64.b64encode(np.full(512, np.nan, dtype="<f4").tobytes()).decode()
+    for rows in ([], ["!"], ["AA=="], [vector, "AAAAAA=="], [nan]):
+        delta.update(previous="a", generation="b", remove=["tea:1"], vectors={"new:1": rows})
+        assert client.post("/internal/guide/index", json=delta).status_code == 422
+        query = dict(model=retrieval.MODEL, generation="a", text="茶")
+        assert client.post("/internal/guide/search", json=query).json()[0]["key"] == "tea:1"
+
+
 @pytest.mark.skipif(not (Path(os.getenv("GUIDE_MODEL_DIR","models")) / "model_quantized.onnx").exists(),
                     reason="fetch local BGE weights first")
 def test_real_vectors_deltas_and_recovery():

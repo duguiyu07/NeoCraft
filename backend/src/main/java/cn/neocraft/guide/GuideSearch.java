@@ -36,11 +36,6 @@ class GuideSearch {
         }
     }
 
-    static String excerpt(Post post,int position) {
-        var parts=GuideIndex.chunks(post);
-        return Redaction.clean(parts.get(Math.min(Math.max(position,0),parts.size()-1)));
-    }
-
     static String theme(String input) {
         String q=input.replaceAll("^(现在就|我想|我只有.{1,6}[，,]|能不能|请|帮我|带我|给我|再|有没有|想|找找|搜索|推荐|找|来|看一看|看看|看|逛逛|逛一圈|逛|几篇|一篇|几个|几条|点|一些|些|关于|有关)+","")
                 .replaceAll("(的|吧|吗|呀|呢|啊|帖子|贴子|贴文|帖文|文章|相关|内容|之旅|路线|旅行|[?？。！! ])+$","").strip();
@@ -50,7 +45,7 @@ class GuideSearch {
     String supplement(Post post,String question,String window) {
         String key=GuideIndex.key(post.id(),post.revision());
         return index.search(question).stream().filter(h->h.key().equals(key) && h.score()>=.4).findFirst()
-            .map(hit->excerpt(post,hit.position())).filter(s->!window.contains(s)).orElse("");
+            .map(hit->GuidePassages.excerpt(post,hit.position())).filter(s->!window.contains(s)).orElse("");
     }
 
     List<Ref> route(String input,Set<String> exclude,List<String> interests,List<String> avoid) {
@@ -92,7 +87,7 @@ class GuideSearch {
         }
         var terms=GuideMemory.topics(q);
         var rows=db.sql("SELECT p.id,p.revision,p.title,p.tags_json,LEFT(p.markdown,6000),JSON_LENGTH(p.images_json) "
-                +"FROM community_post p WHERE "+GuideIndex.PUBLIC+" AND p.id NOT IN ('about','privacy') ORDER BY p.seq DESC")
+                +"FROM community_post p WHERE "+Posts.PUBLIC_SQL+" AND p.id NOT IN ('about','privacy') ORDER BY p.seq DESC")
                 .query((r,i)->new Entry(r.getString(1),r.getInt(2),r.getString(3),
                         r.getString(3)+" "+r.getString(4)+" "+r.getString(5),r.getInt(6)>0)).list();
         var keywords=new LinkedHashMap<String,Integer>();
@@ -130,7 +125,7 @@ class GuideSearch {
             var post=read(ref);
             if (post==null) continue;
             if (hit==null && !query.isBlank()) {
-                var parts=GuideIndex.chunks(post);
+                var parts=GuidePassages.chunks(post);
                 int best=0;
                 for(int i=0;i<parts.size();i++) {
                     int count=(int)pairs.stream().filter(parts.get(i)::contains).count();
