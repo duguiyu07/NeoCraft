@@ -40,9 +40,12 @@ public class VisitorApi {
     private final String controller;
     private final String contact;
 
-    public VisitorApi(Exploration exploration, Members members, PrivacyStore privacy, OperationsStore operations, GuideGate gate, GuideService guide,
+    private final GuideHistory history;
+
+    public VisitorApi(GuideHistory history, Exploration exploration, Members members, PrivacyStore privacy, OperationsStore operations, GuideGate gate, GuideService guide,
                       GuideRegistry registry, AgentClient agent, NetworkProfile networks, OriginPolicy origin,
                       ObjectMapper json, @Value("${site.controller}") String controller, @Value("${site.contact}") String contact) {
+        this.history=history;
         this.members = members;
         this.privacy = privacy;
         this.operations = operations;
@@ -109,7 +112,9 @@ public class VisitorApi {
         var status=agent.status();
         if(!gate.access(status,networks.identify(request)).enabled()) throw new ResponseStatusException(FORBIDDEN);
         gate.initialConsent(privacy.forMember(member.id()),privacy.policy(status.providerId()));
-        exploration.visit(member.id(),body(request,Exploration.Visit.class));
+        var visit=body(request,Exploration.Visit.class);
+        exploration.visit(member.id(),visit);
+        history.visit(member.id(),visit.postId());
         return ResponseEntity.noContent().build();
     }
 

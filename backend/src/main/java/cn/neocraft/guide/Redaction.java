@@ -23,6 +23,12 @@ final class Redaction {
         return value;
     }
 
+    static String clean(String value, int limit) {
+        String text = clean(value);
+        if (text.length() <= limit) return text;
+        return text.substring(0, Character.isHighSurrogate(text.charAt(limit - 1)) ? limit - 1 : limit);
+    }
+
     private static Rule rule(String pattern, String replacement) {
         return new Rule(Pattern.compile(pattern), replacement);
     }

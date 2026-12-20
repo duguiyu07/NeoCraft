@@ -1,0 +1,160 @@
+{
+  "trip": {
+    "params": {
+      "origin": "北京",
+      "city": "成都",
+      "days": "3",
+      "people": "2",
+      "budget": "5000",
+      "basis": "总计",
+      "date": "2026-12-24",
+      "likes": "飞机、博物馆、历史"
+    },
+    "status": "done",
+    "summary": "成都 · 3 天 · 2026-12-24 · 参考小计 ¥1886",
+    "items": [
+      {
+        "day": 1,
+        "start": "07:35",
+        "end": "10:30",
+        "title": "去程 · 新海航｜首都航空 JD5559 · 北京大兴 → 天府T2",
+        "cost": 640,
+        "source": 1,
+        "detail": "¥320 起/人 × 2 · 税费与行李额以航司为准。备选 KN5161 09:00–11:55 ¥370/人"
+      },
+      {
+        "day": 1,
+        "start": "14:00",
+        "end": "16:30",
+        "title": "成都杜甫草堂博物馆",
+        "cost": 100,
+        "source": 4,
+        "detail": "距住处直线约 2.3 公里 · 门票参考 ¥50/人 · 建议时段",
+        "point": [
+          30.67,
+          104.03
+        ]
+      },
+      {
+        "day": 1,
+        "start": "18:00",
+        "end": "18:30",
+        "title": "入住 · 示例酒店",
+        "cost": 336,
+        "source": 3,
+        "detail": "1 间 · 2 位成人 · 2 晚含税总价",
+        "point": [
+          30.68,
+          104.05
+        ]
+      },
+      {
+        "day": 2,
+        "start": "09:00",
+        "end": "11:30",
+        "title": "武侯祠",
+        "cost": 100,
+        "source": 4,
+        "detail": "距住处直线约 3.1 公里 · 门票参考 ¥50/人 · 建议时段",
+        "point": [
+          30.65,
+          104.05
+        ]
+      },
+      {
+        "day": 3,
+        "start": "09:00",
+        "end": "11:30",
+        "title": "成都大熊猫繁育研究基地",
+        "cost": 110,
+        "source": 4,
+        "detail": "距住处直线约 11.6 公里 · 门票参考 ¥55/人 · 开放 08:00–12:00",
+        "point": [
+          30.75,
+          104.15
+        ]
+      },
+      {
+        "day": 3,
+        "start": "14:00",
+        "end": "16:30",
+        "title": "文殊坊",
+        "cost": 0,
+        "source": 4,
+        "detail": "距上一站直线约 9.9 公里 · 免费 · 建议时段",
+        "point": [
+          30.68,
+          104.08
+        ]
+      },
+      {
+        "day": 3,
+        "start": "21:40",
+        "end": "23:55",
+        "title": "返程 · 厦航 MF8470 · 天府T2 → 北京大兴",
+        "cost": 600,
+        "source": 2,
+        "detail": "¥300 起/人 × 2 · 税费与行李额以航司为准。备选 HU7448 18:30–20:55 ¥400/人"
+      }
+    ],
+    "links": [
+      {
+        "title": "Open-Meteo · 成都天气 · CC BY 4.0",
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=30.67&longitude=104.07&timezone=Asia%2FShanghai&forecast_days=16&daily=temperature_2m_min%2Ctemperature_2m_max%2Cprecipitation_probability_max%2Cweather_code",
+        "at": 1797515957265
+      },
+      {
+        "title": "同程 · 2026-12-24 北京 → 成都 机票",
+        "url": "https://m.ly.com/travel/flight/BJS-CTU?date=2026-12-24",
+        "at": 1797515957260
+      },
+      {
+        "title": "同程 · 2026-12-26 成都 → 北京 机票",
+        "url": "https://m.ly.com/travel/flight/CTU-BJS?date=2026-12-26",
+        "at": 1797515957260
+      },
+      {
+        "title": "Trip.com · 成都 2026-12-24 至 2026-12-26 · 2 位成人",
+        "url": "https://hk.trip.com/hotels/list?city=28&checkin=2026-12-24&checkout=2026-12-26&adult=2&curr=CNY",
+        "at": 1797515957260
+      },
+      {
+        "title": "携程攻略 · 成都景点",
+        "url": "https://you.ctrip.com/sight/chengdu104.html",
+        "at": 1797515957241
+      },
+      {
+        "title": "携程攻略 · 成都大熊猫繁育研究基地开放时间",
+        "url": "https://you.ctrip.com/sight/chengdu104/4229.html",
+        "at": 1797515957286
+      }
+    ],
+    "weather": [
+      {
+        "day": 1,
+        "text": "多云 · 3～13℃ · 降水概率 0%",
+        "source": 0
+      },
+      {
+        "day": 2,
+        "text": "多云 · 2～10℃ · 降水概率 0%",
+        "source": 0
+      },
+      {
+        "day": 3,
+        "text": "多云 · 3～10℃ · 降水概率 0%",
+        "source": 0
+      }
+    ],
+    "notices": [],
+    "longitude": 104.07,
+    "latitude": 30.67
+  },
+  "text": "供离线契约测试使用",
+  "outcome": "conversation",
+  "usage": {
+    "inputTokens": 500,
+    "outputTokens": 21
+  },
+  "suggestions": []
+}

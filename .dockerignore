@@ -1,4 +1,8 @@
 **
+!tests/
+tests/**
+!tests/fixtures/
+!tests/fixtures/neo-trip.json
 !backend/
 !backend/**
 !frontend/
@@ -11,6 +15,7 @@ content-data/**/[0-9a-f]*-*-*-*-*.md
 content-data/media/uploads
 frontend/node_modules
 frontend/.next
+frontend/public/guide
 backend/target
 **/*.iml
 agent/.venv

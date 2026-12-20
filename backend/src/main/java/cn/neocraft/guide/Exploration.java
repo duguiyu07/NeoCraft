@@ -139,6 +139,27 @@ class Exploration {
         return new Plan(refs,new Context(purpose,evidence),null);
     }
 
+    Plan references(List<String> ids,String question,List<String> skipped) {
+        var refs=new ArrayList<Ref>();
+        var evidence=new ArrayList<Evidence>();
+        var terms=new HashSet<String>();
+        for(int i=1;i<question.length();i++)terms.add(question.substring(i-1,i+1));
+        for(var id:ids) {
+            try {
+                var post=posts.published(id,null);
+                var chunks=GuidePassages.chunks(post);
+                var best=chunks.stream().max(Comparator.comparingLong(
+                    chunk->terms.stream().filter(chunk::contains).count())).orElseThrow();
+                refs.add(Ref.of(post));
+                evidence.add(new Evidence(Redaction.clean(post.title()),Redaction.clean(best),place(post)));
+            } catch(org.springframework.web.server.ResponseStatusException e) {
+                if(e.getStatusCode().value()!=404 && e.getStatusCode().value()!=403)throw e;
+                skipped.add(id);
+            }
+        }
+        return refs.isEmpty()?Plan.ordinary():new Plan(refs,new Context("references",evidence),null);
+    }
+
     void verify(Plan plan) {
         if(!plan.refs.isEmpty()) resolve(plan.refs);
     }
@@ -211,7 +232,7 @@ class Exploration {
         return m.find()?"一二三四五六123456".indexOf(m.group(1))%6:-1;
     }
 
-    Plan prepare(String uid, Request request,String question) {
+    Plan memoryCommand(String uid, Request request,String question) {
         if(request.explorationId()==null) return Plan.ordinary();
         String key=key(uid,request.explorationId());
         synchronized(guard(key)) {
@@ -234,6 +255,17 @@ class Exploration {
             if(!prompt.isEmpty() && q.matches("暂时不用|算了|取消")) return reply(key,s,"好呀，咱们接着聊。");
             for(String t:GuideMemory.likes(question)) recent(s.topics,t,12);
             save(key,s);
+            return Plan.ordinary();
+        }
+    }
+
+    Plan prepare(String uid, Request request,String question) {
+        if(request.explorationId()==null) return Plan.ordinary();
+        String key=key(uid,request.explorationId());
+        synchronized(guard(key)) {
+            State s=load(key);
+            if(request.id().equals(s.lastMove)) throw conflict("这次移动已经处理过了。");
+            String q=question.replaceAll("[\\s？！!?。~～]+$","").strip();
             if (q.matches(".*(先别动|不要打开|别打开|不要移动|先不要走|别跳转|不想去|不要带我|别带我).*")) {
                 s.paused=!s.route.isEmpty();
                 return reply(key,s,"好呀，咱们就留在这儿。");

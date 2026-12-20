@@ -5,6 +5,7 @@ COPY backend/.mvn .mvn
 COPY backend/mvnw backend/pom.xml ./
 RUN chmod +x mvnw && ./mvnw -B -ntp dependency:go-offline
 COPY backend/src src
+COPY tests/fixtures/neo-trip.json /tests/fixtures/neo-trip.json
 COPY content-data/ /content-data/
 RUN ./mvnw -B -ntp package
 

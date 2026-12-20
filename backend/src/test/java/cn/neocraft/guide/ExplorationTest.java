@@ -32,6 +32,27 @@ class ExplorationTest {
                 plan.context().sources().getFirst().excerpt());
     }
 
+    @Test void referencesReadEveryPostInRequestedOrder() {
+        var search=mock(GuideSearch.class);
+        var posts=mock(cn.neocraft.community.Posts.class);
+        var exploration=new Exploration(search,null,null,null,posts,false);
+        var ids=java.util.stream.IntStream.range(0,10).mapToObj(i->"post-"+i).toList();
+        for(String id:ids) {
+            var post=mock(Post.class);
+            when(post.id()).thenReturn(id);
+            when(post.revision()).thenReturn(1);
+            when(post.title()).thenReturn(id);
+            when(post.markdown()).thenReturn("excerpt "+id);
+            when(posts.published(id,null)).thenReturn(post);
+            when(search.read(GuideSearch.Ref.of(post))).thenReturn(post);
+        }
+        var plan=exploration.references(ids,"excerpt",new java.util.ArrayList<>());
+        assertEquals(ids,plan.context().sources().stream().map(GuideContract.Evidence::title).toList());
+        assertEquals("excerpt post-9",plan.context().sources().getLast().excerpt());
+        exploration.verify(plan);
+        verify(search,times(10)).read(any());
+    }
+
     @Test void languageAndOrdering() {
         assertEquals(1, Exploration.ordinal("打开刚才说的第二篇"));
         assertEquals(0, Exploration.ordinal("第1篇在哪儿"));

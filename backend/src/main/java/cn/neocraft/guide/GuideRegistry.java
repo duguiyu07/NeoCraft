@@ -62,7 +62,7 @@ public class GuideRegistry {
                 || result.outcome() == null || !OUTCOMES.contains(result.outcome())) throw new InvalidReply();
         Usage usage = result.usage();
         if (usage != null && (usage.inputTokens() < 0 || usage.outputTokens() < 0)) throw new InvalidReply();
-        if ("conversation".equals(result.outcome()) && (usage == null || usage.total() == 0)) throw new InvalidReply();
+        if ("conversation".equals(result.outcome()) && (usage == null || usage.total() == 0 && result.trip()==null)) throw new InvalidReply();
         List<Action> received = result.choices() == null ? List.of() : result.choices();
         Action action = null;
         List<Action> choices = List.of();
@@ -89,7 +89,7 @@ public class GuideRegistry {
             throw new InvalidReply();
         }
         return new Result(result.text().strip(), result.outcome(), action, choices, usage,
-                suggestions.stream().map(String::strip).distinct().toList());
+                suggestions.stream().map(String::strip).distinct().toList(),result.trip());
     }
 
     private Action check(Action action, List<Target> current) {
