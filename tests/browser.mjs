@@ -607,9 +607,15 @@ async function community() {
       await page.evaluate(trackReadingMotion);
       await page.emulateMedia({reducedMotion: 'no-preference'});
       const card = page.locator('.community-card').filter({has: page.getByRole('heading', {name: title})}).getByRole('link');
-      await card.scrollIntoViewIfNeeded();
-      const cardOrigin = await card.boundingBox();
+      // Measure at click time, after scrolling and any masonry relayout.
+      await card.evaluate(link => {
+        link.scrollIntoView({block: 'center', behavior: 'instant'});
+        link.addEventListener('click', () => {
+          window.clickedCard = link.getBoundingClientRect().toJSON();
+        }, {once: true});
+      });
       await card.click();
+      const cardOrigin = await page.evaluate(() => window.clickedCard);
       await opened(page, 'popup', title);
       await checkReadingMotion(page, 0, true, cardOrigin);
       await page.keyboard.press('Escape');
@@ -646,7 +652,9 @@ async function community() {
       await page.waitForSelector('.community-globe[data-zoom-level="8"]');
       assert.equal(await page.evaluate(() => scrollY), 0);
       assert.equal(await page.locator('#home-map').getAttribute('data-expanded'), 'true');
-      await page.getByRole('button', {name: '显示Neo'}).click();
+      const showNeo = page.getByRole('button', {name: '显示Neo'});
+      if (await showNeo.isVisible()) await showNeo.click();
+      await page.getByRole('button', {name: '隐藏Neo'}).waitFor();
       const chat = page.getByLabel('发给Neo的消息');
       for (let i = 0; i < 10; i++) {
         await chat.fill('推荐几篇');
