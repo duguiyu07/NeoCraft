@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import {useEffect, useState} from 'react';
-import {Bell, House, LogOut, Sparkles, Plus, Search, UserRound} from 'lucide-react';
+import {Bell, Moon, Sun, House, LogOut, Sparkles, Plus, Search, UserRound} from 'lucide-react';
 import {communityRequest, type Member, type Profile} from '@/lib/community';
 import {useMember} from './member-session';
 import {MemberAvatar} from './member-avatar';
@@ -63,7 +63,9 @@ function AvatarMenu({user}: {user: Member}) {
   </div>;
 }
 
-export default function CommunityNav({pathname, blocked}: {pathname: string; blocked: boolean}) {
+export default function CommunityNav({pathname, blocked, themeToggle}: {
+  pathname: string; blocked: boolean; themeToggle?: {night: boolean; changeTheme: (mode: ThemeMode) => void}
+}) {
   const {user} = useMember();
   const counts=useUnread(user?.id);
   const total=counts.likes+counts.comments+counts.followers;
@@ -77,6 +79,11 @@ export default function CommunityNav({pathname, blocked}: {pathname: string; blo
         {primaryLinks.map(({path, label}) => <Link key={path} href={path} prefetch={path === '/game/' ? false : null}
           aria-current={pathname === path ? 'page' : undefined}>{label}</Link>)}
       </nav>
+      {themeToggle && <button type="button" className="nav-tool home-theme"
+        aria-label={themeToggle.night ? '切换浅色模式' : '切换深色模式'}
+        onClick={() => themeToggle.changeTheme(themeToggle.night ? 'day' : 'night')}>
+        {themeToggle.night ? <Sun size={19}/> : <Moon size={19}/>}
+      </button>}
       <div className="community-topbar-actions">
         {user ? <AvatarMenu key={user.id} user={user}/> :
           <Link className="account-avatar" aria-label="我的" href="/mine/"><UserRound size={21}/></Link>}

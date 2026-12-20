@@ -1,10 +1,15 @@
 "use client";
 
 import {Fragment,useEffect,useRef,useState} from 'react';
-import {useSearchParams} from 'next/navigation';
+import {usePathname,useSearchParams} from 'next/navigation';
 import {PostPicker,TripTools,type Reference} from './neo-tools';
 import {HistoryNav,shouldRenew,readDraft,storeDraft,useCloud,type Cloud} from './neo-history';
 import {BriefCard,refreshTrips,type Run} from './trips';
+import {createPortal} from 'react-dom';
+import {useLayoutSession} from './layout-session';
+import CraftFeature, {type Feature} from './craft-feature';
+import {stories} from './craft-stories';
+import GuideCharacter from './guide-character';
 import GuideOrb from './guide-orb';
 import Link from 'next/link';
 import {Paperclip,Plane,Route,CalendarDays,Wallet,NotebookTabs,ArrowUp,BookOpen,Compass,MessagesSquare,RotateCw,Square,X} from 'lucide-react';
@@ -42,6 +47,7 @@ function recent(items:Saved[]){
   while(start&&(remaining-=count(items[start-1]))>=0)start--;
   return items.slice(start);
 }
+const modelReady=()=>{};
 function storage(account:string){return account?localStorage:sessionStorage;}
 // Clean up old responses too, without rewriting anything the member typed.
 function prose(value:string){
@@ -198,7 +204,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
   cloud:Cloud;explorationId:string;uid:string;memory:CompanionMemory;messages:Saved[];scope:string;append:(turn:Turn,replyTo?:string)=>string;fail:(id:string)=>void;
 }){
  const {preferences,record,refreshPreferences}=useVisitorPrivacy();
- const {navigate,zoomMap,markPosts,openDetail,setWorldView,article,quote,setQuote,showGuide,selection,entries,provinces,province}=useAtlas();
+ const {navigate,zoomMap,markPosts,openDetail,setWorldView,article,quote,setQuote,showGuide,showReaderGuide,selection,entries,provinces,province}=useAtlas();
  const {neoFull}=useAtlas();
  const conversationId=cloud.current.id;
  const [draft]=useState(()=>readDraft(uid,conversationId));
@@ -208,6 +214,22 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  const [picker,pick]=useState(false);
  const [dirty,change]=useState(draft.dirty??!cloud.current.title);
  useEffect(()=>{storeDraft(uid,conversationId,{text,refs,options:localOptions,dirty});},[uid,conversationId,text,refs,localOptions,dirty]);
+ const path=usePathname();
+ const desktop=useLayoutSession();
+ const {expanded}=useAtlas();
+ const [inline,setInline]=useState<HTMLElement|null>(null);
+ const home=path==='/'&&!selection&&!expanded;
+ useEffect(()=>{setInline(home&&!desktop?document.getElementById('craft-inline'):null);},[home,desktop]);
+ const [slug,selectStory]=useState(()=>{
+   try{return sessionStorage.getItem('nc19-story');}catch{return null;}
+ });
+ const [talk,setTalk]=useState(Boolean(cloud.current.title||draft.refs.length));
+ const features:Feature[]=home?stories.flatMap(story=>{
+   const entry=entries.find(item=>item.slug===story.slug);
+   return entry?[{...story,entry}]:[];
+ }):[];
+ const index=Math.max(0,features.findIndex(item=>item.slug===slug));
+ const story=features[index];
  const [actions,setActions]=useState<GuideAction[]>([]);
  const [queued,setQueued]=useState(0);
  const [pending,setPending]=useState(false);
@@ -240,6 +262,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  const continuing=previousRun&&previousRun.status!=='cancelled'?previousRun.id:null;
  const runId=resumeState.id||continuing;
  const planningMode=cloud.current.skill==='trip'||!!runId;
+ const preview=Boolean(desktop&&story&&!talk&&!neoFull&&!planningMode&&!picker);
  const dividers=planningMode?null:postDividers(messages,entries);
  useEffect(()=>{
    const reopen=async()=>{
@@ -285,7 +308,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  useEffect(()=>{
    const list=log.current;
    if(list&&showGuide)list.scrollTop=list.scrollHeight;
- },[latest?.id,queued,pending,showGuide,quote]);
+ },[latest?.id,queued,pending,showGuide,quote,preview]);
  useEffect(()=>{
    if(!queued)return;
    const timer=setTimeout(()=>setQueued(n=>Math.max(0,n-1)),480);
@@ -321,6 +344,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  }
 
  function proactive(hint:Hint){
+   setTalk(true);
    const entry=entries.find(e=>e.slug===hint.target);
    receive({role:'assistant',content:hint.text,local:true},entry?[{...postAction(entry),label:'去看'+entry.title}]:[]);
  }
@@ -358,6 +382,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  async function send(value=text,retry?:Saved){
    const content=value.trim()||(planningMode&&dirty&&Object.values(options).some(Boolean)?'按这些条件规划旅行':'');
    if(!content||busy||active.current||locked)return;
+   if(home)setTalk(true);
    if(uid&&!planningMode&&['旅游规划','实地旅行'].includes(content)){cloud.start(true);return;}
    const turn:Turn={role:'user',content};
    const yes=/^(好|好的|继续|可以|好呀|想听)[！。]?$/.test(content);
@@ -473,7 +498,33 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
       })}
     </div>;
 
- return <section className="bubble-chat" aria-label="和Neo对话">
+ function openChat(){
+   setTalk(true);
+   showReaderGuide(true);
+   if(desktop)requestAnimationFrame(()=>input.current?.focus({preventScroll:true}));
+ }
+ function askStory(){
+   if(!story||busy||locked||active.current)return;
+   openChat();
+   append({role:'user',content:story.question,local:true});
+   setAnswered(n=>n+1);
+   receive({role:'assistant',content:story.answer,local:true},[postAction(story.entry)]);
+ }
+ function move(offset:number){
+   const next=features[(index+offset+features.length)%features.length].slug;
+   selectStory(next);
+   try{sessionStorage.setItem('nc19-story',next);}catch{/* The current view still works. */}
+ }
+ const feature=story&&<CraftFeature story={story} position={index} total={features.length}
+    move={move} inline={!desktop} busy={busy} ask={askStory} open={openChat} plan={uid?()=>cloud.start(true):undefined}/>;
+ return <>
+  {preview&&<GuideCharacter onReady={modelReady} cue="idle" mapKey={province} detailKey={null}/>}
+  {preview?feature:!desktop&&inline&&!planningMode?createPortal(feature,inline):null}
+  {story&&desktop&&!neoFull&&!planningMode&&talk&&<button className="craft-return" onClick={()=>{
+    setTalk(false);
+    requestAnimationFrame(()=>document.querySelector<HTMLElement>('.craft-question')?.focus({preventScroll:true}));
+  }} disabled={busy}>← <span style={{backgroundImage:'url('+story.src+')'}}/> 今日一艺 · {story.name}</button>}
+ <section className="bubble-chat" aria-label="和Neo对话">
    {uid&&!neoFull&&!planningMode&&<Companion memory={memory} busy={busy||Boolean(text)} onHint={proactive} answered={answered}/>}
    <div className="bubble-log" role="log" aria-label="对话消息" ref={log}>
     {cloud.cursor&&<button className="neo-more" onClick={()=>void cloud.load(cloud.cursor)}>加载更早的消息</button>}
@@ -525,7 +576,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
     {!topics&&replies}
     {!!refs.length&&<div className="neo-chips">{refs.map(r=><button key={r.id} disabled={busy} title={'移除 '+r.title} onClick={()=>select(refs.filter(item=>item.id!==r.id))}>{r.title}<X size={13}/></button>)}</div>}
     <div className="neo-input">
-    {uid&&<button className="neo-attach" aria-label="贴文引用" title="贴文引用" disabled={busy} onClick={()=>pick(true)}><Paperclip size={18}/></button>}
+    {uid&&<button className="neo-attach" aria-label="贴文引用" title="贴文引用" disabled={busy} onClick={()=>{setTalk(true);pick(true);}}><Paperclip size={18}/></button>}
     <form onSubmit={e=>{e.preventDefault();void send();}}>
      <input ref={input} aria-label="发给Neo的消息" maxLength={1000} placeholder={planningMode?'输入旅行偏好，或补充行程需求…':article?'问问这篇贴文…':'和Neo聊聊…'} value={text}
        onChange={e=>setText(e.target.value)} readOnly={pending} disabled={locked}/>
@@ -537,8 +588,10 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
       if(resume)window.history.replaceState(null,'','/guide/');
       if(parent)cloud.open(parent);else cloud.start();
     }}/>:(!topics||neoFull)&&<button className="neo-plan-start" disabled={busy} onClick={()=>cloud.start(true)}><Plane size={15}/>旅游规划</button>)}
-    {planningMode&&uid&&!messages.length&&<button className="neo-import" onClick={()=>pick(true)}><NotebookTabs size={20}/>导入贴文<small>参考你的收藏、点赞与浏览历史</small></button>}
+    {planningMode&&uid&&!messages.length&&<button className="neo-import" onClick={()=>{setTalk(true);pick(true);}}><NotebookTabs size={20}/>导入贴文<small>参考你的收藏、点赞与浏览历史</small></button>}
     {picker&&<PostPicker value={refs} apply={select} close={()=>pick(false)}/>}
    </div>
- </section>;
+ </section>
+ </>;
 }
+

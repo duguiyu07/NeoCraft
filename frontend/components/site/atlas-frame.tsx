@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import {MessageCircle, X, Maximize2, Minimize2} from 'lucide-react';
 import {projectsOf, type ContentDetail, type Catalog, type Entry, type Project, type Province, type Selection} from '@/lib/content';
 import type {MapMarker} from '@/lib/community';
+import type {Listing} from './cine-print';
 import {mapAddress, readAtlasState, readingAddress} from './atlas-state';
 import AtlasMapFallback, {type GlobeFocus} from './atlas-map-fallback';
 import {useLayoutSession} from './layout-session';
@@ -13,10 +14,12 @@ import {useVisitorPrivacy} from './visitor-privacy';
 import {useMember} from './member-session';
 import {TripDialog,useTripMarkers} from './trips';
 import {SheetHeader} from './guide-orb';
+import './home-edition.css';
 import CommunityNav, {type ThemeMode} from './community-nav';
 
 const Globe = dynamic(() => import('./globe-atlas').catch(() => AtlasMapFallback), {ssr: false});
 type AtlasContextValue = {
+  works:Listing[];
   article: ContentDetail | null; setArticle: (value: ContentDetail | null) => void;
   zoomMap: (factor:number)=>void;
   markPosts:(ids:string[],reveal?:boolean)=>void;
@@ -70,10 +73,33 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   const params = useSearchParams();
   const [catalog, setCatalog] = useState(initial);
   const [markers, setMarkers] = useState(initialMarkers);
-  const withTrips=useTripMarkers(user?.id,markers);
+  const [works,setWorks]=useState<Listing[]>([]);
+  useEffect(()=>{
+    let seq=0;
+    async function update(){
+      const n=++seq;
+      try {
+        const response=await fetch('/api/cine-works',{cache:'no-store'});
+        if (!response.ok) throw Error();
+        const next:Listing[]=await response.json();
+        if(seq===n) setWorks(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);
+      } catch {if(seq===n)setWorks([]);}
+    }
+    void update();
+    const timer=window.setInterval(()=>{if(!document.hidden)void update();},8000);
+    window.addEventListener('focus',update);
+    window.addEventListener('cine-published',update);
+    return ()=>{seq++;clearInterval(timer);window.removeEventListener('focus',update);window.removeEventListener('cine-published',update);};
+  },[]);
+  const combined=useMemo<MapMarker[]>(()=>[...markers,...works.flatMap(work=>work.crafts.map((c,i)=>({
+    type:'post' as const,slug:'cine:'+work.id+':'+i,title:work.title+' · '+c.region,
+    location:{name:c.region,longitude:c.longitude,latitude:c.latitude,
+      region:{country:c.region.split(' · ')[0],province:'',city:'',district:''}},
+  })))],[markers,works]);
+  const withTrips=useTripMarkers(user?.id,combined);
   const [marked,setMarked]=useState<{ids:string[];owner?:string}>({ids:[]});
   const highlighted=useMemo(()=>marked.owner===user?.id&&marked.ids.length
-    ?markers.filter(m=>marked.ids.includes(m.slug)):[],[marked,markers,user?.id]);
+    ?combined.filter(m=>marked.ids.includes(m.slug)):[],[marked,combined,user?.id]);
   const guideFocus=useMemo<GlobeFocus|undefined>(()=>{
     const p=highlighted[0]?.location;
     return p?{point:[p.longitude,p.latitude],distance:highlighted.length>1?2.8:1.56}:undefined;
@@ -230,6 +256,10 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   function openDetail(next: Selection, trigger?: HTMLElement) {
     maximize(false);
     setSheet(false);
+    if(next.id.startsWith('cine:')) {
+      router.push('/cine/works/'+next.id.split(':')[1]+'/');
+      return;
+    }
     const address = readingAddress(next, {province, worldView}, new URL(location.href));
     if (selection) {
       history.replaceState({atlasFromMap: history.state?.atlasFromMap === true}, '', address);
@@ -271,13 +301,14 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   </div>;
 
   return <AtlasContext.Provider value={{
+    works,
     article: article?.metadata.slug===selection?.id ? article : null, setArticle, quote, setQuote, neoFull, showGuide, showReaderGuide, zoomMap, markPosts,
     province, navigate, worldView, setWorldView, selection, openDetail, closeDetail, readingOrigin, map, mode, changeTheme, night, expanded, setExpanded,
     entries, provinces, projects, refreshCatalog,
   }}>
-    <div className="community-shell" data-guide-open={Boolean(desktop && showGuide && !readingFull)}>
+    <div className="community-shell" data-edition={pathname === '/' && !selection || undefined} data-guide-open={Boolean(desktop && showGuide && !readingFull)}>
       <TripDialog/>
-      <CommunityNav pathname={pathname} blocked={Boolean(selection)}/>
+      <CommunityNav themeToggle={pathname === '/' && !selection ? {night, changeTheme} : undefined} pathname={pathname} blocked={Boolean(selection)}/>
       <div className="community-workspace">
         <div className="community-main" inert={neoFull}>
           {homeVisited && <div className="community-home-slot" hidden={!showHome} inert={Boolean(selection)}>{home}</div>}

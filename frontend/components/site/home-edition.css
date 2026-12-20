@@ -1,0 +1,228 @@
+/* Keep the atlas on its own original theme tokens. */
+.community-shell[data-edition] {
+  --edition-paper: #f8f6f0;
+  --edition-detail: #866032;
+  --edition-accent: #285d4f;
+  --edition-rule: #dadbd1;
+  --edition-title: "Songti SC", "STSong", "SimSun", serif;
+  background: var(--edition-paper);
+}
+[data-neocraft-theme="night"] .community-shell[data-edition] {
+  --edition-paper: #132023;
+  --edition-detail: #ddbc85;
+  --edition-accent: #bbd8c9;
+  --edition-rule: #314144;
+}
+[data-edition] :is(.community-topbar,.community-agent,.community-bottom-nav,.community-interest) {
+  --nc-line: var(--edition-rule);
+  --nc-accent: var(--edition-accent);
+}
+[data-edition] .community-topbar {
+  border: none;
+  border-bottom: 1px solid var(--edition-rule);
+  background: color-mix(in srgb, var(--edition-paper) 95%, transparent);
+  border-radius: 0;
+  box-shadow: none;
+  gap: 8px;
+}
+[data-edition] .community-primary-nav a {
+  position: relative;
+  background: transparent;
+  letter-spacing: .06em;
+}
+[data-edition] .community-primary-nav a:hover {color: var(--edition-accent)}
+[data-edition] .community-primary-nav [aria-current]::after {
+  content: ""; position: absolute; width: 1.25em; height: 2px;
+  bottom: 1px; left: 50%; transform: translateX(-50%); background: var(--edition-detail);
+}
+[data-edition] .home-theme {margin-left:auto; flex:none; color:var(--nc-ink)}
+[data-edition] .community-topbar-actions {margin-left:0}
+
+[data-edition] .community-topbar-actions > [aria-label="搜索"] {order:-2}
+[data-edition] .community-topbar-actions > [aria-label="消息"] {order:-1}
+[data-edition] .community-topbar-actions .community-primary {border-radius:10px}
+[data-edition] .community-interest-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:22px; padding-block:32px 16px;
+}
+[data-edition] .community-interest-bar h2 {
+  font: bold clamp(24px,2.2vw,34px)/1.3 var(--edition-title); letter-spacing:.07em;
+}
+[data-edition] .community-interest-bar a,.craft-feature strong {
+  display:inline-flex; align-items:center; gap:5px; font-size:14px; color:var(--edition-accent);
+}
+[data-edition] .community-interest-bar svg {transform:rotate(45deg)}
+[data-edition] .community-interest-bar a:hover, .craft-feature a:hover strong, .craft-credit a:hover {text-decoration:underline}
+[data-edition] .community-card h3 {font: bold 1.16rem/1.5 var(--edition-title)}
+[data-edition] .community-card {border-radius:12px}
+[data-edition] .community-card p {line-height:1.72}
+[data-edition] .community-site-footer {border-top:1px solid var(--edition-rule)}
+.craft-feature {display:none}
+.craft-feature h2 {
+  display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600;
+  color:var(--edition-detail); letter-spacing:.18em; margin-bottom:16px;
+}
+.craft-feature h2::before {content:""; width:20px; height:1px; background:currentColor}
+.craft-feature > a {display:grid; gap:14px}
+.craft-photo {
+  background: var(--nc-soft) center 45% / cover;
+  border-radius:12px; min-height:120px;
+}
+.craft-feature small {font-size:13px; color:var(--edition-detail)}
+.craft-feature h3 {
+  font: bold clamp(23px,1.86vw,32px)/1.36 var(--edition-title);
+  letter-spacing:.03em; margin:7px 0;
+}
+.craft-feature p {font-size:14px; line-height:1.75; color:var(--nc-muted); margin:8px 0}
+.craft-feature .craft-credit {display:block; font-size:11px; color:var(--nc-muted); margin-top:8px}
+@media(min-width:1024px) {
+  .community-shell[data-edition] .community-topbar {
+    top:0; padding-inline:0; gap:clamp(6px,1vw,20px); margin-top:0;
+    min-height:calc(var(--nc-header) + var(--nc-nav-top));
+  }
+  [data-edition] .community-primary-nav {margin-left:clamp(6px,2vw,38px); gap:4px}
+  [data-edition] .community-brand-logo {width:clamp(120px,10vw,154px)}
+  [data-edition] .community-agent {background:var(--edition-paper); padding:20px clamp(15px,1.5vw,28px) 0}
+  [data-edition] .community-guide-toggle[aria-expanded=true] {top:13px;right:13px}
+  [data-edition] .community-interest .community-cards {grid-template-columns:repeat(3,minmax(0,1fr)); --feed-gap:22px}
+  [data-edition] .account-popover {left:auto;right:-50px;transform:none}
+}
+@media(max-width:1100px) {
+  [data-edition] .community-primary-nav a {padding-inline:8px}
+  [data-edition] .community-topbar-actions {gap:3px}
+}
+@media(max-width:1023px) {
+  [data-edition] .community-bottom-nav {background:var(--edition-paper)}
+  [data-edition] .community-primary-nav {margin-left:auto}
+  [data-edition] .home-theme {margin-left:0}
+  [data-edition] .community-brand-logo {width:clamp(90px,28vw,146px)}
+  [data-edition] .community-primary-nav a {min-width:44px; padding-inline:4px; font-size:14px}
+  .craft-feature[data-placement=inline] {display:block;margin:24px var(--nc-home-gutter) 0}
+  .craft-feature > a {grid-template-columns:40% 1fr;align-items:stretch}
+  .craft-feature h3 {font-size:clamp(18px,4.9vw,24px)}
+  .craft-feature p {display:none}
+  .craft-feature small {font-size:12px}
+  [data-edition] .community-interest-bar {padding-block:24px 12px; margin-bottom:14px}
+  [data-edition] .community-card h3 {font-size:1rem}
+}
+@media(max-width:360px) {
+  [data-edition] .community-topbar {gap:2px;padding-inline:7px}
+  [data-edition] .community-primary-nav {gap:0}
+}
+
+
+.craft-feature header,.craft-pages,.craft-talk,.craft-question b {
+  display:flex;align-items:center;
+}
+.craft-feature header {justify-content:space-between;margin-bottom:12px}
+.craft-feature h2 {margin:0}
+.craft-pages {color:var(--nc-muted);font:13px/1.4 var(--font-body);font-variant-numeric:tabular-nums}
+.craft-pages button {display:grid;place-items:center;width:36px;height:36px;border-radius:50%}
+.craft-pages button:hover,.craft-return:hover,.craft-question:hover {background:var(--nc-soft)}
+.craft-invite {border-top:1px solid var(--edition-rule);padding-block:14px 4px}
+.craft-question {display:grid;gap:6px;justify-items:start;padding:12px 14px;text-align:left;
+  background:var(--nc-paper);border-radius:16px 16px 4px 16px;color:var(--nc-ink);width:100%}
+.craft-question span {font-size:13px;color:var(--edition-accent)}
+.craft-question b {font-size:14px;line-height:1.55;font-weight:600;gap:2px}
+.craft-question svg {flex:none;color:var(--edition-accent)}
+.craft-talk {font-size:13px;gap:6px;color:var(--nc-muted);padding:10px 8px}
+.craft-talk:hover {color:var(--edition-accent);text-decoration:underline}
+.craft-return {position:absolute;top:8px;left:12px;padding:5px 8px;display:flex;align-items:center;gap:9px;border-radius:8px;
+  font-size:14px;color:var(--edition-accent);z-index:1}
+@media(min-width:1024px) {
+  [data-edition] .community-agent:has(.craft-feature) {padding-top:10px}
+  .craft-feature[data-placement=side] {
+    display:flex;flex-direction:column;min-height:0;height:100%;grid-area:1/1;
+  }
+  .craft-feature header {margin-right:35px}
+  .craft-feature > a {flex:1;grid-template-rows:minmax(104px,1fr) auto;gap:clamp(12px,2dvh,24px)}
+  .craft-photo {height:auto;min-height:104px;background-position:center 47%}
+  .craft-feature .craft-credit {margin-bottom:clamp(16px,3.5dvh,42px)}
+  .craft-invite {margin-top:auto;padding-left:38%;min-height:clamp(135px,18dvh,192px);
+    display:flex;flex-direction:column;justify-content:center}
+  .craft-question {padding:11px}
+  [data-edition] .community-guide-panel:has(.craft-feature) {
+    grid-template-rows:minmax(0,1fr) auto;gap:10px;padding-bottom:18px;
+    --nc-character-crop:clamp(128px,17dvh,180px);
+    .bubble-chat {grid-area:2/1;padding-top:0}
+    .bubble-log,.bubble-suggestions {display:none}
+    .guide-character {grid-area:1/1;justify-self:start;align-self:end;width:40%;margin-left:-3%;pointer-events:none}
+    .guide-character-action {pointer-events:auto}
+  }
+}
+@media(min-width:1024px) and (max-height:665px) {
+  .craft-feature p {display:none}
+  .craft-feature h3 {font-size:23px}
+  .craft-feature header {margin-bottom:7px}
+}
+@media(min-width:1024px) and (max-height:605px) {
+  [data-edition] .community-agent:has(.craft-feature) {overflow-y:auto}
+  [data-edition] .community-guide-panel:has(.craft-feature) {min-height:590px}
+}
+@media(max-width:1023px) {
+  .craft-invite {margin-top:14px}
+  .craft-question {border-radius:12px;padding-left:64px;position:relative}
+  .craft-question::before {content:"";position:absolute;left:10px;top:50%;transform:translateY(-50%);
+    width:44px;height:44px;border-radius:50%;background:var(--nc-soft) url('/guide/zundamon.png') center top/150% auto}
+}
+
+.craft-return span {width:36px;height:36px;background:center/cover;border-radius:8px}
+[data-edition] .community-guide-panel:has(.craft-return) .bubble-chat {padding-top:46px}
+@media(min-width:1024px) and (max-height:760px) {
+  .craft-feature h3 {font-size:23px}
+  .craft-feature p {font-size:13px;line-height:1.5}
+  .craft-feature .craft-credit {margin-bottom:14px}
+}
+
+.guide-character {
+  position: relative;
+  grid-area: 1 / 3 / 2 / 4;
+  z-index: 2;
+  align-self: end;
+  height: min(100%, clamp(360px, 84svh, 1120px));
+  margin-inline: clamp(-94px, -6.5vw, -42px) calc(-1 * var(--guide-page-gutter));
+  margin-bottom: 9px;
+  pointer-events: none;
+}
+.guide-character::after { position: absolute; z-index: 0; left: var(--guide-shadow-center, 47%); bottom: var(--guide-shadow-floor, 3%); width: clamp(108px, 37%, 240px); height: 12px; transform: translate(-50%, 45%); border-radius: 50%; background: #5e987954; filter: blur(2px); content: ""; }
+.guide-character-portrait, .guide-character-canvas { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.guide-character-portrait, .guide-character-canvas {
+  filter: drop-shadow(1.8px 0 0 #fff) drop-shadow(-1.8px 0 0 #fff) drop-shadow(0 1.8px 0 #fff) drop-shadow(0 -1.8px 0 #fff);
+}
+.guide-character-portrait { object-fit: contain; object-position: center bottom; }
+.guide-character-canvas { visibility: hidden; }
+.guide-character[data-model=live] .guide-character-canvas { visibility: visible; }
+.guide-character[data-model=live] .guide-character-portrait { visibility: hidden; }
+.guide-character-action { position: absolute; z-index: 2; inset: clamp(4px, var(--guide-face-top, 14%), 65%) 25% 12% 21%; border-radius: 42% 42% 25% 25%; pointer-events: auto; cursor: pointer; }
+.guide-character-reaction { position: absolute; z-index: 3; top: max(0px, calc(var(--guide-face-top, 13%) - 35px)); left: 2%; padding: 5px 10px; border: 1px solid #8fb49f; border-radius: 999px; background: #fffef5; box-shadow: 0 3px 0 #57927825; color: var(--guide-ink); font-size: .875rem; font-weight: 700; }
+.guide-character-reaction:empty { padding: 0; border: 0; box-shadow: none; }
+.community-guide-panel .guide-character {
+  --guide-model-close-up: 1;
+  position: relative; inset: auto; grid-area: 2 / 1; justify-self: end;
+  width: min(100%, calc(var(--nc-character-crop) * 1.45)); height: var(--nc-character-crop);
+  min-height: 0; margin: 0; overflow: hidden;
+}
+.community-guide-panel .guide-character::after { display: none; }
+.community-guide-panel .guide-character-canvas { inset: 0; width: 100%; height: 100%; }
+.community-guide-panel .guide-character-portrait {
+  inset: 0 0 auto; width: 100%; height: calc(var(--nc-character-crop) * 1.8);
+  object-fit: contain; object-position: center top;
+}
+.community-guide-panel .guide-character-action { pointer-events: auto; }
+
+[data-edition] .community-guide-toggle.neo-max[aria-expanded=true] {right:54px}
+[data-edition] .community-agent:not([data-full=true]) .community-guide-panel:has(.craft-feature) {padding-top:38px}
+[data-edition] .community-guide-panel:has(.craft-feature) .craft-feature header {margin-right:0}
+[data-edition] .community-guide-panel:has(.craft-feature) .neo-plan-start {display:none}
+[data-edition] .community-agent .craft-return {top:38px;left:0}
+[data-edition] .community-guide-panel:has(.craft-return) .bubble-chat {padding-top:94px}
+[data-edition] .guide-character-reaction {color:#203a34}
+@media(min-width:1024px) and (max-height:740px){
+ [data-edition] .craft-feature[data-placement=side] p {display:none}
+}
+.craft-links {display:flex;align-items:center;justify-content:space-between}
+.craft-links .craft-talk {padding:10px 2px;gap:4px;font-size:13px;white-space:nowrap}
+[data-edition] .community-guide-panel:has(.craft-feature) .neo-chips {display:none}
+@media(min-width:1024px) and (max-width:1150px) {
+  .craft-links .craft-talk {font-size:12px}
+}

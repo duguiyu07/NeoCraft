@@ -1,0 +1,21 @@
+.publicPage,.panel,.gallery { overflow-wrap:anywhere; line-height:1.7; }
+.publicPage { max-width:940px; margin:auto; padding:32px 0; color:var(--nc-ink); }
+.publicPage h1 { font:bold clamp(24px,4vw,36px)/1.45 var(--serif); margin:15px 0; }
+.panel { margin:24px 0; border-top:1px solid var(--nc-line); }
+.panel canvas,.publicPage canvas { display:block; width:100%; height:auto; margin:15px 0; box-shadow:0 6px 18px #142b421c; }
+.controls { display:flex; flex-wrap:wrap; gap:8px; }
+.panel button,.publicPage button,.gallery button { border:1px solid currentColor; border-radius:10px; padding:8px 12px; min-height:42px; margin:6px 8px 6px 0; font-size:14px; }
+.panel button:disabled,.publicPage button:disabled { opacity:.5; cursor:default; }
+.panel a,.publicPage a,.gallery a { text-decoration:underline; text-underline-offset:4px; }
+.panel label { margin:12px 0; }
+.panel details,.publicPage details { margin:16px 0; }
+.panel summary,.publicPage summary { cursor:pointer; }
+.publicPage p { margin:14px 0; }
+.gallery { margin:14px 0 22px; padding:16px; border-radius:14px; background:var(--nc-soft); color:var(--nc-ink); }
+.gallery section { padding:12px 0; border-bottom:1px solid var(--nc-line); }
+.gallery a { font-size:18px; font-weight:600; }
+.gallery p { font-size:14px; margin:6px 0; }
+.publicPage a {color:var(--nc-accent)}
+.publicPage button,.panel button {border-color:var(--nc-line);background:var(--nc-paper);color:var(--nc-accent)}
+.publicPage button:hover,.panel button:hover {background:var(--nc-soft)}
+.publicPage canvas {border-radius:12px}

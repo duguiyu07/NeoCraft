@@ -1,0 +1,46 @@
+.passport { padding:0; color:var(--nc-ink); }
+.passport .library { display:inline-block; margin-top:12px; color:var(--nc-accent); text-decoration:underline; text-underline-offset:4px; }
+.passport header {
+  --cine-gold:#855e30;
+  padding:18px 0 22px; margin-bottom:18px; border-bottom:1px solid var(--nc-line);
+  color:var(--nc-ink);
+}
+:global([data-neocraft-theme="night"]) .passport header {--cine-gold:#ddbc85}
+.passport header small { color:var(--cine-gold); letter-spacing:.17em; font-size:11px; }
+.passport h2 { margin:12px 0; font:600 30px/1.25 "Songti SC", SimSun, serif; letter-spacing:.12em; }
+.passport header p { display:flex; align-items:center; gap:6px; font-size:13px; margin:0; }
+.passport fieldset { min-width:0; margin:0; border:0; padding:0; }
+.passport form > fieldset > fieldset { margin:18px 0; border-bottom:1px solid var(--nc-line); padding-bottom:8px; }
+.passport legend, .passport label { padding:0; font-weight:600; font-size:16px; }
+.passport small, .passport footer span { color:var(--nc-muted); font-weight:400; font-size:13px; }
+.passport legend small { margin-left:6px; }
+.tags { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+.tags button, .add button {
+  display:inline-flex; align-items:center; justify-content:center; gap:4px; border-radius:20px;
+  background:var(--nc-soft); color:var(--nc-ink); padding:8px 14px; min-height:40px; max-width:100%;
+  border:1px solid transparent; font-size:14px; overflow-wrap:anywhere; cursor:pointer;
+}
+.tags button[aria-pressed=true] { background:var(--nc-accent); color:var(--nc-paper); }
+.tags button:hover { border-color:var(--nc-accent); }
+.passport button:disabled { opacity:.55; cursor:default; }
+.passport input { min-width:0; box-sizing:border-box; padding:10px; border-radius:8px; background:var(--nc-paper);
+  border:1px solid var(--nc-line); font-size:16px; font-weight:400; color:var(--nc-ink); }
+.passport input[type=number] { width:90px; }
+.add { display:flex; gap:8px; max-width:308px; }
+.add input { flex:1; }
+.add button { border-radius:9px; }
+.goal { display:block; width:100%; margin:10px 0 18px; }
+.passport footer { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
+.passport footer button { min-height:44px; padding:0 18px; }
+.tags .more { background:transparent; border:1px dashed var(--nc-line); color:var(--nc-accent); }
+.passport label.duration { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:14px; font-weight:400; margin:0 0 10px; }
+.passport label.wish { display:block; }
+.add { margin-bottom:12px; }
+@media (max-width:600px) {
+  .passport footer { padding-right:46px; }
+  .passport header { padding:14px 0; }
+  .passport header p { font-size:12px; }
+  .tags button { padding:8px 12px; }
+}
+
+.passport header p {color:var(--nc-muted)}
