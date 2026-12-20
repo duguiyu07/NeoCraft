@@ -107,4 +107,3 @@ export class GlobePlacement {
     return next;
   }
 }
-

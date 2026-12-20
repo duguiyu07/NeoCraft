@@ -131,4 +131,3 @@ try {
   assert.notEqual((await a.get(b)).proposal.projectId,active.projectId);
   console.log('PASS passport edit, partner replacement, unknown topic, schedule conflict, language fallback, simultaneous votes create one project');
 } finally {await browser.close();}
-

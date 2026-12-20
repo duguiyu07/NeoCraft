@@ -62,5 +62,3 @@ export function GlobeWardrobe({apply,unfold}:{apply:(s:Style,entries:Entry[])=>v
     </section>}
   </div>
 }
-
-

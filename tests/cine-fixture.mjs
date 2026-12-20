@@ -59,4 +59,3 @@ export async function sample(page) {
   });
   return {name:'sample.png',mimeType:'image/png',buffer:Buffer.from(encoded,'base64')};
 }
-
