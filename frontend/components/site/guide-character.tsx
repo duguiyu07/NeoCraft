@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect,useRef,useState} from 'react';
+import {animatePortrait} from './guide-portrait';
 import type {createGuideModel} from './guide-model-runtime';
 
 export type Cue='idle'|'smile'|'point'|'think'|'laugh'|'surprise';
@@ -33,6 +34,7 @@ function loadCore(){
 
 export default function GuideCharacter({cue,mapKey,detailKey,onReady,children}:{cue:Cue;mapKey:string|null;detailKey:string|null;onReady:()=>void;children?:React.ReactNode}){
  const canvas=useRef<HTMLCanvasElement>(null);
+ const layers=useRef<HTMLCanvasElement>(null);
  const portrait=useRef<HTMLImageElement>(null);
  const actor=useRef<Awaited<ReturnType<typeof createGuideModel>>|null>(null);
  const greeted=useRef(false);
@@ -60,6 +62,27 @@ export default function GuideCharacter({cue,mapKey,detailKey,onReady,children}:{
   actor.current?.play(motion);
  },[cue,mapKey,detailKey]);
  useEffect(()=>()=>clearTimeout(reactionTimer.current),[]);
+
+ useEffect(()=>{
+  const image=portrait.current,overlay=layers.current;
+  if(live||!image||!overlay)return;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let dispose:(()=>void)|undefined;
+  const update=()=>{
+   dispose?.();
+   dispose=undefined;
+   if(!motion.matches&&image.complete&&image.naturalWidth===194&&image.naturalHeight===365)
+    dispose=animatePortrait(image,overlay);
+  };
+  update();
+  image.addEventListener('load',update);
+  motion.addEventListener('change',update);
+  return ()=>{
+   image.removeEventListener('load',update);
+   motion.removeEventListener('change',update);
+   dispose?.();
+  };
+ },[live]);
 
  const greet=()=>{
   const response=reactions[nextReaction.current];
@@ -139,6 +162,7 @@ export default function GuideCharacter({cue,mapKey,detailKey,onReady,children}:{
 
  return <div className="guide-character" data-model={live?'live':'portrait'}>
   <img ref={portrait} className="guide-character-portrait" src="/guide/zundamon.png" alt=""/>
+  <canvas hidden ref={layers} className="guide-character-portrait" aria-hidden="true"/>
   <canvas className="guide-character-canvas" ref={canvas} aria-hidden="true"/>
   <button className="guide-character-action" type="button" aria-label="和俊达萌打个招呼" onClick={greet}/>
   <span className="guide-character-reaction" role="status">{reaction}</span>
