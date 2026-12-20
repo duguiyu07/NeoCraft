@@ -24,7 +24,7 @@ AUTH = {"Authorization": "Bearer test-key"}
 @pytest.mark.parametrize(
     ("prompt", "outcome", "target"),
     [
-        ("俊达萌，请带我去四川省地图！", "matched", "510000"),
+        ("Neo，请带我去四川省地图！", "matched", "510000"),
         ("打开「龙泉青瓷烧制技艺」", "matched", "longquan-celadon"),
         ("去日本", "ambiguous", None),
         ("打开非遗游艺场", "unmatched", None),
@@ -85,6 +85,34 @@ async def test_gateway_errors(status, payload):
 def body(text, delay=1):
     return {"requestId": str(uuid4()), "traceId": str(uuid4()), "deadlineAt": int((time.time() + delay) * 1000), "expectedProviderId": "mock",
             "messages": [{"role": "user", "content": text}], "catalog": [item.model_dump() for item in CATALOG]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [200, 401, 403])
+async def test_deepseek_readiness_checks_auth_without_generating_tokens(status):
+    requests = []
+
+    def gateway(request):
+        requests.append(request.url.path)
+        assert request.headers["Authorization"] == "Bearer synthetic"
+        if request.url.path == "/models":
+            assert request.method == "GET"
+            return httpx.Response(status, json={"data": []})
+        return httpx.Response(401)
+
+    config = Settings("deepseek", DEEPSEEK_ENDPOINT, "test", "synthetic", "test-key", 0, False)
+    app = build_app(config, httpx.MockTransport(gateway))
+    async with app.router.lifespan_context(app), httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test-agent", headers=AUTH
+    ) as client:
+        assert (await client.get("/healthz")).json() == {"ok": True}
+        for _ in range(2):
+            assert (await client.get("/internal/guide/ready")).json()["ready"] is (status == 200)
+        assert requests == ["/models"]
+        if status == 200:
+            payload = {**body("你好"), "expectedProviderId": config.provider_id}
+            assert (await client.post("/internal/guide/reply", json=payload)).status_code == 502
+            assert (await client.get("/internal/guide/ready")).json()["ready"] is False
 
 
 @pytest.mark.asyncio

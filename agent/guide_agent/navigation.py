@@ -4,7 +4,7 @@ import unicodedata
 from .contracts import Action, Reply, Target
 
 COMMAND = re.compile(
-    r"^(?:俊达萌[，、,\s]*)?(?:请你|请|麻烦你|能不能|可以|帮我|我想要|我想){0,3}"
+    r"^(?:Neo[，、,\s]*)?(?:请你|请|麻烦你|能不能|可以|帮我|我想要|我想){0,3}"
     r"(?:带我(?:去|到|看看|看)|跳转到|切换到|导航到|打开|进入|返回|回到|去)(.+)$",
     re.DOTALL,
 )
