@@ -7,10 +7,11 @@ try{
   const page=await browser.newPage({baseURL,viewport:{width:1440,height:900},reducedMotion:'reduce'});
   page.setDefaultTimeout(10000);
   const calls=[],errors=[];
-  const unavailable='俊达萌暂时无法回复，请稍后重试。';
+  const unavailable='Neo暂时无法回复，请稍后重试。';
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/api/account',r=>r.fulfill({json:{user:{id:'fixture',username:'体验者'},backend:false}}));
   await page.route('**/api/visitor',r=>r.fulfill({json:{ai:true,enabled:true,chosen:true,analytics:false,policy:'test'}}));
+  await page.route('**/api/guide/conversations**',r=>r.fulfill({json:[]}));
   await page.route('**/api/guide/chat',async r=>{
     calls.push(r.request().postDataJSON());
     if(calls.length===1)return r.fulfill({status:502,json:{error:unavailable}});
@@ -19,7 +20,7 @@ try{
     return r.fulfill({json:{text:'一起看看汉绣吧。\n\nsuggestions:["我想看看","换一篇"]'}});
   });
   await page.goto('/');
-  const input=page.getByLabel('发给俊达萌的消息');
+  const input=page.getByLabel('发给Neo的消息');
   const retry=page.getByRole('button',{name:'重试发送'});
   const users=page.locator('.chat-bubble[data-role=user]');
   const log=page.locator('.bubble-log');
@@ -42,7 +43,7 @@ try{
   await retry.waitFor({state:'detached'});
   assert.equal(await users.count(),1);
   assert.equal(await input.inputValue(),'留在输入框里的话');
-  assert.equal(new Set(calls.map(c=>c.id)).size,4);
+  assert.equal(new Set(calls.map(c=>c.id)).size,1);
   for(const call of calls)assert.deepEqual(call.messages,calls[0].messages);
   assert.match(await log.innerText(),/一起看看汉绣吧/);
   assert.doesNotMatch(await log.innerText(),/suggest|小红书|暂时无法回复/);
@@ -52,13 +53,15 @@ try{
     localStorage.setItem('neocraft:chat:v1:fixture',JSON.stringify({items,unread:0}));
   },unavailable);
   await page.reload();
+  await page.getByLabel('展开历史对话').click();
+  await page.getByText('查看本机旧记录').click();
   await retry.nth(1).waitFor();
   assert.doesNotMatch(await log.innerText(),/suggest|甲|暂时无法回复/);
   await retry.first().click();
   await log.getByText(/一起看看汉绣吧/).waitFor();
   assert.equal(await retry.count(),1);
   assert.equal(await users.count(),3);
-  assert.deepEqual(calls.at(-1).messages.map(m=>m.content),['老问题','以前的回答','再问一次']);
+  assert.deepEqual(calls.at(-1).messages.map(m=>m.content),['再问一次']);
   assert.deepEqual(errors,[]);
   console.log('PASS: retry position, provider failure, empty speech, network error, draft, history recovery');
 } finally {await browser.close();}

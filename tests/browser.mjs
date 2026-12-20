@@ -3,10 +3,10 @@ import {randomUUID} from 'node:crypto';
 import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {baseURL as base} from './local-origin.mjs';
 
 const lib = process.env.PLAYWRIGHT_MODULE ? pathToFileURL(resolve(process.env.PLAYWRIGHT_MODULE)).href : 'playwright-core';
 const {chromium} = await import(lib);
-const base = process.env.TEST_BASE_URL || 'http://localhost:5280';
 const screenshots = process.env.TEST_SCREENSHOTS ? resolve(process.env.TEST_SCREENSHOTS) : null;
 if (screenshots) await mkdir(screenshots, {recursive: true});
 
@@ -19,7 +19,7 @@ function launch(extra = []) {
 
 async function checkComposerPictures(page) {
   const file = path => fileURLToPath(new URL('../frontend/' + path, import.meta.url));
-  await page.locator('.compose-add input').setInputFiles([file('components/site/neocraft-logo.png'), file('public/guide/zundamon.png')]);
+  await page.locator('.compose-add input').setInputFiles([file('components/site/neocraft-logo.png'), file('public/neo.webp')]);
   const thumbs = page.locator('.compose-thumb');
   await thumbs.nth(1).waitFor();
   const first = await thumbs.first().locator('img').getAttribute('src');
@@ -67,7 +67,7 @@ async function pictures() {
     await checkComposerPictures(page);
     const file = path => fileURLToPath(new URL('../frontend/'+path,import.meta.url));
     await page.locator('.compose-add input').setInputFiles([
-      file('components/site/neocraft-logo.png'), file('public/guide/zundamon.png'),
+      file('components/site/neocraft-logo.png'), file('public/neo.webp'),
     ]);
     const thumbs = page.locator('.compose-thumb');
     await thumbs.nth(1).waitFor();
@@ -94,7 +94,7 @@ async function pictures() {
     assert.equal(await page.locator('.compose-preview[open]').count(),0);
     // Fill the grid without repeatedly uploading the same file to the test media store.
     await page.route('**/api/posts/media', route=>route.fulfill({json:{src:before[1]}}));
-    await page.locator('.compose-add input').setInputFiles(Array(11).fill(file('public/guide/zundamon.png')));
+    await page.locator('.compose-add input').setInputFiles(Array(11).fill(file('public/neo.webp')));
     await thumbs.nth(11).waitFor();
     assert.equal(await page.locator('.compose-add').count(),0);
     await swipe(page.locator('.compose-trash'));
@@ -164,15 +164,18 @@ async function desktop() {
     });
     if (screenshots) await page.screenshot({path: resolve(screenshots, 'neocraft-ultrawide.png')});
     await page.setViewportSize({width: 1440, height: 900});
-    const chatInput = page.getByLabel('发给俊达萌的消息');
+    const chatInput = page.getByLabel('发给Neo的消息');
     await chatInput.fill('带我去浙江');
     await chatInput.press('Enter');
     await page.waitForURL(url => url.pathname === '/' && url.searchParams.get('province') === '330000');
     await chatInput.fill('搜索青瓷');
     await chatInput.press('Enter');
-    const trigger = page.locator('.bubble-suggestions').getByRole('button', {name: /龙泉青瓷烧制技艺/});
+    const trigger = page.getByRole('link', {name: /查看原文：.*龙泉青瓷烧制技艺/});
+    await trigger.waitFor();
+    await page.getByLabel('全屏',{exact:true}).click();
     await trigger.click();
     const modal = await opened(page, 'popup', '龙泉青瓷烧制技艺');
+    assert.equal(await page.locator('#neocraft-guide').getAttribute('data-full'),'false');
     assert.equal(await page.title(), 'NeoCraft');
     await page.waitForFunction(() => {
       const frame = document.querySelector('.reading-gallery-frame');
@@ -244,8 +247,8 @@ async function desktop() {
     assert.equal(await page.locator('.reading-dialog article').getAttribute('data-revision'), revision);
     await page.locator('.reading-bookmark').waitFor();
     if (screenshots) await page.screenshot({path: resolve(screenshots, 'reading-popup.png')});
-    const agent = page.getByRole('complementary', {name: '俊达萌'});
-    await agent.getByLabel('发给俊达萌的消息').waitFor();
+    const agent = page.getByRole('complementary', {name: 'Neo'});
+    await agent.getByLabel('发给Neo的消息').waitFor();
     await opened(page, 'popup', '龙泉青瓷烧制技艺');
     await page.locator('.reading-backdrop').click({position: {x: 3, y: 3}});
     await page.locator('.reading-dialog').waitFor({state: 'hidden'});
@@ -277,9 +280,9 @@ async function mobile() {
     const primary = top.getByRole('navigation', {name: '主导航'});
     const tabs = page.getByRole('navigation', {name: '手机底部导航'});
     await top.getByRole('link', {name: '新造物 / NeoCraft 首页'}).waitFor();
-    assert.deepEqual(await primary.getByRole('link').allTextContents(), ['首页', '发现']);
+    assert.deepEqual(await primary.getByRole('link').allTextContents(), ['首页', '发现', '游历']);
     assert.deepEqual(await tabs.getByRole('link').evaluateAll(items => items.map(item =>
-      item.getAttribute('aria-label') ?? item.textContent.trim())), ['首页', '发现', '投稿', '消息', '我的']);
+      item.getAttribute('aria-label') ?? item.textContent.trim())), ['首页', 'Neo', '投稿', '消息', '我的']);
     assert.equal(await tabs.getByRole('link', {name: '投稿'}).textContent(), '');
     if (screenshots) await page.screenshot({path: resolve(screenshots, 'mobile-navigation-home.png')});
     await page.getByRole('navigation', {name: '主导航'}).getByRole('link', {name: '发现'}).click();
@@ -304,10 +307,10 @@ async function mobile() {
     await page.waitForURL(url => url.pathname === '/');
     await top.waitFor();
     await page.locator('.guide-orb').click();
-    const mobileChat = page.getByLabel('发给俊达萌的消息');
+    const mobileChat = page.getByLabel('发给Neo的消息');
     await mobileChat.fill('搜索新加坡');
     await mobileChat.press('Enter');
-    await page.locator('.bubble-suggestions').getByRole('button', {name: /新加坡/}).first().click();
+    await page.getByRole('link', {name: /查看原文：.*新加坡/}).first().click();
     const article = page.locator('.reading-dialog[data-mode="full"] article');
     await article.waitFor();
     const gallery = await page.locator('.reading-gallery').boundingBox();
@@ -350,6 +353,8 @@ async function admin() {
     await page.getByRole('button', {name: '登录', exact: true}).click();
     await page.waitForURL('**/admin/');
     await page.getByRole('link', {name: '贴文管理'}).click();
+    // The admin landing page can show the same button before the route changes.
+    await page.waitForURL('**/admin/content/');
     await page.getByRole('button', {name: '新建帖子'}).click();
     const slug = 'browser-test-' + randomUUID().slice(0, 8);
     const title = '阅读验收 ' + slug;
@@ -485,13 +490,14 @@ async function community() {
     await page.goto(base + '/');
     await page.getByRole('button', {name: '注册', exact: true}).click();
     await page.getByLabel('用户名').fill('网页验收' + randomUUID().slice(0, 8));
-    await page.getByLabel('密码', {exact: true}).fill('Demo-v02-password');
-    await page.getByLabel('确认密码').fill('Demo-v02-password');
+    const password = randomUUID();
+    await page.getByLabel('密码', {exact: true}).fill(password);
+    await page.getByLabel('确认密码').fill(password);
     await page.locator('[name=agreementAccepted]').check();
     await page.getByRole('button', {name: '创建账号'}).click();
 
-    await page.getByRole('button', {name: '隐藏俊达萌'}).click();
-    await page.getByRole('button', {name: '显示俊达萌'}).waitFor();
+    await page.getByRole('button', {name: '隐藏Neo'}).click();
+    await page.getByRole('button', {name: '显示Neo'}).waitFor();
     const number = page.locator('.community-map-point[data-count]:visible').first();
     const zoomLevel = await page.locator('.community-globe').first().getAttribute('data-zoom-level');
     await number.click();
@@ -629,11 +635,12 @@ async function community() {
       await page.waitForSelector('.community-globe[data-zoom-level="8"]');
       assert.equal(await page.evaluate(() => scrollY), 0);
       assert.equal(await page.locator('#home-map').getAttribute('data-expanded'), 'true');
-      await page.getByRole('button', {name: '显示俊达萌'}).click();
-      const chat = page.getByLabel('发给俊达萌的消息');
+      await page.getByRole('button', {name: '显示Neo'}).click();
+      const chat = page.getByLabel('发给Neo的消息');
       for (let i = 0; i < 10; i++) {
         await chat.fill('推荐几篇');
         await chat.press('Enter');
+        await page.locator('.bubble-typing').waitFor({state:'hidden'});
       }
       const log = page.locator('.bubble-log');
       await log.hover();

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {baseURL as base} from './local-origin.mjs';
 import {clusterLevel, groupMarkers, minDistance, placeGroups} from '../frontend/components/site/globe-clusters.ts';
 
 const geoPoint = (slug, longitude, district) => ({
@@ -19,9 +20,8 @@ assert.equal(separated.length, 2);
 assert.notEqual(separated[1].x + ':' + separated[1].y, separated[0].x + ':' + separated[0].y);
 assert(separated.every(group => group.anchorX === 100 && group.anchorY === 100));
 
-const base = new URL(process.env.TEST_BASE_URL || 'http://localhost:5280').origin;
 const titlePrefix = '社区验收 ' + randomUUID().slice(0, 8);
-const password = 'Test-neocraft-2026';
+const password = randomUUID();
 const suffix = randomUUID().slice(0, 8);
 
 async function call(path, {method = 'GET', body, cookie, status = 200} = {}) {

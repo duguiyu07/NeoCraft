@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {chromium} from 'playwright-core';
 
-const baseURL = process.env.TEST_BASE_URL;
-assert(baseURL, 'Set TEST_BASE_URL to an isolated test instance');
+import {baseURL} from './local-origin.mjs';
 const browser = await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,headless:true});
 async function write(ctx,path,data,method='POST') {
   const res=await ctx.request.fetch(path,{method,data,headers:{Origin:baseURL}});

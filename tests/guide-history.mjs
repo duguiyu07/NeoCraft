@@ -1,25 +1,36 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 
-const baseURL=process.env.TEST_BASE_URL??'http://127.0.0.1:5280';
+import {baseURL} from './local-origin.mjs';
+import {randomUUID} from 'node:crypto';
 const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE});
 const page=await browser.newPage({baseURL,viewport:{width:390,height:844},hasTouch:true});
 const errors=[],calls=[];
 page.on('pageerror',e=>errors.push(e.message));
 const shot=async name=>{if(process.env.TEST_SCREENSHOTS)await page.screenshot({path:process.env.TEST_SCREENSHOTS+'/'+name+'.png'});};
 const orb=page.locator('.guide-orb'),chat=page.locator('.bubble-log');
-const input=page.getByLabel('发给俊达萌的消息');
+const input=page.getByLabel('发给Neo的消息');
 const close=page.getByLabel('收起陪读');
 const key='neocraft:chat:v1:fixture';
 page.setDefaultTimeout(9000);
 try{
-  // Simulate a signed-in browser without writing an account or model traffic to the running site.
+  // Protected article reads need a real session even when chat is stubbed.
+  const password=randomUUID();
+  assert((await (await page.request.get('/api/visitor')).json()).policy.endsWith('|mock'));
+  assert((await page.request.post('/api/account/register',{headers:{Origin:baseURL},data:{
+    username:'history'+password.slice(0,8),password,confirmPassword:password,agreementAccepted:true,
+  }})).ok());
   await page.route('**/api/account',r=>r.fulfill({json:{user:{id:'fixture',username:'体验者'},backend:false}}));
   await page.route('**/api/visitor',r=>r.fulfill({json:{ai:true,enabled:true,chosen:true,analytics:false,policy:'test'}}));
+  const exchanges=[];
+  await page.route('**/api/guide/conversations**',r=>r.fulfill({json:r.request().url().includes('/messages')?[...exchanges].reverse():[]}));
   await page.route('**/api/guide/chat',async r=>{
     calls.push(r.request().postDataJSON());
     await new Promise(done=>setTimeout(done,650));
-    await r.fulfill({json:{text:'细看这扇窗。\n\n光从半开的窗里照进来。',suggestions:['窗外有什么？','你喜欢哪一处？']}});
+    const answer={text:'细看这扇窗。\n\n光从半开的窗里照进来。',suggestions:['窗外有什么？','你喜欢哪一处？']};
+    const call=calls.at(-1);
+    exchanges.push({seq:calls.length,id:call.id,question:call.messages.at(-1).content,refs:[],at:Date.now(),answer:{...answer,postId:call.postId}});
+    await r.fulfill({json:answer});
   });
   await page.addInitScript(()=>localStorage.setItem('neocraft-companion:fixture','chatty'));
   await page.goto('/discover/');
@@ -62,7 +73,8 @@ try{
   await orb.tap();
   await page.getByRole('button',{name:'窗外有什么？'}).click();
   await page.locator('.bubble-typing').waitFor({state:'hidden'});
-  assert.equal(calls[1].messages.length,3);
+  assert.equal(calls[1].messages.length,1);
+  assert.equal(calls[1].conversationId,calls[0].conversationId);
   assert.equal(calls[1].messages.at(-1).content,'窗外有什么？');
   assert.equal(await labels.count(),1);
   assert.match(await labels.first().innerText(),/新加坡/);
@@ -71,7 +83,7 @@ try{
   assert.equal(await orb.innerText(),'');
   await page.goto('/content/post/longquan-celadon/');
   await orb.tap();
-  await chat.getByText(/七杯茶/).first().waitFor();
+  await chat.getByText(/和我探讨/).first().waitFor();
   assert((await chat.locator('time').first().textContent()).includes('年'));
   assert.equal(await chat.locator('details').count(),0);
   assert.equal(await labels.count(),1);
@@ -79,6 +91,7 @@ try{
   await input.press('Enter');
   await page.getByRole('button',{name:'窗外有什么？'}).waitFor();
   assert.equal(calls[2].messages.length,1);
+  assert.equal(calls[2].conversationId,calls[0].conversationId);
   assert.equal(await labels.count(),2);
   assert.match(await labels.last().innerText(),/龙泉青瓷/);
   await page.waitForTimeout(300);
@@ -90,7 +103,7 @@ try{
   assert.equal(await input.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
   assert.equal(await labels.count(),2);
   await labels.first().getByRole('link').click();
-  await page.waitForURL('**/content/post/singapore-tea-2025/');
+  await page.waitForURL(url=>url.pathname==='/content/post/singapore-tea-2025/');
   await orb.waitFor();
   await page.locator('.reading-dialog h1').filter({hasText:/新加坡/}).waitFor();
   await page.evaluate(key=>{
@@ -100,6 +113,8 @@ try{
   await page.reload();
   await orb.tap();
   await input.waitFor();
+  await page.getByLabel('展开历史对话').click();
+  await page.getByText('查看本机旧记录').click();
   assert.equal(await chat.locator('.chat-bubble').count(),100);
   await page.evaluate(()=>window.dispatchEvent(new Event('guide-clear')));
   await page.waitForFunction(key=>!localStorage.getItem(key),key);

@@ -16,7 +16,7 @@ try {
   assert((await post('/api/account/register',{username:'visit'+randomUUID().slice(0,9),password:signupPassword,confirmPassword:signupPassword,agreementAccepted:true})).ok());
 
   await page.goto('/');
-  const input=page.getByLabel('发给俊达萌的消息');
+  const input=page.getByLabel('发给Neo的消息');
   const idle=()=>page.locator('.bubble-typing').waitFor({state:'hidden'});
   async function send(q) {
     await idle();
