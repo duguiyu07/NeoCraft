@@ -18,8 +18,11 @@ export default function CineWorkspace({project,member,partner,revision}:Props) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [reviewed,setReviewed] = useState<number>();
-  const [editing,setEditing] = useState(false);
-  const [feedback,setFeedback] = useState('');
+  // Keep the form tied to what the author saw, even when a poll updates the preview.
+  const [draftEdition,setDraftEdition] = useState<number>();
+  const editing = draftEdition !== undefined;
+  const stale = editing && draftEdition !== board?.edition;
+  const [feedback,setFeedback] = useState<{edition:number;text:string}>();
   const seq = useRef(0);
   const path = '/api/account/cine-workspace/' + project;
   const query = new URLSearchParams({member,partner,revision:String(revision)}).toString();
@@ -53,17 +56,17 @@ export default function CineWorkspace({project,member,partner,revision}:Props) {
   },[open,busy,endpoint]);
 
   async function act(action:string,form = new FormData()) {
-    if (!board || busy) return;
+    if (!board || busy || (action === 'submit' && stale)) return;
     seq.current++;
     setBusy(true);setError('');setReviewed(undefined);
     form.set('action',action);
-    form.set('edition',String(board.edition));
-    if (action === 'revise') form.set('content',feedback);
+    form.set('edition',String(action === 'submit' ? draftEdition ?? board.edition : board.edition));
+    if (action === 'revise' && feedback) form.set('content',feedback.text);
     const file = form.get('file');
     if (file instanceof File && !file.name) form.delete('file');
     try {
       const result = await communityRequest<Board>(endpoint,{method:'POST',body:form});
-      setBoard(result);setEditing(false);setFeedback('');
+      setBoard(result);setDraftEdition(undefined);setFeedback(undefined);
     } catch (e) {
       if (e instanceof CommunityError && [401,403].includes(e.status)) {
         setOpen(false);setBoard(undefined);
@@ -76,8 +79,8 @@ export default function CineWorkspace({project,member,partner,revision}:Props) {
   const peer = board?.tasks.find(task => task.owner===partner);
   return <section className={s.space} aria-label="合作工作空间">
     <button className="community-primary" disabled={busy} onClick={() => {
-      seq.current++;setOpen(!open);setBoard(undefined);setEditing(false);
-      setFeedback('');setReviewed(undefined);setError('');
+      seq.current++;setOpen(!open);setBoard(undefined);setDraftEdition(undefined);
+      setFeedback(undefined);setReviewed(undefined);setError('');
     }}>{open ? '收起工作空间' : '打开合作工作空间'}</button>
     {error && <p role="alert">{error}</p>}
     {open && !board && <p>正在读取项目…</p>}
@@ -94,8 +97,9 @@ export default function CineWorkspace({project,member,partner,revision}:Props) {
       {!board.complete && <fieldset disabled={busy} className={s.edit}>
         {mine.status==='todo' && <button className="community-quiet" onClick={()=>act('start')}>开始我的任务</button>}
         {mine.status==='submitted' && !editing &&
-          <button className="community-quiet" onClick={()=>setEditing(true)}>修改我的素材</button>}
-        {(mine.status==='working' || editing) && <form onSubmit={e=>{
+          <button className="community-quiet" onClick={()=>setDraftEdition(board.edition)}>修改我的素材</button>}
+        {(mine.status==='working' || editing) && <form key={draftEdition ?? board.edition}
+          onChange={()=>setDraftEdition(current => current ?? board.edition)} onSubmit={e=>{
           e.preventDefault(); void act('submit',new FormData(e.currentTarget));
         }}>
           <label htmlFor="cine-caption">我的图文说明</label>
@@ -105,8 +109,12 @@ export default function CineWorkspace({project,member,partner,revision}:Props) {
           <input id="cine-file" name="file" type="file" accept="image/png,image/jpeg,image/gif,image/webp"/>
           <small>限 8 MB，动图只取首帧。每人一份图文，新图替换旧图。修改会重置双方验收。</small>
           {mine.picture && <label><input type="checkbox" name="removePicture" value="true"/>移除原有配图</label>}
-          <button className="community-primary" type="submit">提交我的素材</button>
-          {editing && <button type="button" className="community-quiet" onClick={()=>setEditing(false)}>取消修改</button>}
+          {stale && <p role="alert">成果已更新到第 {board.edition} 版。请先复制需要保留的草稿，再重新读取最新素材。</p>}
+          <button className="community-primary" type="submit" disabled={stale}>提交我的素材</button>
+          {editing && <button type="button" className="community-quiet" onClick={e=>{
+            e.currentTarget.form?.reset();
+            setDraftEdition(undefined);setError('');
+          }}>{stale ? '放弃草稿并重新读取' : '取消修改'}</button>}
         </form>}
       </fieldset>}
       <div className={s.preview} aria-label="成果预览" role="region">
@@ -132,10 +140,11 @@ export default function CineWorkspace({project,member,partner,revision}:Props) {
             onClick={()=>act('approve')}>验收此版成果</button>
         </>}
         <details><summary>请伙伴修改</summary>
-          <textarea aria-label="修改意见" maxLength={300} value={feedback} placeholder="具体说明需要修改的部分"
-            onChange={e=>setFeedback(e.target.value)}/>
+          <textarea aria-label="修改意见" maxLength={300} value={feedback?.text ?? ''} placeholder="具体说明需要修改的部分"
+            onChange={e=>setFeedback(e.target.value ? {edition:feedback?.edition ?? board.edition,text:e.target.value} : undefined)}/>
           <small>退回伙伴的任务会清空本版验收，原素材保留供修改。</small>
-          <button className="community-quiet" disabled={!feedback.trim()} onClick={()=>act('revise')}>退回伙伴任务</button>
+          {feedback && feedback.edition !== board.edition && <p role="alert">成果已更新，请清空意见并重新核对。</p>}
+          <button className="community-quiet" disabled={!feedback?.text.trim() || feedback.edition !== board.edition} onClick={()=>act('revise')}>退回伙伴任务</button>
         </details>
       </fieldset>}
       {board.complete && <Publication project={project} member={member} partner={partner} revision={revision}

@@ -95,6 +95,10 @@ try {
   await x.area.getByRole('img').evaluate(img=>img.decode());
   await shot(x,'workspace-draft');
   console.log('PASS 0/50/100, text and PNG to WebP, broken file rejected, private image, stale write and image denied');
+  const otherTab=await open(b);
+  await btn(otherTab.area,'修改我的素材').click();
+  const oldCaption=otherTab.area.getByLabel('我的图文说明');
+  await oldCaption.fill('尚未保存的旧稿');
   const once=await approve(x);
   assert(once.tasks[0].approved && !once.complete);
   await post(a,qa,'approve',once.edition,{},409);
@@ -103,6 +107,17 @@ try {
   await y.area.getByLabel('我的图文说明').fill('日本型染 · 调整说明');
   const updated=await click(y,'提交我的素材');
   assert(!updated.tasks.some(t=>t.approved));
+  await refresh(otherTab);
+  await otherTab.area.getByRole('alert').filter({hasText:'成果已更新'}).waitFor();
+  assert.equal(await oldCaption.inputValue(),'尚未保存的旧稿');
+  assert(await btn(otherTab.area,'提交我的素材').isDisabled());
+  await post(b,qb,'submit',once.edition,{content:'尚未保存的旧稿'},409);
+  assert.deepEqual(await read(b,qb),updated);
+  await btn(otherTab.area,'放弃草稿并重新读取').click();
+  await btn(otherTab.area,'修改我的素材').click();
+  assert.equal(await oldCaption.inputValue(),'日本型染 · 调整说明');
+  await otherTab.page.close();
+  console.log('PASS concurrent tabs preserve stale draft, reject overwrite and reload latest caption');
   await post(a,qa,'approve',once.edition,{},409);
   await refresh(x);
   await x.area.getByText('日本型染 · 调整说明').waitFor();
@@ -151,4 +166,3 @@ try {
   assert.equal((await pic(a,qa,revised.edition)).status(),403);
   console.log('PASS revocation clears UI, image and workspace access denied, regrant and new project isolated');
 } finally {await browser.close();}
-
