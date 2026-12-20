@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
+import Image from 'next/image';
 import {Check,Heart,NotebookTabs,Plane,Search,X,Plus,Minus} from 'lucide-react';
 import {pictureAddress} from './reading-media';
 
@@ -67,7 +68,7 @@ export function PostPicker({value,apply,close}:{value:Reference[];apply:(items:R
         const checked=ids.has(item.id),src=pictureAddress(item.cover??'');
         return <button key={item.id} className="neo-tile" disabled={!checked&&ids.size>=10} aria-pressed={checked}
           onClick={()=>select(checked?chosen.filter(o=>o.id!==item.id):[...chosen,item])}>
-          <span className="neo-thumbnail">{src?<img src={src} alt="" loading="lazy"/>:<NotebookTabs size={42}/>}
+          <span className="neo-thumbnail">{src?<Image src={src} alt="" fill unoptimized/>:<NotebookTabs size={42}/>}
           <i>{checked&&<Check size={16}/>}</i></span>
           <strong>{item.title}</strong><small>{item.author}<Heart size={13}/>{item.likes}</small>
         </button>;

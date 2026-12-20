@@ -198,7 +198,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
   cloud:Cloud;explorationId:string;uid:string;memory:CompanionMemory;messages:Saved[];scope:string;append:(turn:Turn,replyTo?:string)=>string;fail:(id:string)=>void;
 }){
  const {preferences,record,refreshPreferences}=useVisitorPrivacy();
- const {navigate,zoomMap,markPosts,openDetail,setWorldView,article,quote,setQuote,showGuide,showReaderGuide,selection,entries,provinces,province}=useAtlas();
+ const {navigate,zoomMap,markPosts,openDetail,setWorldView,article,quote,setQuote,showGuide,selection,entries,provinces,province}=useAtlas();
  const {neoFull}=useAtlas();
  const conversationId=cloud.current.id;
  const [draft]=useState(()=>readDraft(uid,conversationId));
@@ -291,6 +291,14 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
    const timer=setTimeout(()=>setQueued(n=>Math.max(0,n-1)),480);
    return ()=>clearTimeout(timer);
  },[queued]);
+
+ // Keep native links for new tabs. In-tab navigation shares the map's history and focus handling.
+ function openSource(id:string){
+   return (event:{preventDefault:()=>void})=>{
+     event.preventDefault();
+     openDetail({kind:'post',id});
+   };
+ }
 
  function execute(action:GuideAction){
   const target=registeredGuideAction(action);
@@ -489,7 +497,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
           <span title={post.title}>《{post.title}》</span>
           <Link href={articleHref({kind:'post',id:post.slug})} prefetch={false}
             aria-label={'查看原帖：'+post.title}
-            onNavigate={()=>{if(input.current?.closest('[data-sheet="true"]'))showReaderGuide(false);}}>
+            onNavigate={openSource(post.slug)}>
             查看原帖
           </Link>
         </div>}
@@ -499,7 +507,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
              disabled={busy} onClick={()=>void send(item.content,item)}><RotateCw size={17} aria-hidden="true"/></button>}
            <span className="sr-only">{item.role==='user'?'你说':'Neo说'} </span>{part}
            {j===parts.length-1&&Array.isArray(item.sources)&&item.sources.filter(s=>s&&isSlug(s.id)&&typeof s.title==='string').map((s,k)=>
-             <Link key={s.id} href={articleHref({kind:'post',id:s.id})} prefetch={false} title={s.title}
+             <Link key={s.id} href={articleHref({kind:'post',id:s.id})} prefetch={false} title={s.title} onNavigate={openSource(s.id)}
                aria-label={'查看原文：'+s.title}>{' 原文'+(k+1)}</Link>)}
 
            {item.link&&<Link href={item.link}>{'前往我的'}</Link>}

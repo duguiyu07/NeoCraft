@@ -203,6 +203,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   }, [pathname, selection?.kind, selection?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function moveTo(id: string | null, world: boolean) {
+    maximize(false);
     const address = mapAddress(id, world, new URL(location.href));
     refreshCatalog();
     if (pathname === '/') history.pushState(null, '', address);
@@ -227,6 +228,8 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   }
 
   function openDetail(next: Selection, trigger?: HTMLElement) {
+    maximize(false);
+    setSheet(false);
     const address = readingAddress(next, {province, worldView}, new URL(location.href));
     if (selection) {
       history.replaceState({atlasFromMap: history.state?.atlasFromMap === true}, '', address);
@@ -258,6 +261,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   }, [province, router, worldView]);
 
   function zoomMap(factor:number) {
+    maximize(false);
     if(pathname!=='/')moveTo(province,worldView);
     adjust({factor});
   }
