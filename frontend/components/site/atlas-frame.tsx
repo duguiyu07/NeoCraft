@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import {MessageCircle, X, Maximize2, Minimize2} from 'lucide-react';
 import {projectsOf, type ContentDetail, type Catalog, type Entry, type Project, type Province, type Selection} from '@/lib/content';
 import type {MapMarker} from '@/lib/community';
-import type {Listing} from './cine-print';
+import {useCineWorks} from './use-cine-works';
 import {mapAddress, readAtlasState, readingAddress} from './atlas-state';
 import AtlasMapFallback, {type GlobeFocus} from './atlas-map-fallback';
 import {useLayoutSession} from './layout-session';
@@ -19,7 +19,7 @@ import CommunityNav, {type ThemeMode} from './community-nav';
 
 const Globe = dynamic(() => import('./globe-atlas').catch(() => AtlasMapFallback), {ssr: false});
 type AtlasContextValue = {
-  works:Listing[];
+  gallery: ReturnType<typeof useCineWorks>;
   craftSlot: HTMLDivElement | null;
   setCraftSlot: (node: HTMLDivElement | null) => void;
   article: ContentDetail | null; setArticle: (value: ContentDetail | null) => void;
@@ -76,31 +76,17 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   const [catalog, setCatalog] = useState(initial);
   const [markers, setMarkers] = useState(initialMarkers);
   const [craftSlot,setCraftSlot] = useState<HTMLDivElement | null>(null);
-  const [works,setWorks]=useState<Listing[]>([]);
-  useEffect(()=>{
-    let seq=0;
-    async function update(){
-      const n=++seq;
-      try {
-        const response=await fetch('/api/cine-works',{cache:'no-store'});
-        if (!response.ok) throw Error();
-        const next:Listing[]=await response.json();
-        if(seq===n) setWorks(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);
-      } catch {if(seq===n)setWorks([]);}
-    }
-    void update();
-    const timer=window.setInterval(()=>{if(!document.hidden)void update();},8000);
-    window.addEventListener('focus',update);
-    window.addEventListener('cine-published',update);
-    return ()=>{seq++;clearInterval(timer);window.removeEventListener('focus',update);window.removeEventListener('cine-published',update);};
-  },[]);
+  const [marked,setMarked]=useState<{ids:string[];owner?:string;query?:string}>({ids:[]});
+  const discover = pathname.replace(/\/$/, '') === '/discover';
+  const workQuery = discover ? params.get('q')?.trim() ?? '' : marked.query ?? '';
+  const gallery = useCineWorks(user?.id, workQuery, discover || pathname === '/' || pathname === '/guide/');
+  const {works} = gallery;
   const combined=useMemo<MapMarker[]>(()=>[...markers,...works.flatMap(work=>work.crafts.map((c,i)=>({
     type:'post' as const,slug:'cine:'+work.id+':'+i,title:work.title+' · '+c.region,
     location:{name:c.region,longitude:c.longitude,latitude:c.latitude,
       region:{country:c.region.split(' · ')[0],province:'',city:'',district:''}},
   })))],[markers,works]);
   const withTrips=useTripMarkers(user?.id,combined);
-  const [marked,setMarked]=useState<{ids:string[];owner?:string}>({ids:[]});
   const highlighted=useMemo(()=>marked.owner===user?.id&&marked.ids.length
     ?combined.filter(m=>marked.ids.includes(m.slug)):[],[marked,combined,user?.id]);
   const guideFocus=useMemo<GlobeFocus|undefined>(()=>{
@@ -252,7 +238,8 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   function setWorldView(active: boolean) { setMarked({ids:[]});moveTo(null, active); }
 
   function markPosts(ids:string[],reveal=true) {
-    setMarked({ids,owner:user?.id});
+    // Keep the selected discovery page available while the map opens.
+    setMarked({ids,owner:user?.id,query:ids.some(id=>id.startsWith('cine:')) ? workQuery : undefined});
     if(ids.length&&reveal)moveTo(null,false);
   }
 
@@ -304,7 +291,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   </div>;
 
   return <AtlasContext.Provider value={{
-    works, craftSlot, setCraftSlot,
+    gallery, craftSlot, setCraftSlot,
     article: article?.metadata.slug===selection?.id ? article : null, setArticle, quote, setQuote, neoFull, showGuide, showReaderGuide, zoomMap, markPosts,
     province, navigate, worldView, setWorldView, selection, openDetail, closeDetail, readingOrigin, map, mode, changeTheme, night, expanded, setExpanded,
     entries, provinces, projects, refreshCatalog,

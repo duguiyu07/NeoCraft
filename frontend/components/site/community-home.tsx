@@ -17,9 +17,7 @@ const initialFeed: Feed = {items: [], nextCursor: null};
 const scrollBehavior = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 
 export function PostFeed({query}: {query?: string}) {
-  const {works,markPosts}=useAtlas();
-  const visible=works.filter(w=>[w.title,...w.authors,...w.crafts.map(c=>c.english)].join(' ')
-    .toLowerCase().includes(query?.trim().toLowerCase()??''));
+  const {gallery: {works: visible, page, more, goTo, loading, failed}, markPosts} = useAtlas();
   const discover = query !== undefined;
   const [section,choose]=useState<typeof sections[number]>('精选');
   const list=discover||section==='最新';
@@ -81,7 +79,9 @@ export function PostFeed({query}: {query?: string}) {
       </div>}
     </header>
     {!discover && section==='精选' && <FieldSelection/>}
-    {!discover && gallery && !visible.length && <p className="community-feed-status">暂无公开的跨文化共创成果。</p>}
+    {gallery && loading && <p role="status">正在读取共创作品…</p>}
+    {gallery && failed && <p role="alert">暂时无法读取共创作品，请稍后重试。</p>}
+    {!discover && gallery && !loading && !failed && !visible.length && <p className="community-feed-status">暂无公开的跨文化共创成果。</p>}
     {gallery && visible.length>0 && <section className={s.gallery} aria-label="跨文化共创">
       <h3>跨文化共创　/　CINE</h3>
       {visible.map(w=><section key={w.id}>
@@ -92,8 +92,13 @@ export function PostFeed({query}: {query?: string}) {
       </section>)}
       <button onClick={()=>markPosts([])}>查看全部地图标记</button>
     </section>}
+    {gallery && (page > 0 || more) && <nav aria-label="共创作品分页">
+      <button className="community-quiet" disabled={!page} onClick={()=>goTo(page-1)}>上一页</button>
+      <span>第 {page+1} 页</span>
+      <button className="community-quiet" disabled={!more} onClick={()=>goTo(page+1)}>下一页</button>
+    </nav>}
     {list && <>
-    {loaded && items.length === 0 && !feed.nextCursor && !error && (!discover||!visible.length) && <div className="community-empty" data-empty-discovery={discover||undefined}>
+    {loaded && items.length === 0 && !feed.nextCursor && !error && (!discover||(!loading&&!failed&&!visible.length)) && <div className="community-empty" data-empty-discovery={discover||undefined}>
       <p>{discover ? (query ? '没有找到相关贴文，试试其他关键词。' : '还没有公开贴文。') : '还没有帖子。'}</p>
       <Link className="community-primary" href="/publish/">发布贴文</Link>
     </div>}

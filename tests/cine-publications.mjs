@@ -108,6 +108,11 @@ try{
   const published=await publish(y);
   assert(published.partner && published.mine && published.state==='public');
   assert(await has(id));
+  const listing=await guest.request.get('/api/cine-works?q=KATAZOME');
+  assert.equal(listing.headers()['x-has-more'],'false');
+  assert((await listing.json()).some(item=>item.id===id));
+  assert.deepEqual(await expect(guest.request.get('/api/cine-works?page=1&q=KATAZOME')),[]);
+  await expect(guest.request.get('/api/cine-works?page=-1'),400);
   await expect(anonymous.request.get(url),401);
   await expect(anonymous.request.get(url+'/picture/0'),401);
   const work=await expect(guest.request.get(url));
@@ -159,7 +164,7 @@ try{
   assert.equal(await btn(page,'导出 PNG').count(),0);
   await home.goto('/');
   await btn(home,'共创').click();
-  await home.waitForResponse(r=>r.url().endsWith('/api/cine-works')).catch(()=>{});
+  await home.getByText('暂无公开的跨文化共创成果。').waitFor();
   await gallery.waitFor({state:'detached'});
   assert.equal(await home.locator('[aria-label*="南通蓝印花布 × 日本型染"]').count(),0);
   console.log('PASS withdrawal hides gallery, map, open detail, image and export, replay denied');

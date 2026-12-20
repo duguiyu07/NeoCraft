@@ -120,13 +120,29 @@ class CinePublications {
         """;
 
     @GetMapping("/cine-works")
-    public ResponseEntity<List<Listing>> list() {
-        return fresh(db.sql("SELECT w.id,w.card,w.published_at "+VISIBLE+" ORDER BY w.published_at DESC,w.id")
-                .query((rs,i)->{
+    public ResponseEntity<List<Listing>> list(@RequestParam(defaultValue="0") int page,
+                                               @RequestParam(defaultValue="") String q) {
+        if (page < 0 || q.length() > 160) throw bad("页码或关键词无效");
+        // Search public fields before pagination. Captions and unpublished contributions stay out.
+        String keyword = q.strip().toLowerCase(Locale.ROOT);
+        String filter = keyword.isEmpty() ? "" : """
+            AND LOCATE(:keyword, LOWER(CONCAT_WS(' ', w.card->>'$.title',
+                w.card->>'$.credits[0].name', w.card->>'$.credits[1].name',
+                w.card->>'$.crafts[0].english', w.card->>'$.crafts[1].english'))) > 0
+            """;
+        int size = 24;
+        var query = db.sql("SELECT w.id,w.card,w.published_at " + VISIBLE + filter
+                + " ORDER BY w.published_at DESC,w.id DESC LIMIT :limit OFFSET :offset")
+                .param("limit",size + 1).param("offset",(long)page * size);
+        if (!keyword.isEmpty()) query.param("keyword",keyword);
+        var rows = query.query((rs,i)->{
                     var card=json.readValue(rs.getString(2),CineCards.Card.class);
                     return new Listing(rs.getString(1),card.title(),card.credits().stream()
                         .map(CineCards.Credit::name).toList(),card.crafts(),rs.getLong(3));
-                }).list());
+                }).list();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .header("X-Has-More",Boolean.toString(rows.size() > size))
+                .body(rows.subList(0,Math.min(size,rows.size())));
     }
 
     @GetMapping("/cine-works/{id}")
