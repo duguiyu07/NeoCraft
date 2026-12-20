@@ -41,11 +41,61 @@ class Evidence(BaseModel):
 
 
 class Context(BaseModel):
-    purpose: Literal["recommend", "compare", "detail"]
-    sources: list[Evidence] = Field(min_length=1, max_length=3)
+    purpose: Literal["recommend", "compare", "detail", "references"]
+    sources: list[Evidence] = Field(min_length=1, max_length=10)
+
+    @model_validator(mode="after")
+    def size(self):
+        if self.purpose != "references" and len(self.sources)>3:
+            raise ValueError("Too many discovery sources")
+        return self
+
+
+class TripInput(BaseModel):
+    params: dict[str, str]
+
+
+class TripItem(BaseModel):
+    day: int = Field(ge=1, le=10)
+    start: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    end: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    title: str = Field(min_length=1, max_length=140)
+    cost: int | None = Field(default=None, ge=0, le=1000000)
+    source: int | None = Field(default=None, ge=0, le=23)
+    detail: str | None = Field(default=None, max_length=240)
+    point: tuple[float, float] | None = None
+
+
+class TripWeather(BaseModel):
+    day: int = Field(ge=1, le=10)
+    text: str = Field(max_length=90)
+    source: int = Field(ge=0, le=23)
+
+
+class TripLink(BaseModel):
+    title: str
+    url: str
+    at: int
+
+
+class Trip(TripInput):
+    status: Literal["waiting", "draft", "done", "cancelled"]
+    summary: str
+    items: list[TripItem] = Field(default_factory=list)
+    links: list[TripLink] = Field(default_factory=list)
+    weather: list[TripWeather] = Field(default_factory=list)
+    notices: list[str] = Field(default_factory=list)
+    longitude: float | None = None
+    latitude: float | None = None
+
+
+class PlanningInput(TripInput):
+    previous: Trip | None = None
 
 
 class GuideRequest(BaseModel):
+    classifyTrip: bool = False
+    trip: PlanningInput | None = None
     context: Context | None = None
     model_config = ConfigDict(extra="forbid")
     request_id: UUID = Field(alias="requestId")
@@ -70,8 +120,10 @@ class Usage(BaseModel):
 
 
 class Reply(BaseModel):
+    trip: Trip | None = None
     text: MessageText
-    outcome: Literal["matched", "ambiguous", "unmatched", "conversation"]
+    planTrip: bool | None = None
+    outcome: Literal["selection", "matched", "ambiguous", "unmatched", "conversation"]
     action: Action | None = None
     choices: list[Action] | None = None
     usage: Usage | None = None

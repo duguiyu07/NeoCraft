@@ -2,14 +2,11 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFile, writeFile} from 'node:fs/promises';
 import {setTimeout as delay} from 'node:timers/promises';
+import {baseURL as base} from './local-origin.mjs';
 
 const [phase, fixture] = process.argv.slice(2);
-const base = process.env.TEST_BASE_URL || 'http://localhost:5280';
-const url = new URL(base);
-if (!['localhost', '127.0.0.1'].includes(url.hostname) || !fixture) {
-  throw new Error('Pass a fixture path and a localhost test instance.');
-}
-const origin = url.origin;
+assert(fixture, 'Pass a fixture path');
+const origin = base;
 
 async function get(path, headers) {
   return fetch(base + path, {headers, signal: AbortSignal.timeout(6000)});

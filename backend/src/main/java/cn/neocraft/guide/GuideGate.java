@@ -71,7 +71,7 @@ public class GuideGate {
 
     @Transactional
     public Access finish(Visitor started, Status status, String policy, Client client, Request request, Result result,
-                         RedisQuota.Reservation reservation, java.util.function.BooleanSupplier cancelled) {
+                         RedisQuota.Reservation reservation, java.util.function.BooleanSupplier cancelled, Runnable persist) {
         Access access = access(mode(true), status.ready(), client.campus());
         if (!access.enabled()) return access;
         Visitor latest = privacy.lock(started.id());
@@ -85,14 +85,15 @@ public class GuideGate {
             default -> null;
         };
         operations.writeReply(started, latest, request.session().toString(), request.id().toString(),
-                cap(Redaction.clean(request.messages().getLast().content()), 1100),
-                cap(Redaction.clean(result.text()), 3500), result.outcome(), action, client);
+                Redaction.clean(request.messages().getLast().content(), 1100),
+                Redaction.clean(result.text(), 3500), result.outcome(), action, client);
         if (cancelled.getAsBoolean()) {
             throw new ResponseStatusException(FORBIDDEN, "此对话已停止");
         }
         if (result.usage() != null) {
             operations.writeTokens(reservation.day().date(), reservation.accountKey(), status.provider(), "chat", result.usage());
         }
+        persist.run();
         if (!quota.settle(reservation, result.usage() == null ? 0 : result.usage().total(), clock.millis())) {
             throw new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "请求预占已失效，请重试");
         }
@@ -101,12 +102,6 @@ public class GuideGate {
 
     Settings settings() {
         return new Settings(mode(false), agent.status().ready(), operations.enabled());
-    }
-
-    private static String cap(String text, int size) {
-        if (text.length() <= size) return text;
-        int end = Character.isHighSurrogate(text.charAt(size - 1)) ? size - 1 : size;
-        return text.substring(0, end);
     }
 
     public record Settings(String access, boolean modelReady, boolean analyticsAvailable) {}

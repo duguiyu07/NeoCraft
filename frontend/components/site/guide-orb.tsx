@@ -1,62 +1,100 @@
-"use client";
+'use client';
 
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
+import {X} from 'lucide-react';
 import {useAtlas} from './atlas-frame';
 import {useLayoutSession} from './layout-session';
 
 const key='neocraft:guide-orb';
-type Position={right:number;bottom:number};
-const home:Position={right:16,bottom:92};
-
-function clamp(p:Position){
-  return {right:Math.max(10,Math.min(innerWidth-66,p.right)),
-          bottom:Math.max(86,Math.min(innerHeight-118,p.bottom))};
+type Position={left:boolean;bottom:number};
+function clamp(n:number){
+  const nav=document.querySelector('.community-bottom-nav')?.getBoundingClientRect().height??0;
+  return Math.max(nav+12,Math.min(innerHeight-144,n));
 }
 
 export default function GuideOrb({unread}:{unread:number}){
   const desktop=useLayoutSession();
   const {showGuide,showReaderGuide}=useAtlas();
-  const [position,move]=useState(home);
+  const [position,move]=useState<Position>({left:false,bottom:96});
   const drag=useRef<{x:number;y:number;start:Position;id:number;moved:boolean}|null>(null);
   useEffect(()=>{
-    const resize=()=>move(previous=>clamp(previous));
+    const resize=()=>move(p=>({...p,bottom:clamp(p.bottom)}));
     const frame=requestAnimationFrame(()=>{
       try{
         const saved=JSON.parse(localStorage.getItem(key)??'null');
-        if(Number.isFinite(saved?.right)&&Number.isFinite(saved?.bottom))move(clamp(saved));
-      }catch{/* Storage is optional. */}
+        if(Number.isFinite(saved?.bottom))move({left:saved.left??saved.right>innerWidth/2,bottom:clamp(saved.bottom)});
+      }catch{/* Memory only */}
     });
     window.addEventListener('resize',resize);
     return ()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);};
   },[]);
   if(desktop!==false||showGuide)return null;
-  return createPortal(<button type="button" className="guide-orb" style={position}
-    aria-label={unread?'问俊达萌，'+unread+' 条未读消息':'问俊达萌'} aria-controls="neocraft-guide"
+  return createPortal(<div className="neo-dock" style={{bottom:position.bottom,[position.left?'left':'right']:10}}
     onPointerDown={e=>{
       if(!e.isPrimary||e.button!==0)return;
-      e.currentTarget.setPointerCapture(e.pointerId);
+      (e.target as Element).closest('button')?.setPointerCapture(e.pointerId);
       drag.current={x:e.clientX,y:e.clientY,start:position,id:e.pointerId,moved:false};
     }}
     onPointerMove={e=>{
       const d=drag.current;
-      if(!d||d.id!==e.pointerId||!e.currentTarget.hasPointerCapture(e.pointerId))return;
-      const dx=e.clientX-d.x,dy=e.clientY-d.y;
-      if(!d.moved&&Math.hypot(dx,dy)<6)return;
+      if(!d||e.pointerId!==d.id)return;
+      if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
       d.moved=true;
-      move(clamp({right:d.start.right-dx,bottom:d.start.bottom-dy}));
+      const x=d.start.left?10:innerWidth-66;
+      e.currentTarget.style.translate=(Math.max(10,Math.min(innerWidth-66,x+e.clientX-d.x))-x)+'px '+(d.start.bottom-clamp(d.start.bottom+d.y-e.clientY))+'px';
     }}
     onPointerUp={e=>{
-      if(drag.current?.id!==e.pointerId)return;
-      if(drag.current.moved){
-        try{localStorage.setItem(key,JSON.stringify(position));}catch{/* Session only. */}
-      }
+      const d=drag.current;
+      if(!d||d.id!==e.pointerId)return;
+      d.id=-1;
+      e.currentTarget.style.translate='';
+      if(!d.moved)return;
+      const next={left:e.clientX<innerWidth/2,bottom:clamp(d.start.bottom+d.y-e.clientY)};
+      move(next);
+      try{localStorage.setItem(key,JSON.stringify(next));}catch{}
     }}
-    onPointerCancel={()=>{drag.current=null;}}
-    onClick={e=>{
-      if(!e.detail||!drag.current?.moved)showReaderGuide(true);
+    onPointerCancel={e=>{drag.current=null;e.currentTarget.style.translate='';}}
+    onClickCapture={e=>{
+      if(e.detail&&drag.current?.moved){e.stopPropagation();e.preventDefault();}
       drag.current=null;
     }}>
-      {unread>0&&<span aria-hidden="true">{unread>99?'99+':unread}</span>}
-  </button>,document.body);
+    <button type="button" className="guide-orb" aria-label={unread?'问Neo，'+unread+' 条未读消息':'问Neo'}
+      aria-controls="neocraft-guide" onClick={()=>{window.dispatchEvent(new Event('neo-reopen'));showReaderGuide(true);}}>
+      {unread>0&&<span>{unread>99?'99+':unread}</span>}
+    </button>
+  </div>,document.body);
+}
+
+export function SheetHeader({close}:{close:()=>void}){
+  const header=useRef<HTMLDivElement>(null);
+  const [height,setHeight]=useState(50);
+  useEffect(()=>{
+    const panel=header.current!.parentElement!;
+    const viewport=window.visualViewport;
+    function update(){
+      const bottom=Math.max(0,innerHeight-(viewport?.height??innerHeight)-(viewport?.offsetTop??0));
+      panel.style.setProperty('--keyboard',bottom+'px');
+      panel.style.setProperty('--sheet-height',height/100+'');
+    }
+    update();
+    viewport?.addEventListener('resize',update);
+    viewport?.addEventListener('scroll',update);
+    return ()=>{
+      viewport?.removeEventListener('resize',update);
+      viewport?.removeEventListener('scroll',update);
+      panel.style.removeProperty('--keyboard');
+      panel.style.removeProperty('--sheet-height');
+    };
+  },[height]);
+  return <div ref={header} className="neo-sheet-header">
+    <button className="companion-close" aria-label="收起陪读" onClick={close}><X size={18}/></button>
+    <input type="range" aria-label="调节对话高度" min={30} max={90} value={height}
+      onChange={e=>setHeight(+e.target.value)} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);}}
+      onPointerMove={e=>{
+        if(!e.currentTarget.hasPointerCapture(e.pointerId))return;
+        const bottom=header.current!.parentElement!.getBoundingClientRect().bottom;
+        setHeight(Math.round(Math.max(30,Math.min(90,100*(bottom-e.clientY+18)/(bottom-(visualViewport?.offsetTop??0))))));
+      }}/>
+  </div>;
 }

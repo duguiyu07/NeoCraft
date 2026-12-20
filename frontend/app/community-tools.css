@@ -7,19 +7,19 @@
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
 }
 .nav-tool:hover, .account-avatar { background: var(--nc-soft); }
-.community-topbar-actions .community-primary { margin-left: 6px; padding-inline: 18px; border-radius: 24px; }
+.community-topbar-actions .community-primary { margin-left: 6px; padding-inline: 18px; border-radius: var(--nc-radius-2xl); }
 .account-menu { position: relative; }
 .account-avatar .member-avatar { width: 40px; height: 40px; border: 2px solid var(--nc-paper); }
 .account-popover {
   visibility: hidden; opacity: 0; position: absolute; z-index: 1; top: calc(100% + 10px); left: 50%;
   display: grid; width: 232px; padding: 34px 12px 12px; transform: translate(-50%, -5px);
-  background: var(--nc-paper); border: 1px solid var(--nc-line); border-radius: 17px; box-shadow: var(--nc-shadow);
+  background: var(--nc-paper); border: 1px solid var(--nc-line); border-radius: var(--nc-radius-xl); box-shadow: var(--nc-shadow);
   transition: opacity .18s, transform .18s, visibility .18s;
 }
 .account-popover::before { content: ''; position: absolute; inset: -14px 0 auto; height: 15px; }
 .account-popover strong { text-align: center; overflow-wrap: anywhere; }
 .account-counts { display: flex; justify-content: space-evenly; color: var(--nc-muted); margin: 9px 0; font-size: .9rem; }
-.account-popover :is(a,button) { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 9px; }
+.account-popover :is(a,button) { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: var(--nc-radius-md); }
 .account-popover :is(a,button):hover { background: var(--nc-soft); }
 .account-popover button { color: var(--nc-danger); }
 .account-avatar { position: relative; z-index: 2; transition: transform .18s; }
@@ -29,7 +29,7 @@
 }
 .account-preferences { display: grid; gap: 18px; margin-bottom: 26px; }
 .account-preferences select, .community-admin :is(input:not([type=checkbox]), select) {
-  min-width: 0; padding: 10px 12px; border-radius: 9px; color: inherit;
+  min-width: 0; padding: 10px 12px; border-radius: var(--nc-radius-md); color: inherit;
   background: var(--nc-paper); border: 1px solid var(--nc-line);
 }
 .community-page.discover-page, .community-page.community-composer { width: min(100%, 1230px); padding: 32px var(--nc-home-gutter) 80px; }
@@ -60,13 +60,13 @@
 .compose-images { position: relative; }
 .compose-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(78px, 100%), 1fr)); gap: 9px; }
 .compose-thumb, .community-page .compose-add:not([data-active]), .compose-trash {
-  position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 10px; user-select: none;
+  position: relative; overflow: hidden; aspect-ratio: 1; border-radius: var(--nc-radius-md); user-select: none;
   display: grid; place-content: center; justify-items: center; color: var(--nc-muted); background: var(--nc-soft);
 }
 .compose-thumb { touch-action: none; cursor: grab; -webkit-touch-callout: none; }
 .compose-thumb[data-dragging=true] { opacity: .5; cursor: grabbing; }
 .compose-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.compose-thumb span { position: absolute; top: 4px; right: 4px; background: #101915ad; color: white; padding: 1px 6px; border-radius: 6px; font-size: .75rem; }
+.compose-thumb span { position: absolute; top: 4px; right: 4px; background: #101915ad; color: white; padding: 1px 6px; border-radius: var(--nc-radius-sm); font-size: .75rem; }
 .compose-thumb[data-over=true], .compose-add:focus-within { outline: 3px solid var(--nc-accent); }
 .compose-add { cursor: pointer; border: 1px dashed var(--nc-accent); font-size: .8rem; }
 .compose-add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
@@ -75,7 +75,7 @@
   color: var(--nc-danger); background: color-mix(in srgb, currentColor 9%, var(--nc-paper)); border: 1px dashed currentColor;
 }
 .compose-trash[data-over=true] { background: #a3313a; color: white; }
-.compose-drag { position: fixed; z-index: 50; width: 74px; height: 74px; object-fit: cover; border-radius: 9px; pointer-events: none; transform: translate(-50%,-80%) rotate(-5deg); opacity: .8; }
+.compose-drag { position: fixed; z-index: 50; width: 74px; height: 74px; object-fit: cover; border-radius: var(--nc-radius-md); pointer-events: none; transform: translate(-50%,-80%) rotate(-5deg); opacity: .8; }
 .compose-preview { background: transparent; margin: auto; max-width: 95vw; color: white; }
 .compose-preview[open] { display: grid; gap: 15px; justify-items: center; }
 .compose-preview::backdrop { background: #07100eeb; }

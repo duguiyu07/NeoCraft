@@ -10,11 +10,16 @@
 
 - **Explore the globe.** Discover living traditions, local crafts, and stories from cities around the world on an interactive 3D map.
 - **Share your interests.** Publish posts with photos, join discussions, or read with an AI guide that suggests related stories and can remember your interests with your permission.
+- **Plan a trip with Neo.** Reference up to ten posts, refine a private itinerary across devices, and keep or delete a travel brief independently of the conversation.
 - **Try a craft.** Visit Baiyi Town to design a Bai tie-dye pattern, solve Yuxian paper-cutting puzzles, and save your creations.
 
 NeoCraft uses a Next.js 16 and React 19 frontend written in TypeScript, with WebGL for the globe and Phaser 4 for the interactive town. The Java 21 and Spring Boot 4 backend organizes the application by domain. Java manages access and application state, while Python handles semantic search and language model calls.
 
 *Craft a new everyday.*
+
+## Evaluation
+
+The [evaluation protocol](tests/evaluation/README.md) covers isolated regression tests, entry performance and retrieval quality. The [December 17 baseline](tests/evaluation/2026-12-17/README.md) predates the trip planner and cloud history.
 
 ## Contributing
 

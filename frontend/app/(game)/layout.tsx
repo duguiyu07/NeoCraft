@@ -1,4 +1,5 @@
 import type {Metadata, Viewport} from 'next';
+import '../corners.css';
 import '@/game/styles/game.css';
 import '@/game/styles/paper.css';
 

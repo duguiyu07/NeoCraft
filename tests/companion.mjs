@@ -22,7 +22,7 @@ try{
  await page.getByRole('progressbar').waitFor();
  assert.equal(await page.getByLabel('主动陪伴').count(),0);
  await page.goto('/content/post/singapore-tea-2025/');
- const input=page.getByLabel('发给俊达萌的消息');
+ const input=page.getByLabel('发给Neo的消息');
  await input.fill('我正在输入');
  await page.waitForTimeout(7000);
  const hint=page.locator('.chat-bubble').filter({hasText:'七杯茶'}).first();
@@ -47,7 +47,7 @@ try{
  await page.locator('.reading-body p').first().evaluate(p=>{
    const r=document.createRange();r.selectNodeContents(p);window.getSelection().removeAllRanges();window.getSelection().addRange(r);
  });
- await page.getByText('选文问俊达萌',{exact:true}).click();
+ await page.getByText('选文问Neo',{exact:true}).click();
  await page.locator('.bubble-quote').waitFor();
  await input.fill('解释这段');await input.press('Enter');
  await page.locator('.chat-bubble').filter({hasText:'我们一起看这段'}).waitFor();
@@ -56,7 +56,7 @@ try{
  await shot('quote');
  await page.setViewportSize({width:390,height:844});
  await page.goto('/content/post/longquan-celadon/');
- await page.getByLabel('问俊达萌',{exact:true}).click();
+ await page.getByLabel('问Neo',{exact:true}).click();
  await input.waitFor();
  await page.getByText('讲讲这篇',{exact:true}).click();
  const more=page.locator('.bubble-suggestions').getByText('这篇的主题是什么？',{exact:true});
@@ -66,16 +66,21 @@ try{
  await shot('mobile');
  const sent=page.waitForRequest(r=>r.url().endsWith('/api/guide/chat')&&r.method()==='POST');
  await more.click();
- const turns=(await sent).postDataJSON().messages;
- assert.equal(turns.at(-1).content,'这篇的主题是什么？');
- assert.equal(turns.length,3);
+ const {messages,conversationId}=(await sent).postDataJSON();
+ assert.deepEqual(messages,[{role:'user',content:'这篇的主题是什么？'}]);
+ assert.ok(conversationId);
  await page.locator('.chat-bubble').filter({hasText:'这篇的核心'}).waitFor();
  await page.locator('.bubble-typing').waitFor({state:'hidden'});
  await shot('continued');
+ const history=await api.get('/api/guide/conversations/'+conversationId+'/messages');
+ assert.equal(history.status(),200);
+ const rows=await history.json();
+ assert.deepEqual(rows.slice(0,2).map(row=>row.question),['这篇的主题是什么？','讲讲这篇']);
+ assert(rows.slice(0,2).every(row=>row.answer?.postId==='longquan-celadon'));
  await page.getByLabel('收起陪读').click();
  assert.equal(await input.isVisible(),false);
  await page.goto('/guide/');
- const tool=page.getByLabel('发给俊达萌的消息');
+ const tool=page.getByLabel('发给Neo的消息');
  await tool.fill('放大地球');
  const before=await balance();
  const response=page.waitForResponse(r=>r.url().endsWith('/api/guide/chat'));

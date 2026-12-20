@@ -1,0 +1,7 @@
+id,status,matches,elapsedMs,outcome,inputTokens,outputTokens
+province,200,True,171,matched,,
+article,200,True,46,matched,,
+disambiguation,200,True,59,ambiguous,,
+missing,200,True,42,unmatched,,
+knowledge,200,True,176,conversation,314,55
+site-help,200,True,164,conversation,317,55

@@ -12,6 +12,8 @@ from pydantic import BaseModel, Field
 from .contracts import GuideRequest, Reply
 from .model import BudgetExceeded, GatewayError, Settings, generate, text_card
 from .navigation import navigate
+from .trips import plan
+from .decisions import classify_trip
 from .retrieval import router
 
 log = logging.getLogger("uvicorn.error")
@@ -26,17 +28,53 @@ def build_app(settings: Settings | None = None, transport=None):
     config = settings or Settings.from_environment()
     calls: dict[UUID, asyncio.Task] = {}
 
+    check_auth = config.mode == "deepseek" and config.ready
+    provider_ready = config.ready and not check_auth
+
+    async def observe_auth(response: httpx.Response):
+        nonlocal provider_ready
+        if response.request.url.host != "api.deepseek.com":
+            return
+        if response.status_code in (401, 403):
+            provider_ready = False
+            log.warning("DeepSeek authentication rejected status=%d", response.status_code)
+        elif response.status_code == 200:
+            provider_ready = True
+
+    async def probe(client):
+        # Keep the last confirmed auth result on transient network failures.
+        try:
+            async with asyncio.timeout(3):
+                await client.get("https://api.deepseek.com/models",
+                                 headers={"Authorization": "Bearer " + config.key})
+        except (httpx.HTTPError, TimeoutError):
+            log.warning("DeepSeek authentication probe unavailable")
+
+    async def refresh(client):
+        while True:
+            await asyncio.sleep(300 if provider_ready else 30)
+            await probe(client)
+
     @asynccontextmanager
     async def lifespan(_app):
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(25, connect=5), follow_redirects=False, transport=transport
         ) as client:
             _app.state.client = client
-            yield
-            pending = list(calls.values())
-            for call in pending:
-                call.cancel()
-            await asyncio.gather(*pending, return_exceptions=True)
+            monitor = None
+            if check_auth:
+                client.event_hooks["response"].append(observe_auth)
+                await probe(client)
+                monitor = asyncio.create_task(refresh(client))
+            try:
+                yield
+            finally:
+                pending = list(calls.values())
+                if monitor:
+                    pending.append(monitor)
+                for call in pending:
+                    call.cancel()
+                await asyncio.gather(*pending, return_exceptions=True)
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -53,7 +91,7 @@ def build_app(settings: Settings | None = None, transport=None):
 
     @app.get("/internal/guide/ready", dependencies=[Depends(authenticated)])
     async def readiness():
-        return {"ready": config.ready, "providerId": config.provider_id, "provider": config.provider_label}
+        return {"ready": provider_ready, "providerId": config.provider_id, "provider": config.provider_label}
 
     @app.post("/internal/guide/text-card", dependencies=[Depends(authenticated)])
     async def card(body: CardInput, request: Request):
@@ -83,10 +121,15 @@ def build_app(settings: Settings | None = None, transport=None):
         budget = min(25.0, body.deadline_at / 1000 - time.time())
         if budget <= 0:
             raise HTTPException(504, "Deadline exceeded")
+        body.deadline_at = min(body.deadline_at, int((time.time()+budget)*1000))
         if body.trace_id in calls:
             raise HTTPException(409, "Trace already running")
 
         async def run():
+            if body.classifyTrip:
+                return await classify_trip(config, request.app.state.client, body)
+            if body.trip is not None:
+                return await plan(config,request.app.state.client,body)
             action = None if body.context else navigate(body.messages[-1].content, body.catalog)
             return action or await generate(config, request.app.state.client, body.messages, body.reading, body.budget, body.context)
 

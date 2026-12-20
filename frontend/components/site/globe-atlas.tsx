@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect, useRef, useState} from 'react';
+import {showTrips} from './trips';
 import {Minus, Plus} from 'lucide-react';
 import {geoContains} from 'd3-geo';
 import * as THREE from 'three';
@@ -200,7 +201,14 @@ export default function GlobeAtlas(props: AtlasMapProps) {
           button.inert = true;
           button.dataset.groupId = group.id;
           button.setAttribute('aria-label', multiple ? items.length + ' 篇贴文' : marker.title);
-          if (multiple) {
+          if(marker.trips){
+            button.dataset.trip='true';
+            button.title=marker.title;
+            button.setAttribute('aria-label','我的行程 · '+marker.title);
+            const icon=document.createElement('i');
+            icon.textContent=marker.trips.length>1?String(marker.trips.length):'';
+            button.append(icon);
+          } else if (multiple) {
             button.dataset.count = String(items.length);
             button.textContent = String(items.length);
           } else {
@@ -210,7 +218,8 @@ export default function GlobeAtlas(props: AtlasMapProps) {
             button.append(dot);
           }
           button.onclick = () => {
-            if (multiple) focusOn({point: group.point, distance: clusterZoom(group, level, camera.position.length())});
+            if(marker.trips)showTrips(marker.trips);
+            else if (multiple) focusOn({point: group.point, distance: clusterZoom(group, level, camera.position.length())});
             else latest.current.onOpen?.({kind: marker.type, id: marker.slug}, button);
           };
           fragment.append(line, button);

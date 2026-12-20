@@ -35,7 +35,7 @@ import static cn.neocraft.guide.GuideContract.*;
 @Service
 public class GuideService {
     private static final Logger LOG = LoggerFactory.getLogger(GuideService.class);
-    private static final String UNAVAILABLE = "俊达萌暂时无法回复，请稍后重试。";
+    private static final String UNAVAILABLE = "Neo暂时无法回复，请稍后重试。";
     private final Map<CallKey, Call> calls = new ConcurrentHashMap<>();
     private final Clock clock;
     private final PrivacyStore privacy;
@@ -46,14 +46,17 @@ public class GuideService {
     private final RedisQuota quota;
     private final Posts posts;
     private final Exploration exploration;
+    private final GuideRuns runs;
+    private final GuideHistory history;
     private final MeterRegistry metrics;
     private final Semaphore slots;
     private final long timeout;
 
-    public GuideService(Clock clock, PrivacyStore privacy, GuideRegistry registry, OperationsStore operations, AgentClient agent,
-                        GuideGate gate, Posts posts, Exploration exploration, RedisQuota quota, MeterRegistry metrics, @Value("${site.max-parallel}") int parallel,
+    public GuideService(GuideHistory history, Clock clock, PrivacyStore privacy, GuideRegistry registry, OperationsStore operations, AgentClient agent,
+                        GuideGate gate, Posts posts, Exploration exploration, GuideRuns runs, RedisQuota quota, MeterRegistry metrics, @Value("${site.max-parallel}") int parallel,
                         @Value("${site.timeout-ms}") long timeout) {
         if (parallel < 1 || timeout < 100 || timeout > 30_000) throw new IllegalArgumentException("Invalid guide capacity");
+        this.history=history;
         this.clock = clock;
         this.privacy = privacy;
         this.registry = registry;
@@ -62,6 +65,7 @@ public class GuideService {
         this.gate = gate;
         this.posts = posts;
         this.exploration = exploration;
+        this.runs = runs;
         this.quota = quota;
         this.metrics = metrics;
         this.slots = new Semaphore(parallel);
@@ -86,17 +90,48 @@ public class GuideService {
         boolean reserved = false;
         boolean slot = false;
         boolean completed = false;
+        boolean pending = false;
         String outcome = "unavailable";
         Usage usage = null;
+        GuideRuns.Attempt attempt=null;
         try {
             slot = slots.tryAcquire();
             if (!slot) return ResponseEntity.status(503).header("Retry-After", "1")
-                    .body(Map.of("error", "俊达萌正在处理其他对话，请重试。"));
+                    .body(Map.of("error", "Neo正在处理其他对话，请重试。"));
+            var turn=history.begin(uid,request,messages);
+            if (turn.replay() != null) {
+                outcome = "replay";
+                completed = true;
+                return ResponseEntity.ok(turn.replay());
+            }
+            pending=request.conversationId()!=null;
+            messages=turn.messages();
             Reading reading = reading(request);
-            var plan = exploration.prepare(uid, request, messages.getLast().content());
+            String question=messages.getLast().content();
+            boolean mock="mock".equals(status.providerId());
+            boolean planning=request.runId()!=null || "trip".equals(request.skill()) ||
+                request.conversationId()==null && mock && GuideRuns.mockPlanning(request,question);
+            if(mock&&!planning&&question.matches("(请|帮我|给我|想)*规划(一条|一下)?路线[。？！]?")){
+                var reply=Map.<String,Object>of("text","想在站内阅读，还是计划实地出行？","local",true,
+                    "suggestions",List.of("站内阅读路线","实地旅行"));
+                history.finish(request,reply);
+                completed=true;
+                return ResponseEntity.ok(reply);
+            }
+            var skipped=new java.util.ArrayList<String>();
+            String siteQuery=question.equals("站内阅读路线")?"带我逛逛":question;
+            // Consent and memory commands stay local. Free-form discovery follows intent resolution.
+            var plan=!turn.refs().isEmpty()?exploration.references(turn.refs(),question,skipped)
+                :planning?Exploration.Plan.ordinary():exploration.memoryCommand(uid,request,siteQuery);
+            if(!skipped.isEmpty() && request.references()!=null && !request.references().isEmpty())
+                throw new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                    "以下贴文已删除或不可见，请移除后重试："+String.join("、",skipped));
+            if(mock && !planning && plan.direct()==null && turn.refs().isEmpty())
+                plan=exploration.prepare(uid,request,siteQuery);
             if (plan.direct()!=null) {
                 if (call.cancelled) return cancelled(client, trace);
                 outcome = "local";
+                history.finish(request,plan.direct());
                 completed = true;
                 return ResponseEntity.ok(plan.direct());
             }
@@ -110,28 +145,58 @@ public class GuideService {
             if (call.cancelled) return failure(403, "此对话已停止", trace);
 
             long deadline = started + timeout;
-            List<Target> catalog = plan.context()==null ? registry.catalog() : List.of();
-            if (plan.context()!=null) {
+            Usage routing=null;
+            if(!mock && !planning && turn.refs().isEmpty() && request.conversationId()==null) {
+                var selection=call.ask(new AgentRequest(request.id(),trace,deadline,status.providerId(),
+                    messages,List.of(),null,budget,null,null,true));
+                routing=selection.usage();
+                if(!"selection".equals(selection.outcome()) || selection.planTrip()==null || routing==null
+                    || routing.inputTokens()<0 || routing.outputTokens()<0) throw new GuideRegistry.InvalidReply();
+                if(routing.total()>=budget) throw new AgentClient.BudgetExceeded();
+                budget-=(int)routing.total();
+                planning=selection.planTrip();
+            }
+            if(!mock && !planning && turn.refs().isEmpty() && plan.context()==null)
+                plan=exploration.prepare(uid,request,siteQuery);
+            List<Target> catalog = !planning && plan.context()==null && plan.direct()==null ? registry.catalog() : List.of();
+            if (planning) {
+                reading = null;
+            } else if (plan.context()!=null && !plan.context().purpose().equals("references")) {
                 messages = List.of(messages.getLast());
                 reading = null;
             }
             Reading enriched=exploration.enrich(request,reading,messages.getLast().content());
             if (clock.millis() >= deadline) throw new TimeoutException();
-            CompletableFuture<HttpResponse<String>> future = agent.reply(new AgentRequest(request.id(), trace, deadline, status.providerId(), messages, catalog, enriched, budget,plan.context()));
-            call.attach(future);
-            Result answer = registry.validate(agent.result(future.get(Math.max(1, deadline - clock.millis()), TimeUnit.MILLISECONDS)));
-            usage = answer.usage();
+            if (planning) attempt = runs.start(uid, request);
+            var run=attempt;
+            var result=plan.direct()!=null
+                ? new Result((String)plan.direct().get("text"),"conversation",null,List.of(),null,List.of())
+                : registry.validate(call.ask(new AgentRequest(request.id(), trace, deadline, status.providerId(),
+                    messages, catalog, enriched, budget,plan.context(),run==null?null:run.input())));
+            if((run==null)!=(result.trip()==null))throw new GuideRegistry.InvalidReply();
+            usage = result.usage();
             if (usage != null && usage.total() > budget) throw new AgentClient.BudgetExceeded();
+            if(routing!=null) usage=new Usage(routing.inputTokens()+(usage==null?0:usage.inputTokens()),
+                                              routing.outputTokens()+(usage==null?0:usage.outputTokens()));
+            Result answer=new Result(result.text(),result.outcome(),result.action(),result.choices(),usage,
+                                     result.suggestions(),result.trip());
             if (reading != null && !reading.equals(reading(request))) throw stalePost();
             exploration.verify(plan);
-            Access finalAccess = gate.finish(visitor, agent.status(), policy, client, request, answer, reservation, () -> call.cancelled);
+            // Freeze the user-visible reply before settlement. A retry must retain the same
+            // navigation choices and sources even if a post changes after the transaction.
+            var saved = replyContent(plan, answer, run, skipped);
+            Access finalAccess = gate.finish(visitor, agent.status(), policy, client, request, answer, reservation, () -> call.cancelled,
+                () -> {
+                    if (run != null) saved.put("run", runs.save(run, answer.trip()));
+                    history.finish(request, saved);
+                });
             if (!finalAccess.enabled()) {
                 outcome = "cancelled";
                 return finalAccess.notice().startsWith("此对话") ? failure(403, finalAccess.notice(), trace) : blocked(finalAccess, trace);
             }
             completed = true;
             outcome = answer.outcome();
-            return success(answer, reservation, trace,plan);
+            return success(saved, usage, reservation, trace);
         } catch (AgentClient.BudgetExceeded exhausted) {
             outcome = "quota";
             event(visitor, request, "quota_block", "daily", client);
@@ -171,8 +236,11 @@ public class GuideService {
             return failure(503, UNAVAILABLE, trace);
         } finally {
             if (!completed) {
+                if(pending)try{history.abort(request);}catch(DataAccessException ex){LOG.warn("History cleanup failed {}",trace);}
                 call.cancel();
                 if (reserved) release(reservation);
+                if(attempt!=null)try{runs.fail(attempt,"cancelled".equals(outcome));}
+                catch(DataAccessException error){LOG.warn("Could not finalize trip {}",trace);}
             }
             if (slot) slots.release();
             calls.remove(key, call);
@@ -180,12 +248,55 @@ public class GuideService {
         }
     }
 
-    private ResponseEntity<Map<String, Object>> success(Result answer, RedisQuota.Reservation reservation, UUID trace, Exploration.Plan plan) {
+    private void attachSources(Exploration.Plan plan, Result answer, GuideRuns.Attempt run, Map<String,Object> target) {
+        var trip=answer.trip();
+        if(run!=null && trip!=null){
+            if(trip.params()==null)throw new GuideRegistry.InvalidReply();
+            if("cancelled".equals(trip.status()))return;
+            if("waiting".equals(trip.status())){
+                if(plan.context()==null)return;
+                String text=answer.text();
+                if(answer.suggestions().contains("生成旅行简报") && answer.suggestions().contains("继续调整"))return;
+                String origin=trip.params().getOrDefault("origin",run.input().params().getOrDefault("origin",""));
+                String city=trip.params().getOrDefault("city",run.input().params().getOrDefault("city",""));
+                boolean citesPost=text.matches("(?s).*(参考|根据|文中|贴文|原文|文章).*");
+                boolean recommends=text.matches("(?s).*(推荐|值得|建议去|建议到|可以去|适合).*");
+                boolean grounded=plan.context().sources().stream().anyMatch(source->{
+                    String place=source.place(), title=source.title();
+                    if(title!=null && !title.isBlank() && text.contains(title)
+                        && (text.contains("《"+title+"》") || !title.equals(origin)
+                            && !title.equals(place) && !title.equals(city)))return true;
+                    if(place==null || place.isBlank() || !text.contains(place))return false;
+                    return citesPost || recommends && !origin.contains(place) && (origin.isBlank() || !place.contains(origin))
+                        && !city.contains(place) && (city.isBlank() || !place.contains(city));
+                });
+                if(!grounded)return;
+            }
+        }
+        exploration.complete(plan,target);
+    }
+
+    private Map<String, Object> replyContent(Exploration.Plan plan, Result answer, GuideRuns.Attempt run,
+                                             List<String> skipped) {
         var body = new LinkedHashMap<String, Object>();
-        body.put("text", answer.text());
-        body.put("outcome", answer.outcome());
-        if (answer.action() != null) body.put("action", answer.action());
-        if (!answer.choices().isEmpty()) body.put("choices", answer.choices());
+        if (plan.direct() != null) {
+            body.putAll(plan.direct());
+        } else {
+            body.put("text", answer.text());
+            body.put("outcome", answer.outcome());
+            if (run != null) body.put("local", true);
+            if (answer.action() != null) body.put("action", answer.action());
+            if (!answer.choices().isEmpty()) body.put("choices", answer.choices());
+            if (!answer.suggestions().isEmpty()) body.put("suggestions", answer.suggestions());
+            attachSources(plan, answer, run, body);
+        }
+        if (!skipped.isEmpty()) body.put("skipped", skipped);
+        return body;
+    }
+
+    private ResponseEntity<Map<String, Object>> success(Map<String, Object> saved, Usage usage,
+                                                        RedisQuota.Reservation reservation, UUID trace) {
+        var body = new LinkedHashMap<>(saved);
         body.put("limit", reservation.limit());
         try {
             body.put("remaining", quota.remaining(reservation));
@@ -193,9 +304,7 @@ public class GuideService {
             body.put("remaining", null);
         }
         body.put("resetAt", reservation.day().resetAt());
-        if (answer.usage() != null) body.put("usage", answer.usage());
-        if (!answer.suggestions().isEmpty()) body.put("suggestions", answer.suggestions());
-        exploration.complete(plan,body);
+        if (usage != null) body.put("usage", usage);
         return ResponseEntity.ok().header("X-Trace-Id", trace.toString()).body(body);
     }
 
@@ -283,10 +392,8 @@ public class GuideService {
         }
         if (!"user".equals(lastRole) || request.messages().getLast().content().strip().length() > 1000) throw bad("最后一条消息无效");
         return request.messages().stream().map(msg -> {
-            String clean = Redaction.clean(msg.content().strip());
             int cap = msg == request.messages().getLast() ? 1000 : 3500;
-            if (clean.length() > cap) clean = clean.substring(0, Character.isHighSurrogate(clean.charAt(cap - 1)) ? cap - 1 : cap);
-            return new Message(msg.role(), clean);
+            return new Message(msg.role(), Redaction.clean(msg.content().strip(), cap));
         }).toList();
     }
 
@@ -301,6 +408,14 @@ public class GuideService {
         private Call(UUID trace, boolean campus) {
             this.trace = trace;
             this.campus = campus;
+        }
+
+        private Result ask(AgentRequest request) throws InterruptedException, ExecutionException, TimeoutException {
+            if(cancelled) throw new CancellationException();
+            if(clock.millis()>=request.deadlineAt()) throw new TimeoutException();
+            CompletableFuture<HttpResponse<String>> response=agent.reply(request);
+            attach(response);
+            return agent.result(response.get(Math.max(1,request.deadlineAt()-clock.millis()),TimeUnit.MILLISECONDS));
         }
 
         private synchronized void attach(CompletableFuture<?> future) {

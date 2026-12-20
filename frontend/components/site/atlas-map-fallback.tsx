@@ -1,5 +1,6 @@
 "use client";
 
+import {showTrips} from './trips';
 import {useState} from 'react';
 import {articleHref, type Point, type Province, type Selection} from '@/lib/content';
 import type {MapMarker} from '@/lib/community';
@@ -33,6 +34,7 @@ export default function AtlasMapFallback({markers = [], onOpen, onPick}: AtlasMa
       <input type="search" aria-label="查找地图贴文" placeholder="查找地图贴文" value={filter} onChange={event => setFilter(event.target.value)}/>
       <ul>{markers.filter(marker => (marker.title + ' ' + marker.location.name).toLowerCase().includes(filter.trim().toLowerCase()))
         .map(marker => {
+          if(marker.trips)return <li key={marker.slug}><button onClick={()=>showTrips(marker.trips!)}>我的行程 · {marker.title}</button></li>;
           const selection: Selection = {kind: marker.type, id: marker.slug};
           return <li key={marker.type + '/' + marker.slug}><a href={articleHref(selection)} onClick={event => {
             if (onOpen && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {

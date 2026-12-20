@@ -58,7 +58,7 @@ site:
   timeout-ms: ${GUIDE_TIMEOUT_MS:29000}
   campus-cidrs: "${GUIDE_CAMPUS_CIDRS:}"
   geoip-file: "${GUIDE_GEOIP_FILE:}"
-  consent-version: ${GUIDE_POLICY_VERSION:2026-12-13.1}
+  consent-version: ${GUIDE_POLICY_VERSION:2026-12-19.1}
   controller: ${GUIDE_PRIVACY_CONTROLLER:新造物 / NeoCraft 本地演示}
   contact: "${GUIDE_PRIVACY_CONTACT:}"
   analytics-enabled: ${GUIDE_ANALYTICS_ENABLED:true}

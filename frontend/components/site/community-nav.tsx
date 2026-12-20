@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import {useEffect, useState} from 'react';
-import {Bell, House, LogOut, Compass, Plus, Search, UserRound} from 'lucide-react';
+import {Bell, House, LogOut, Sparkles, Plus, Search, UserRound} from 'lucide-react';
 import {communityRequest, type Member, type Profile} from '@/lib/community';
 import {useMember} from './member-session';
 import {MemberAvatar} from './member-avatar';
@@ -19,7 +19,7 @@ const primaryLinks = [
 
 const mobileLinks = [
   {...primaryLinks[0], icon: House},
-  {...primaryLinks[1], icon: Compass},
+  {path: '/guide/', label: 'Neo', icon: Sparkles},
   {path: '/publish/', label: '投稿', icon: Plus, iconOnly: true},
   {path: '/messages/', label: '消息', icon: Bell},
   {path: '/mine/', label: '我的', icon: UserRound},

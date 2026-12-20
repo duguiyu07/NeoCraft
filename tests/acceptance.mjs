@@ -4,8 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {performance} from 'node:perf_hooks';
 import {setTimeout as delay} from 'node:timers/promises';
 
-const base = process.env.TEST_BASE_URL || 'http://localhost:5280';
-const origin = new URL(base).origin;
+import {baseURL as base} from './local-origin.mjs';
+const origin = base;
 const quotaOnly = process.argv.includes('--quota-only');
 const sessions = {};
 async function login(role) {
@@ -234,7 +234,6 @@ async function guideWorkflow() {
 }
 
 async function quotaWorkflow() {
-  assert(['localhost','127.0.0.1','[::1]'].includes(new URL(base).hostname));
   assert((await json(await call('/api/visitor'))).policy.endsWith('|mock'),'Use an isolated mock instance.');
   const first = await memberVisitor();
   const other = await memberVisitor();
@@ -271,7 +270,6 @@ async function quotaWorkflow() {
 }
 
 async function guideEvaluation() {
-  assert(['localhost', '127.0.0.1', '[::1]'].includes(new URL(base).hostname), 'Use a local evaluation instance.');
   const preferences = await json(await call('/api/visitor'));
   assert(preferences.enabled, 'The guide must be enabled for the evaluation visitor.');
   const localMock = preferences.policy.endsWith('|mock');

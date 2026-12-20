@@ -39,7 +39,10 @@ function viewPoint([x, y, z]: Unit): Point {
 
 export function groupMarkers(markers: MapMarker[], level: number): GeoGroup[] {
   const tier = tiers[level];
-  const sorted = [...markers].sort((first, second) => idOf(first).localeCompare(idOf(second)));
+  const trips=markers.filter(marker=>marker.trips).map(marker=>({
+    id:idOf(marker),items:[marker],point:[marker.location.longitude,marker.location.latitude] as Point,
+  }));
+  const sorted = markers.filter(marker=>!marker.trips).sort((first, second) => idOf(first).localeCompare(idOf(second)));
   const regions = new Map<string, {id: string; items: MapMarker[]; vectors: Unit[]; sum: Unit}[]>();
   const cosine = Math.cos(tier.radius * degrees);
   const groups: {id: string; items: MapMarker[]; vectors: Unit[]; sum: Unit}[] = [];
@@ -61,7 +64,7 @@ export function groupMarkers(markers: MapMarker[], level: number): GeoGroup[] {
       regions.set(key, buckets);
     }
   }
-  return groups.map(({id, items, sum}) => ({id, items, point: viewPoint(sum)}));
+  return trips.concat(groups.map(({id, items, sum}) => ({id, items, point: viewPoint(sum)})));
 }
 
 export function clusterZoom(group: GeoGroup, level: number, distance: number) {
@@ -85,8 +88,8 @@ export function placeGroups(groups: MarkerGroup[], width: number, height: number
     }
     return true;
   };
-  return [...groups].sort((first, second) => second.items.length - first.items.length).map(group => {
-    const radius = group.items.length > 1 ? 19 : 13;
+  return [...groups].sort((first, second) => Number(!!second.items[0].trips)-Number(!!first.items[0].trips)||second.items.length - first.items.length).map(group => {
+    const radius = group.items.length > 1 || group.items[0].trips ? 19 : 13;
     const anchorX = group.x, anchorY = group.y;
     let x = anchorX, y = anchorY;
     for (let step = 1; step <= 48 && !room(x, y, radius); step++) {

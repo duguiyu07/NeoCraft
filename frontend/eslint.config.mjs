@@ -15,7 +15,6 @@ const eslintConfig = defineConfig([
     "dist/**",
     "examples/**",
     "next-env.d.ts",
-    "public/guide/live2dcubismcore.min.js",
     "vendor/**",
   ]),
   {

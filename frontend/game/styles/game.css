@@ -13,13 +13,13 @@ button { background:none; border:none; padding:0; display:inline-flex; align-ite
 button:disabled { opacity:.55; cursor:default }
 button:enabled:hover,a:hover { filter:brightness(1.12) }
 :focus-visible { outline:3px solid #ffbd50; outline-offset:3px }
-.home,.location,.spot,.mission,.tools button { display:flex; align-items:center; border:2px solid var(--gold); box-shadow:var(--shade); color:var(--paper); background:var(--wood); border-radius:24px }
+.home,.location,.spot,.mission,.tools button { display:flex; align-items:center; border:2px solid var(--gold); box-shadow:var(--shade); color:var(--paper); background:var(--wood); border-radius:var(--nc-radius-2xl) }
 .home { position:fixed; z-index:10; left:var(--left); top:var(--top); height:44px; padding:0 17px; gap:8px; font-size:15px; font-weight:700 }
 .adventure,.stage,.loading,.scrim { position:absolute; inset:0; overflow:hidden }
 .stage { touch-action:none; user-select:none }
 .world { position:absolute; width:1600px; height:900px; transform-origin:top left }
 .world canvas { display:block }
-.location { position:absolute; top:var(--top); left:50%; transform:translateX(-50%); height:41px; padding:0 21px; gap:6px; letter-spacing:4px; font:bold 19px STKaiti,KaiTi,serif; background:linear-gradient(#346861,#183f41); border-radius:6px 17px }
+.location { position:absolute; top:var(--top); left:50%; transform:translateX(-50%); height:41px; padding:0 21px; gap:6px; letter-spacing:4px; font:bold 19px STKaiti,KaiTi,serif; background:linear-gradient(#346861,#183f41); border-radius:var(--nc-radius-sm) var(--nc-radius-xl) }
 .location:before,.location:after { content:''; width:7px; height:7px; background:var(--gold); transform:rotate(45deg); position:absolute; left:-4px }
 .location:after { left:auto;right:-4px }
 .spot { z-index:1; position:absolute; transform:translate(-50%,-50%) scale(var(--inverse)); transform-origin:center; height:39px; padding:0 15px; white-space:nowrap; font-size:15px; background:linear-gradient(#2c5955f5,#193935f5); box-shadow:0 3px 9px #39180873 }
@@ -30,7 +30,7 @@ button:enabled:hover,a:hover { filter:brightness(1.12) }
 .spot[hidden] { display:none }
 .spot[data-edge=left]:after,.spot[data-edge=right]:after { bottom:calc(50% - 8px); left:-16px; border:8px solid transparent; border-right-color:#fff2cc }
 .spot[data-edge=right]:after { left:auto; right:-16px; transform:rotate(180deg) }
-.mission { position:absolute; left:var(--left); bottom:var(--bottom); text-align:left; background:linear-gradient(100deg,#fff5d8,#f8e3b9); padding:12px 17px; gap:14px; border:2px solid #80512d; outline:2px solid #ffdf9e; outline-offset:-5px; color:var(--ink); border-radius:15px 5px 15px 5px }
+.mission { position:absolute; left:var(--left); bottom:var(--bottom); text-align:left; background:linear-gradient(100deg,#fff5d8,#f8e3b9); padding:12px 17px; gap:14px; border:2px solid #80512d; outline:2px solid #ffdf9e; outline-offset:-5px; color:var(--ink); border-radius:var(--nc-radius-lg) var(--nc-radius-xs) var(--nc-radius-lg) var(--nc-radius-xs) }
 .mission svg { color:#9a4826 }
 .mission span { display:grid; gap:4px }
 .mission small { color:#905024; font-size:13px; letter-spacing:1px }
@@ -44,7 +44,7 @@ button:enabled:hover,a:hover { filter:brightness(1.12) }
 .scrim { z-index:5; background:#0f201f85; display:flex; padding:calc(var(--top) + 52px) 16px var(--bottom); align-items:center; justify-content:center }
 .conversation { align-items:flex-end; background:linear-gradient(transparent 15%,#00201e7d) }
 .paper,.account-entry>div,.account-entry>form {
-  position:relative; width:min(600px,100%); max-height:100%; overflow:auto; padding:34px; border-radius:25px 9px;
+  position:relative; width:min(600px,100%); max-height:100%; overflow:auto; padding:34px; border-radius:var(--nc-radius-2xl) var(--nc-radius-md);
   background:radial-gradient(ellipse at top,#fffbee,#fae6bb); color:var(--ink); border:3px solid #81502d;
   outline:2px solid #e3b77d; outline-offset:-9px; box-shadow:0 0 0 2px #ffe1a3,0 13px 45px #30130761;
 }
@@ -55,7 +55,7 @@ button:enabled:hover,a:hover { filter:brightness(1.12) }
 .paper small { color:#91512e; font-weight:bold; letter-spacing:2px }
 .paper p { line-height:1.9; font-size:16px; margin:13px 0; white-space:pre-line }
 .paper footer { font-size:12px; color:#826442; margin-top:21px }
-.paper button,.account-entry button,.error button { min-height:42px; padding:9px 18px; border-radius:20px; color:#fff4d8; font-size:15px; background:linear-gradient(#336760,#174243); box-shadow:0 2px 0 #082f33 }
+.paper button,.account-entry button,.error button { min-height:42px; padding:9px 18px; border-radius:var(--nc-radius-xl); color:#fff4d8; font-size:15px; background:linear-gradient(#336760,#174243); box-shadow:0 2px 0 #082f33 }
 .paper .close { position:absolute; right:15px; top:15px; padding:0; width:36px; min-height:36px; background:var(--wood); z-index:1 }
 .actions,.choices,.shades { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:21px }
 .paper .quiet,.choices button[aria-pressed=false],.account-entry button[aria-pressed=false] { background:#efd7a9; color:#684328; box-shadow:0 2px 0 #b68d55 }
@@ -73,7 +73,7 @@ button:enabled:hover,a:hover { filter:brightness(1.12) }
 .step0 button:hover { background:#8b6b3521 }
 .step0 button[data-guide=true] { outline:2px dashed #348185; outline-offset:-6px; border-radius:50% }
 .stencils { display:flex; gap:4px; margin:12px 0 }
-.paper .stencils button { padding:4px 9px; font-size:13px; min-height:31px; border-radius:7px; box-shadow:none }
+.paper .stencils button { padding:4px 9px; font-size:13px; min-height:31px; border-radius:var(--nc-radius-sm); box-shadow:none }
 .paper .stencils button[aria-pressed=false] { color:#61482f; background:#73583412 }
 .reference { display:flex; gap:12px; align-items:center; font-size:13px; line-height:1.7 }
 .reference .fabric { width:66px; flex-shrink:0 }
@@ -82,16 +82,16 @@ button:enabled:hover,a:hover { filter:brightness(1.12) }
 .shades i { display:grid; place-items:center; width:33px; height:33px; border-radius:50%; color:white }
 .result>.fabric { animation:reveal .6s ease-out }
 .gallery { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; padding-bottom:12px }
-.gallery button { padding:7px; border-radius:9px; background:#fff9e9; color:var(--pine); box-shadow:0 2px 3px #492a193d; flex-direction:column; font-size:13px }
+.gallery button { padding:7px; border-radius:var(--nc-radius-md); background:#fff9e9; color:var(--pine); box-shadow:0 2px 3px #492a193d; flex-direction:column; font-size:13px }
 .avatar { display:inline-block; height:42px; width:42px; margin-right:14px; border-radius:50%; vertical-align:middle; background-size:cover }
 .book a,.account-entry a { text-decoration:underline; color:var(--pine); font-weight:600 }
-.error { position:fixed; bottom:15%; left:50%; transform:translateX(-50%); background:#6e3724; color:white; padding:15px; z-index:8; border-radius:12px; width:max-content; max-width:92vw }
+.error { position:fixed; bottom:15%; left:50%; transform:translateX(-50%); background:#6e3724; color:white; padding:15px; z-index:8; border-radius:var(--nc-radius-lg); width:max-content; max-width:92vw }
 .error button { margin-left:10px }
 .account-entry { height:100dvh; padding:80px 20px 24px; font-size:16px; letter-spacing:0 }
 .account-entry>div,.account-entry>form { width:min(430px,100%) }
 .account-entry form,.account-entry label,.community-segmented,.signup-agreement { display:grid; gap:11px }
 .community-segmented { grid-template-columns:1fr 1fr; margin-bottom:16px }
-.account-entry input:not([type=checkbox]) { padding:10px; border-radius:10px; border:1px solid #ba945e; font:inherit; width:100% }
+.account-entry input:not([type=checkbox]) { padding:10px; border-radius:var(--nc-radius-md); border:1px solid #ba945e; font:inherit; width:100% }
 .signup-agreement label { display:block }
 .community-error { color:#8a240e }
 @keyframes appear { from { opacity:.4; transform:translateY(12px) } }
