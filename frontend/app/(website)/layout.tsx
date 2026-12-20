@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import '../corners.css';
 import '../globals.css';
 import '../atlas.css';
 import '../typography.css';
@@ -13,6 +14,7 @@ import '../management.css';
 import '../social.css';
 import '../companion.css';
 import '../focus.css';
+import '../neo.css';
 import FocusMode from '@/components/site/focus-mode';
 
 export const metadata: Metadata = {

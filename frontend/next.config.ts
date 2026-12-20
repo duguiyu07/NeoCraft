@@ -1,11 +1,6 @@
-import {existsSync} from 'node:fs';
 import type {NextConfig} from 'next';
 
-const live2d = ['live2dcubismcore.min.js', 'model/zundamon.model3.json']
-  .every(file => existsSync('public/guide/' + file));
-
 const nextConfig: NextConfig = {
-  env: {NEXT_PUBLIC_HAS_LIVE2D: String(live2d)},
   trailingSlash: true,
   output: 'standalone',
   images: {unoptimized: true},

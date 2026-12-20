@@ -15,7 +15,7 @@ type Comment = {id: string; author: string; body: string; createdAt: number; aut
 type Discussion = {likes: Likes; bookmarks: Likes | null; commentCount: number; comments: Comment[]; nextCursor: string | null};
 
 export default function ReadingDiscussion({selection, children, scrollRef}: {
-  selection: Selection; children: ReactNode; scrollRef?: Ref<HTMLDivElement>;
+  selection: Selection; title: string; restricted?: boolean; children: ReactNode; scrollRef?: Ref<HTMLDivElement>;
 }) {
   const {user, retry, notifySocialChanged} = useMember();
   const [data, setData] = useState<Discussion | null>(null);

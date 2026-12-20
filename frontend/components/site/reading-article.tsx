@@ -56,7 +56,9 @@ export default function ReadingArticle({data, entries = [], preview = false, scr
   // The checksum-protected v1 seed is immutable. Display the current consent terms for that version only.
   const markdown = !preview && meta.slug==='privacy' && data.revision==='seed-v1'
     ? '## 隐私政策\n\n注册及继续使用服务前需同意[用户协议和隐私政策](/agreement/#privacy)。其中列明 AI 对话处理、按账号查看脱敏对话、数据保存期限及联系方式。'
-    : data.markdown;
+    : !preview && meta.slug==='about' && data.revision==='seed-v1'
+      ? data.markdown.replace(/## 角色与制作[\s\S]*$/, '## 角色与制作\n\nNeo 是新造物的原创导览伙伴，一只佩戴指南针的青瓷小燕子。\n\n[查看隐私政策](/agreement/#privacy)')
+      : data.markdown;
   const author = meta.author || '';
   const kind = contentNames[meta.type];
   const facts = [meta.level, [meta.country, meta.city].filter(Boolean).join(' · '), meta.date,
@@ -121,7 +123,7 @@ export default function ReadingArticle({data, entries = [], preview = false, scr
     <ReadingMedia data={data} preview={preview}/>
     <div className="reading-column">
       {preview ? <div className="reading-scroll" ref={scrollRef}>{article}</div>
-        : <ReadingDiscussion selection={selection} scrollRef={scrollRef}>{article}</ReadingDiscussion>}
+        : <ReadingDiscussion selection={selection} title={meta.title} restricted={data.restricted} scrollRef={scrollRef}>{article}</ReadingDiscussion>}
     </div>
   </div>;
 }

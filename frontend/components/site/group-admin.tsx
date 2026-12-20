@@ -96,7 +96,7 @@ function Permissions({original, rules, disabled, dirty, onDirty, save}: {
         {Object.entries(basic).map(([key, label]) => checkbox(key as Key, label))}</div>
         {!policy.canLogin && <p className="danger">前台登录已关闭。{policy.id === 1 && '新用户也将无法注册。'}</p>}
       </section>
-      <section><h3>俊达萌 · 账号额度</h3>
+      <section><h3>Neo · 账号额度</h3>
         <label>每人每日 Token <input type="number" min={0} max={100000000} step={1} required
           defaultValue={original.dailyTokens} onChange={e=>{set({...policy,dailyTokens:e.target.valueAsNumber});onDirty(true);}}/></label>
         <p>输入与输出合计，北京时间每天零点重置。0 关闭模型对话。换组保留当日用量。</p>

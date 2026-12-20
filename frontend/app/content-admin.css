@@ -1,7 +1,7 @@
 .content-admin { --admin-line: #ccdccd; --admin-ink: #234f40; }
 .content-admin h2 { color: var(--admin-ink); font-size: 1.37rem; margin-bottom: .7rem; }
 .content-admin input, .content-admin select, .content-admin textarea {
-  border: 1px solid var(--admin-line); background: #fffefa; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--admin-line); background: #fffefa; padding: 8px 10px; border-radius: var(--nc-radius-sm);
   color: #244439; min-width: 0; width: 100%; line-height: 1.45; margin-top: 3px;
 }
 .content-admin textarea { resize: vertical; }
@@ -11,7 +11,7 @@
 .content-admin label { min-width: 0; display: grid; gap: 3px; font-size: .95rem; }
 .content-admin button, .admin-file-button, .admin-editor-actions > a {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap;
-  padding: 7px 11px; border: 1px solid var(--admin-line); background: #f7faf5; border-radius: 8px;
+  padding: 7px 11px; border: 1px solid var(--admin-line); background: #f7faf5; border-radius: var(--nc-radius-sm);
   font-size: .94rem; color: #244439; line-height: 1.35;
 }
 .content-admin button:hover, .admin-file-button:hover, .admin-editor-actions > a:hover { border-color: #7aa18a; }
@@ -40,7 +40,7 @@
 .admin-file-button input[type=file] { position: absolute; inset: 0; margin: 0; padding: 0; opacity: 0; cursor: inherit; }
 .content-admin form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .content-admin form .guide-admin-card { margin-block: 13px; }
-.admin-subitem { border: 1px solid #e0ebe0; border-radius: 9px; padding: 13px; margin: 12px 0 0; }
+.admin-subitem { border: 1px solid #e0ebe0; border-radius: var(--nc-radius-md); padding: 13px; margin: 12px 0 0; }
 .admin-chapter { display: grid; gap: 8px; }
 .admin-chapter .admin-section-title { margin-bottom: 0; }
 .admin-chapter textarea { font-family: ui-monospace, Consolas, monospace; }

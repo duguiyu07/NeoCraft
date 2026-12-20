@@ -8,20 +8,20 @@
 .home,.location,.spot,.tools button { border-width:2px }
 .home,.tools button:last-child { background:#ae4d2d }
 .location,.tools button,.spot { background:#205655 }
-.location { border-radius:12px; font-family:inherit; font-size:17px }
+.location { border-radius:var(--nc-radius-lg); font-family:inherit; font-size:17px }
 .location:before,.location:after { display:none }
-.mission { background:#fff5d3; border-color:#ffc875; border-radius:16px }
+.mission { background:#fff5d3; border-color:#ffc875; border-radius:var(--nc-radius-xl) }
 .spot { box-shadow:0 3px 0 #44332a; }
 .spot[data-active=true] { background:#ffda73 }
 .spot b { background:#bb441e }
 .portrait.artist { background:url('/game/artist.webp') no-repeat center / contain }
-.leave { position:absolute; top:calc(var(--top) + 53px); left:var(--left); padding:9px 16px; border-radius:24px; color:var(--paper); background:#205655; font-size:14px; border:2px solid var(--paper) }
+.leave { position:absolute; top:calc(var(--top) + 53px); left:var(--left); padding:9px 16px; border-radius:var(--nc-radius-2xl); color:var(--paper); background:#205655; font-size:14px; border:2px solid var(--paper) }
 .stage:has([data-spot=exit]:not([hidden])) .leave { display:none }
 .window-art { position:absolute; left:695px; top:124px; width:207px; z-index:1; pointer-events:none; mix-blend-mode:multiply }
 .flower { display:block; width:100%; height:auto; overflow:visible }
-.paper.cut { width:min(870px,100%); background:#fff4d9; border-radius:22px }
+.paper.cut { width:min(870px,100%); background:#fff4d9; border-radius:var(--nc-radius-2xl) }
 .paper-game nav { display:flex; gap:10px; margin:13px 0 8px }
-.paper-game nav button { min-width:52px; border-radius:12px; padding:3px 11px; min-height:36px; gap:3px; font-size:15px }
+.paper-game nav button { min-width:52px; border-radius:var(--nc-radius-lg); padding:3px 11px; min-height:36px; gap:3px; font-size:15px }
 .paper-game nav button:not([aria-pressed=true]) { color:#80502f; background:#f3deb0; box-shadow:0 2px #d9b885 }
 .paper-game nav button[aria-pressed=true] { background:#b54425; box-shadow:0 2px #7d2d20 }
 .cut-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:24px }
@@ -31,7 +31,7 @@
 .cut-board path { transition:fill .16s }
 .cut-info p { margin:12px 0; font-size:15px; line-height:1.65 }
 .cut-info strong { color:#11635a }
-.cut-goal { display:flex; align-items:center; gap:14px; padding:7px 13px; background:#f3dfb9; border-radius:14px; font-size:14px; line-height:1.7 }
+.cut-goal { display:flex; align-items:center; gap:14px; padding:7px 13px; background:#f3dfb9; border-radius:var(--nc-radius-lg); font-size:14px; line-height:1.7 }
 .cut-goal .flower { width:94px; flex-shrink:0 }
 .cut-tips { color:#8a471d; margin-top:6px; font-size:14px; min-height:24px }
 .cut-info .actions { margin-top:12px }

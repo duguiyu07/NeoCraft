@@ -3,7 +3,7 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import dynamic from 'next/dynamic';
-import {MessageCircle, X} from 'lucide-react';
+import {MessageCircle, X, Maximize2, Minimize2} from 'lucide-react';
 import {projectsOf, type ContentDetail, type Catalog, type Entry, type Project, type Province, type Selection} from '@/lib/content';
 import type {MapMarker} from '@/lib/community';
 import {mapAddress, readAtlasState, readingAddress} from './atlas-state';
@@ -11,6 +11,8 @@ import AtlasMapFallback, {type GlobeFocus} from './atlas-map-fallback';
 import {useLayoutSession} from './layout-session';
 import {useVisitorPrivacy} from './visitor-privacy';
 import {useMember} from './member-session';
+import {TripDialog,useTripMarkers} from './trips';
+import {SheetHeader} from './guide-orb';
 import CommunityNav, {type ThemeMode} from './community-nav';
 
 const Globe = dynamic(() => import('./globe-atlas').catch(() => AtlasMapFallback), {ssr: false});
@@ -18,7 +20,7 @@ type AtlasContextValue = {
   article: ContentDetail | null; setArticle: (value: ContentDetail | null) => void;
   zoomMap: (factor:number)=>void;
   markPosts:(ids:string[],reveal?:boolean)=>void;
-  showGuide: boolean; showReaderGuide: (open:boolean) => void;
+  neoFull:boolean; showGuide: boolean; showReaderGuide: (open:boolean) => void;
   quote: string; setQuote: (value:string) => void;
   province: string | null; navigate: (id: string | null) => void; worldView: boolean; setWorldView: (active: boolean) => void;
   selection: Selection | null; openDetail: (selection: Selection, trigger?: HTMLElement) => void; closeDetail: () => void;
@@ -68,6 +70,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   const params = useSearchParams();
   const [catalog, setCatalog] = useState(initial);
   const [markers, setMarkers] = useState(initialMarkers);
+  const withTrips=useTripMarkers(user?.id,markers);
   const [marked,setMarked]=useState<{ids:string[];owner?:string}>({ids:[]});
   const highlighted=useMemo(()=>marked.owner===user?.id&&marked.ids.length
     ?markers.filter(m=>marked.ids.includes(m.slug)):[],[marked,markers,user?.id]);
@@ -79,6 +82,12 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   const [quote,setQuote] = useState('');
   const [adjustment,adjust]=useState<{factor:number}>();
   const [sheet,setSheet] = useState(false);
+  const [maximized,maximize]=useState(false);
+  useEffect(()=>{
+    try{
+      for(const key of Object.keys(localStorage))if(key.startsWith('neocraft:pocket:'))localStorage.removeItem(key);
+    }catch{}
+  },[]);
   const [guideOpen, setGuideOpen] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [override, setOverride] = useState<ThemeMode | null>(null);
@@ -98,6 +107,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   const guideRoute = pathname.replace(/\/$/, '') === '/guide';
   const overlay = readingFull || (desktop===false && !guideRoute);
   const showGuide = overlay ? sheet : desktop ? guideOpen : guideRoute;
+  const neoFull=Boolean(desktop&&!overlay&&showGuide&&maximized);
   const showReaderGuide = overlay ? setSheet : setGuideOpen;
   const viewKey=(selection?.id??'')+':'+readingFull;
   const [lastView,setLastView]=useState(viewKey);
@@ -118,7 +128,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
     const panel = agent.current;
     if (!panel || !desktop || !showGuide || !expanded) return;
     function wheel(event: WheelEvent) {
-      if (event.ctrlKey || !(event.target instanceof Element) || event.target.closest('.bubble-log')) return;
+      if (event.ctrlKey || !(event.target instanceof Element) || event.target.closest('.bubble-log,.neo-panel')) return;
       const content = panel?.querySelector<HTMLElement>('.bubble-log');
       if (!content) return;
       event.preventDefault();
@@ -253,32 +263,40 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   }
 
   const map = <div className="community-map" role="group" aria-label="贴文地球">
-    <Globe adjustment={pathname==='/'?adjustment:undefined} focus={guideFocus??globeFocus} markers={highlighted.length?highlighted:markers} provinces={provinces} night={night} expanded={expanded} onOpen={openDetail}/>
+    <Globe adjustment={pathname==='/'?adjustment:undefined} focus={guideFocus??globeFocus} markers={highlighted.length?highlighted:withTrips} provinces={provinces} night={night} expanded={expanded} onOpen={openDetail}/>
   </div>;
 
   return <AtlasContext.Provider value={{
-    article: article?.metadata.slug===selection?.id ? article : null, setArticle, quote, setQuote, showGuide, showReaderGuide, zoomMap, markPosts,
+    article: article?.metadata.slug===selection?.id ? article : null, setArticle, quote, setQuote, neoFull, showGuide, showReaderGuide, zoomMap, markPosts,
     province, navigate, worldView, setWorldView, selection, openDetail, closeDetail, readingOrigin, map, mode, changeTheme, night, expanded, setExpanded,
     entries, provinces, projects, refreshCatalog,
   }}>
     <div className="community-shell" data-guide-open={Boolean(desktop && showGuide && !readingFull)}>
+      <TripDialog/>
       <CommunityNav pathname={pathname} blocked={Boolean(selection)}/>
       <div className="community-workspace">
-        <div className="community-main">
+        <div className="community-main" inert={neoFull}>
           {homeVisited && <div className="community-home-slot" hidden={!showHome} inert={Boolean(selection)}>{home}</div>}
           {children}
         </div>
-        <aside ref={agent} id="neocraft-guide" className="community-agent" hidden={!showGuide}
-          data-sheet={overlay} aria-label="俊达萌" onKeyDown={e=>{if(overlay&&e.key==='Escape'){e.preventDefault();setSheet(false);}}}>
-          {overlay&&<button className="companion-close" aria-label="收起陪读" onClick={()=>setSheet(false)}><X size={18}/></button>}
+        <aside ref={agent} id="neocraft-guide" data-full={neoFull} className="community-agent" hidden={!showGuide}
+          data-sheet={overlay} data-standalone={guideRoute&&!desktop} aria-label="Neo" onKeyDown={e=>{if(overlay&&e.key==='Escape'&&!(e.target as HTMLElement).closest('dialog')){e.preventDefault();setSheet(false);}}}>
+          {overlay&&showGuide&&<SheetHeader close={()=>setSheet(false)}/>}
           {guide}
         </aside>
       </div>
-      <button type="button" className="community-guide-toggle" aria-expanded={Boolean(showGuide)}
+      {desktop&&showGuide&&!overlay&&<button type="button" className="community-guide-toggle neo-max" aria-expanded="true"
+        aria-label={neoFull?'退出全屏':'全屏'} title={neoFull?'退出全屏':'全屏'} onClick={()=>maximize(v=>!v)}>
+        {neoFull?<Minimize2 size={17}/>:<Maximize2 size={17}/>}
+      </button>}
+      <button type="button" className="community-guide-toggle neo-close" aria-expanded={Boolean(showGuide)}
         inert={readingFull}
-        aria-controls="neocraft-guide" aria-label={showGuide ? '隐藏俊达萌' : '显示俊达萌'}
-        onClick={() => setGuideOpen(open => !open)}>
-        {showGuide ? <X size={17}/> : <MessageCircle size={21}/>}{!showGuide&&<span>俊达萌</span>}
+        aria-controls="neocraft-guide" aria-label={showGuide ? '隐藏Neo' : '显示Neo'}
+        onClick={() => {
+          if(!guideOpen)window.dispatchEvent(new Event('neo-reopen'));
+          maximize(false);setGuideOpen(open=>!open);
+        }}>
+        {showGuide ? <X size={17}/> : <MessageCircle size={21}/>}{!showGuide&&<span>Neo</span>}
       </button>
     </div>
   </AtlasContext.Provider>;

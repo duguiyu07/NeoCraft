@@ -30,7 +30,7 @@ export type PeoplePage = {items: Author[]; nextCursor: string | null};
 export const profilePath = (id: string) => '/profile/' + id + '/';
 
 export type Feed = {items: Post[]; nextCursor: string | null};
-export type MapMarker = {type: ContentType; slug: string; title: string; location: Place};
+export type MapMarker = {trips?:string[]; type: ContentType; slug: string; title: string; location: Place};
 
 export class CommunityError extends Error {
   constructor(message: string, public status: number) {

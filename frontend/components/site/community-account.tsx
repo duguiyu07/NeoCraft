@@ -144,9 +144,8 @@ function MyPosts() {
   </section>;
 }
 
-function CompanionSettings() {
+export function NeoQuota() {
   const [quota,setQuota]=useState<{remaining:number;limit:number;usage?:{inputTokens:number;outputTokens:number;requests:number}}|null>(null);
-  const [cleared,setCleared]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
     const refresh=()=>{
@@ -159,16 +158,23 @@ function CompanionSettings() {
   },[]);
   const percent = quota && quota.limit > 0 ? Math.min(100,Math.max(0,quota.remaining / quota.limit * 100)) : 0;
   return <section className="companion-settings">
-    <h3>俊达萌</h3>
     {quota ? <>
       <div className="quota-heading"><span>今日剩余额度</span><strong>{quota.limit ? percent.toFixed(1)+'%' : '已暂停'}</strong></div>
       <progress aria-label="今日剩余额度" max={100} value={percent}/>
       <small>{quota.remaining.toLocaleString()} / {quota.limit.toLocaleString()} Token · 北京时间零点重置</small>
       {quota.usage && <small>今日模型对话 {quota.usage.requests.toLocaleString()} 次 · 输入 {quota.usage.inputTokens.toLocaleString()} · 输出 {quota.usage.outputTokens.toLocaleString()} Token</small>}
     </> : <small>暂未获取今日额度</small>}
+  </section>;
+}
+
+function CompanionSettings(){
+  const [cleared,setCleared]=useState(false);
+  return <section className="companion-settings">
+    <h3>Neo</h3><NeoQuota/>
     <button type="button" className="community-quiet" onClick={()=>{
+      if(!confirm('清空本机旧对话？云端历史和「我的 Neo」行程会保留。'))return;
       window.dispatchEvent(new Event('guide-clear'));setCleared(true);
-    }}>{cleared?'本机对话已清空':'清空本机对话'}</button>
+    }}>{cleared?'本机旧对话已清空':'清空本机旧对话'}</button>
   </section>;
 }
 

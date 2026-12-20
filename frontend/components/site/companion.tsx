@@ -5,21 +5,20 @@ import {createPortal} from 'react-dom';
 import {X} from 'lucide-react';
 import {useAtlas} from './atlas-frame';
 import {useLayoutSession} from './layout-session';
-import type {Cue} from './guide-character';
 
-export type Hint = {key:string; text:string; cue:Cue; target?:string};
-type Reaction = Pick<Hint,'text'|'cue'>;
+export type Hint = {key:string; text:string; target?:string};
+type Reaction = Pick<Hint,'text'>;
 
 function reactTo(body:string, title:string):Reaction {
   if (/灾难|去世|伤亡|地震|悼念|战争|住院|事故|离世|逝世|病痛/.test(body+title))
-    return {text:'这段值得慢慢读。需要的话，我可以陪你梳理一下。',cue:'think'};
-  if (body.includes('七杯茶')) return {text:'七杯茶？！\n\n喝到第七杯，我大概能清醒地转完三圈地球。',cue:'surprise'};
-  if (body.includes('釉色')&&body.includes('青瓷')) return {text:'看着只是一抹青，窑火却得拿捏得这么准。换我来，可能每次开窑都像拆盲盒。',cue:'laugh'};
-  if (body.includes('刺绣')) return {text:'一针一线，光想象穿针的过程，我已经开始佩服这份耐心了。',cue:'smile'};
-  if (body.includes('炒制')) return {text:'读到炒制这一步，我已经开始脑补茶香了。',cue:'smile'};
+    return {text:'这段值得慢慢读。需要的话，我可以陪你梳理一下。'};
+  if (body.includes('七杯茶')) return {text:'七杯茶？！\n\n喝到第七杯，我大概能清醒地转完三圈地球。'};
+  if (body.includes('釉色')&&body.includes('青瓷')) return {text:'看着只是一抹青，窑火却得拿捏得这么准。换我来，可能每次开窑都像拆盲盒。'};
+  if (body.includes('刺绣')) return {text:'一针一线，光想象穿针的过程，我已经开始佩服这份耐心了。'};
+  if (body.includes('炒制')) return {text:'读到炒制这一步，我已经开始脑补茶香了。'};
   const detail=body.split(/\n/).map(line=>line.trim()).find(line=>/^[\p{L}]/u.test(line)&&line.length>8);
-  if(detail) return {text:'我停在了「'+detail.slice(0,24)+(detail.length>24?'…':'')+'」这句。你读到这里，最想追问什么？',cue:'think'};
-  return {text:'《'+title.slice(0,26)+'》里哪一段最吸引你？选中原文就可以问我。',cue:'smile'};
+  if(detail) return {text:'我停在了「'+detail.slice(0,24)+(detail.length>24?'…':'')+'」这句。你读到这里，最想追问什么？'};
+  return {text:'《'+title.slice(0,26)+'》里哪一段最吸引你？选中原文就可以问我。'};
 }
 
 export class CompanionMemory {

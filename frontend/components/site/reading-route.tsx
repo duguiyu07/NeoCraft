@@ -238,8 +238,11 @@ export default function ReadingRoute({initial, initialFull}: {initial: ContentDe
           </button>}
         </div>
         <div className="reading-actions">
-          {desktop&&article&&!article.restricted&&<button type="button" aria-label="问俊达萌" title="问俊达萌"
-            onClick={()=>showReaderGuide(true)}><MessageCircle size={18}/></button>}
+          {desktop&&article&&!article.restricted&&<button type="button" aria-label="问Neo" title="问Neo"
+            onClick={()=>{
+              if(!showGuide)window.dispatchEvent(new Event('neo-reopen'));
+              showReaderGuide(true);
+            }}><MessageCircle size={18}/></button>}
           {meta && <button type="button" onClick={() => void share(meta.title, meta.summary)} aria-label="分享" title="分享"><Share2 size={17}/></button>}
         </div>
       </div>
@@ -251,7 +254,7 @@ export default function ReadingRoute({initial, initialFull}: {initial: ContentDe
       </div>
       {passage&&!article?.restricted&&<button className="companion-quote" onPointerDown={e=>e.preventDefault()}
         onClick={()=>{setQuote(passage);showReaderGuide(true);setPassage('');window.getSelection()?.removeAllRanges();}}>
-        选文问俊达萌</button>}
+        选文问Neo</button>}
       {notice && <p className="reading-notice" role="status">{notice}</p>}
     </section>
   </div>;

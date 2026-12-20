@@ -143,7 +143,7 @@ function Conversations(){
    {turns?<ol className="guide-admin-turns">{turns.map((turn,index)=><li key={turn.created+'-'+index}>
     <DisplayTime timestamp={turn.created}/>
     <p><strong>用户</strong>{turn.user}</p>
-    <p><strong>俊达萌</strong>{turn.assistant}</p>
+    <p><strong>Neo</strong>{turn.assistant}</p>
     {turn.action&&<small>站内动作 {turn.action}</small>}
    </li>)}</ol>:!error&&<p>{selected?'正在载入详情…':'请选择一个账号。'}</p>}
   </section>
