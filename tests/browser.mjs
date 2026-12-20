@@ -496,6 +496,10 @@ async function community() {
     await page.locator('[name=agreementAccepted]').check();
     await page.getByRole('button', {name: '创建账号'}).click();
 
+    const feature = page.getByRole('region', {name: '今日一艺'});
+    await feature.getByRole('button', {name: /问问 Neo/}).waitFor();
+    assert.equal((await page.request.get(base + '/neo.webp')).status(), 200);
+    if (screenshots) await page.screenshot({path: resolve(screenshots, 'neo-home-desktop.png')});
     await page.getByRole('button', {name: '隐藏Neo'}).click();
     await page.getByRole('button', {name: '显示Neo'}).waitFor();
     const number = page.locator('.community-map-point[data-count]:visible').first();
@@ -534,6 +538,9 @@ async function community() {
     await signInReader(mobilePage);
     await mobilePage.goto(base + '/');
     await mobilePage.locator('.community-globe-canvas').waitFor();
+    const inline = mobilePage.locator('#craft-inline').getByRole('region', {name: '今日一艺'});
+    await inline.getByRole('button', {name: /问问 Neo/}).waitFor();
+    if (screenshots) await mobilePage.screenshot({path: resolve(screenshots, 'neo-home-mobile.png'), fullPage: true});
     assert(await mobilePage.evaluate(() => {
       const hero = document.querySelector('#home-map').getBoundingClientRect();
       const canvas = document.querySelector('.community-globe-canvas').getBoundingClientRect();
@@ -592,6 +599,8 @@ async function community() {
       await page.getByRole('button', {name: '探索今天的地球'}).click();
       const level = await page.locator('.community-globe').first().getAttribute('data-zoom-level');
       await page.getByRole('button', {name: '浏览帖子'}).click();
+      const sections = page.getByRole('group', {name: '手艺现场分类'});
+      await sections.getByRole('button', {name: '最新', exact: true}).click();
       await page.waitForFunction(() => scrollY > 10);
       await page.evaluate(trackReadingMotion);
       await page.emulateMedia({reducedMotion: 'no-preference'});
@@ -624,7 +633,7 @@ async function community() {
         const frame = document.querySelector('#home-map canvas').getBoundingClientRect();
         return Math.abs(frame.top) < 2 && Math.abs(frame.bottom - innerHeight) < 2;
       });
-      const expandedCanvas = await page.locator('#home-map canvas').boundingBox();
+      const expandedCanvas = await page.locator('#home-map .community-globe-canvas').boundingBox();
       assert(expandedCanvas);
       await page.mouse.move(expandedCanvas.x + expandedCanvas.width * .44, expandedCanvas.y + expandedCanvas.height * .54);
       await page.mouse.wheel(0, 420);
@@ -728,4 +737,3 @@ async function community() {
 for (const check of [desktop,mobile,admin,community,pictures]) {
   if (!process.env.BROWSER_CASES || process.env.BROWSER_CASES.split(',').includes(check.name)) await check();
 }
-

@@ -38,7 +38,7 @@ export default function CraftFeature({story, position, total, move, inline, ask,
     <small className="craft-credit"><a href={story.page}>{story.author}</a> · <a href={story.licenseUrl}>{story.license}</a> · 裁切</small>
     <div className="craft-invite">
       <button className="craft-question" disabled={busy} onClick={ask}>
-        <span>问问俊达萌</span>
+        <span>问问 Neo</span>
         <b>{story.question} <ArrowUpRight size={15}/></b>
       </button>
       {!inline && <div className="craft-links"><button className="craft-talk" onClick={open}><MessageCircle size={14}/>打开对话</button>

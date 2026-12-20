@@ -9,7 +9,6 @@ import {createPortal} from 'react-dom';
 import {useLayoutSession} from './layout-session';
 import CraftFeature, {type Feature} from './craft-feature';
 import {stories} from './craft-stories';
-import GuideCharacter from './guide-character';
 import GuideOrb from './guide-orb';
 import Link from 'next/link';
 import {Paperclip,Plane,Route,CalendarDays,Wallet,NotebookTabs,ArrowUp,BookOpen,Compass,MessagesSquare,RotateCw,Square,X} from 'lucide-react';
@@ -47,7 +46,6 @@ function recent(items:Saved[]){
   while(start&&(remaining-=count(items[start-1]))>=0)start--;
   return items.slice(start);
 }
-const modelReady=()=>{};
 function storage(account:string){return account?localStorage:sessionStorage;}
 // Clean up old responses too, without rewriting anything the member typed.
 function prose(value:string){
@@ -216,10 +214,8 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  useEffect(()=>{storeDraft(uid,conversationId,{text,refs,options:localOptions,dirty});},[uid,conversationId,text,refs,localOptions,dirty]);
  const path=usePathname();
  const desktop=useLayoutSession();
- const {expanded}=useAtlas();
- const [inline,setInline]=useState<HTMLElement|null>(null);
+ const {expanded,craftSlot}=useAtlas();
  const home=path==='/'&&!selection&&!expanded;
- useEffect(()=>{setInline(home&&!desktop?document.getElementById('craft-inline'):null);},[home,desktop]);
  const [slug,selectStory]=useState(()=>{
    try{return sessionStorage.getItem('nc19-story');}catch{return null;}
  });
@@ -518,8 +514,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  const feature=story&&<CraftFeature story={story} position={index} total={features.length}
     move={move} inline={!desktop} busy={busy} ask={askStory} open={openChat} plan={uid?()=>cloud.start(true):undefined}/>;
  return <>
-  {preview&&<GuideCharacter onReady={modelReady} cue="idle" mapKey={province} detailKey={null}/>}
-  {preview?feature:!desktop&&inline&&!planningMode?createPortal(feature,inline):null}
+  {preview?feature:desktop===false&&craftSlot&&feature&&!planningMode?createPortal(feature,craftSlot):null}
   {story&&desktop&&!neoFull&&!planningMode&&talk&&<button className="craft-return" onClick={()=>{
     setTalk(false);
     requestAnimationFrame(()=>document.querySelector<HTMLElement>('.craft-question')?.focus({preventScroll:true}));
@@ -594,4 +589,3 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  </section>
  </>;
 }
-

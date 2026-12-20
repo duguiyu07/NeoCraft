@@ -20,6 +20,8 @@ import CommunityNav, {type ThemeMode} from './community-nav';
 const Globe = dynamic(() => import('./globe-atlas').catch(() => AtlasMapFallback), {ssr: false});
 type AtlasContextValue = {
   works:Listing[];
+  craftSlot: HTMLDivElement | null;
+  setCraftSlot: (node: HTMLDivElement | null) => void;
   article: ContentDetail | null; setArticle: (value: ContentDetail | null) => void;
   zoomMap: (factor:number)=>void;
   markPosts:(ids:string[],reveal?:boolean)=>void;
@@ -73,6 +75,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   const params = useSearchParams();
   const [catalog, setCatalog] = useState(initial);
   const [markers, setMarkers] = useState(initialMarkers);
+  const [craftSlot,setCraftSlot] = useState<HTMLDivElement | null>(null);
   const [works,setWorks]=useState<Listing[]>([]);
   useEffect(()=>{
     let seq=0;
@@ -301,7 +304,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   </div>;
 
   return <AtlasContext.Provider value={{
-    works,
+    works, craftSlot, setCraftSlot,
     article: article?.metadata.slug===selection?.id ? article : null, setArticle, quote, setQuote, neoFull, showGuide, showReaderGuide, zoomMap, markPosts,
     province, navigate, worldView, setWorldView, selection, openDetail, closeDetail, readingOrigin, map, mode, changeTheme, night, expanded, setExpanded,
     entries, provinces, projects, refreshCatalog,
@@ -336,4 +339,3 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
     </div>
   </AtlasContext.Provider>;
 }
-
