@@ -42,7 +42,7 @@ services:
     networks: [services]
 
   agent:
-    image: neocraft-agent:v0.3.3
+    image: neocraft-agent:v0.4.1
     volumes:
       - ../agent/models:/app/models:ro
     logging: *local-logging
@@ -52,6 +52,9 @@ services:
       args: *official-build-args
     environment:
       AGENT_INTERNAL_KEY: ${AGENT_INTERNAL_KEY:-local-demo-agent-change-for-use-outside-compose}
+      GUIDE_TRIP_WEATHER: ${GUIDE_TRIP_WEATHER:-true}
+      GUIDE_TRIP_SEARCH_DAILY_LIMIT: ${GUIDE_TRIP_SEARCH_DAILY_LIMIT:-100}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       GUIDE_MODEL_MODE: ${GUIDE_MODEL_MODE:-deepseek}
       GUIDE_LLM_URL: ${GUIDE_LLM_URL:-}
       GUIDE_LLM_MODEL: ${GUIDE_LLM_MODEL:-}
@@ -67,7 +70,7 @@ services:
     networks: [services, agent_egress]
 
   backend:
-    image: neocraft-backend:v0.4.0
+    image: neocraft-backend:v0.4.1
     logging: *local-logging
     build:
       context: ..
@@ -87,12 +90,13 @@ services:
       GUIDE_HMAC_KEY: ${GUIDE_HMAC_KEY:-local-demo-only-private-visitor-key}
       GUIDE_VECTOR_ENABLED: ${GUIDE_VECTOR_ENABLED:-true}
       GUIDE_MEMORY_ENABLED: ${GUIDE_MEMORY_ENABLED:-true}
+      GUIDE_TRIP_ENABLED: ${GUIDE_TRIP_ENABLED:-true}
       GUIDE_TRAVEL_ENABLED: ${GUIDE_TRAVEL_ENABLED:-true}
       GUIDE_AI_ACCESS: ${GUIDE_AI_ACCESS:-all}
       GUIDE_ANALYTICS_ENABLED: ${GUIDE_ANALYTICS_ENABLED:-true}
       GUIDE_CAMPUS_CIDRS: ${GUIDE_CAMPUS_CIDRS:-}
       GUIDE_TRUSTED_PROXY: 172.30.218.10/32
-      GUIDE_POLICY_VERSION: ${GUIDE_POLICY_VERSION:-2026-12-13.1}
+      GUIDE_POLICY_VERSION: ${GUIDE_POLICY_VERSION:-2026-12-19.1}
       GUIDE_PRIVACY_CONTROLLER: ${GUIDE_PRIVACY_CONTROLLER:-新造物 / NeoCraft 本地演示}
       GUIDE_PRIVACY_CONTACT: ${GUIDE_PRIVACY_CONTACT:-}
       GUIDE_DEMO_EVENTS: ${GUIDE_DEMO_EVENTS:-false}
@@ -115,7 +119,7 @@ services:
     networks: [services]
 
   frontend:
-    image: neocraft-frontend:v0.4.0
+    image: neocraft-frontend:v0.4.1
     logging: *local-logging
     build:
       context: ..
