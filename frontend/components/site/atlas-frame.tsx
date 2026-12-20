@@ -296,7 +296,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
     province, navigate, worldView, setWorldView, selection, openDetail, closeDetail, readingOrigin, map, mode, changeTheme, night, expanded, setExpanded,
     entries, provinces, projects, refreshCatalog,
   }}>
-    <div className="community-shell" data-edition={pathname === '/' && !selection || undefined} data-guide-open={Boolean(desktop && showGuide && !readingFull)}>
+    <div className="community-shell" data-edition={pathname === '/' || Boolean(selection) || undefined} data-guide-open={Boolean(desktop && showGuide && !readingFull)}>
       <TripDialog/>
       <CommunityNav themeToggle={pathname === '/' && !selection ? {night, changeTheme} : undefined} pathname={pathname} blocked={Boolean(selection)}/>
       <div className="community-workspace">

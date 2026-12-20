@@ -1,5 +1,6 @@
 "use client";
 
+import Image from 'next/image';
 import {ArrowUpRight} from 'lucide-react';
 import {articleHref} from '@/lib/content';
 import {useAtlas} from './atlas-frame';
@@ -23,7 +24,7 @@ export function FieldSelection() {
           openDetail(selection,event.currentTarget);
         }}>
           <div className="field-photo">
-            <img src={photo.src} alt={photo.alt} loading="lazy" onError={e=>{e.currentTarget.hidden=true;}}/>
+            <Image fill unoptimized src={photo.src} alt={photo.alt} loading="lazy" onError={e=>{e.currentTarget.hidden=true;}}/>
             {item.slug==='yuxian-paper'&&<span>新春剪纸资料图</span>}
           </div>
           <small>{item.city && <>{item.city}<i aria-hidden="true"/></>}{photo.category}</small>
