@@ -1,0 +1,6 @@
+utc,origin,round,case,curl,status,ok,dns_ms,connect_ms,tls_ms,ttfb_ms,total_ms,wire_body_B,decoded_B
+2026-12-16T18:26:52.994+00:00,https://cr.salmon-isle.com,1,health,0,200,1,20.683,53.26,105.694,142.99,143.113,31,11
+2026-12-16T18:26:54.668+00:00,https://cr.salmon-isle.com,1,guide,0,200,1,22.655,83.329,133.679,495.817,495.912,51,47
+2026-12-16T18:26:56.690+00:00,https://cr.salmon-isle.com,1,home,0,200,1,19.116,52.059,94.32,358.505,358.656,2832,9717
+2026-12-16T18:26:58.576+00:00,https://cr.salmon-isle.com,1,globe,0,401,0,27.595,153.476,204.86,246.654,246.705,60,60
+2026-12-16T18:27:00.356+00:00,https://cr.salmon-isle.com,1,discover,0,401,0,17.876,58.19,110.013,193.488,193.526,60,60

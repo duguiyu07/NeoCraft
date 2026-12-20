@@ -1,0 +1,19 @@
+load 0.5002405000050203
+docs 116 index 3.4078787000034936 bytes 237568
+longquan-celadon 1 3 0.428
+longjing-tea 1 1 0.51
+singapore-tea-2025 1 1 0.564
+huaxian-shadow 6 3 0.431
+weifang-kites 7 4 0.437
+sichuan-opera 1 1 0.607
+bai-tie-dye 4 2 0.512
+niren-zhang 1 1 0.617
+wooden-type 1 1 0.513
+khoomei 1 1 0.535
+jingju 1 1 0.425
+miao-batik 1 1 0.601
+suzhou-embroidery 2 5 0.557
+cloisonne 1 1 0.488
+hezhen-fishskin 1 1 0.641
+morin-khuur 1 1 0.686
+hits@10 keyword/semantic/mixed [13, 16, 16] of 16 p95 0.004629399998520967

@@ -1,0 +1,15 @@
+✓ game/core/game.test.ts > uses all eight poses in a distance-based loop, switching directions on both axes 2ms
+ ✓ game/core/game.test.ts > wraps the edge and computes a shortest continuation for every reachable mask 2ms
+ ✓ game/core/game.test.ts > handles the full 16-bit board and a goal reached on the last discovery 4ms
+ ✓ game/core/game.test.ts > town > keeps spawn and all interaction stops within the convex walking area 1ms
+ ✓ game/core/game.test.ts > town > offers a reachable objective at every quest stage 1ms
+ ✓ game/core/game.test.ts > studio > keeps spawn and all interaction stops within the convex walking area 0ms
+ ✓ game/core/game.test.ts > studio > offers a reachable objective at every quest stage 0ms
+ ✓ game/core/game.test.ts > paper > keeps spawn and all interaction stops within the convex walking area 0ms
+ ✓ game/core/game.test.ts > paper > offers a reachable objective at every quest stage 0ms
+ ✓ game/core/game.test.ts > supports undoing a knot without changing the other positions 0ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  02:34:17
+   Duration  623ms (transform 114ms, setup 0ms, import 286ms, tests 14ms, environment 0ms)
