@@ -1,0 +1,208 @@
+{
+  "version": "1.0.0",
+  "scope": "织物防染",
+  "notice": "对读是根据两侧资料作出的编辑比较。工艺相似不能证明同源、传播方向或纹样含义相同。",
+  "samples": [
+    {
+      "id": "nantong",
+      "name": "南通蓝印花布",
+      "region": "中国 · 江苏南通",
+      "method": "浆防染",
+      "aliases": [
+        "靛蓝",
+        "蓝染",
+        "花版",
+        "包袱"
+      ],
+      "process": "将镂空纸版覆在布上刮浆。染蓝、晾干后刮去浆层，先前被遮住的地方就显出白花。",
+      "context": "2006 年列入首批国家级非遗名录。当地也把这种布做成头巾和被面。",
+      "sources": [
+        {
+          "title": "中国非遗网 · 南通蓝印花布印染技艺",
+          "url": "https://www.ihchina.cn/project_details/14296/"
+        },
+        {
+          "title": "江苏一带一路网 · 刻版与刮灰",
+          "url": "https://ydyl.jiangsu.gov.cn/art/2022/3/29/art_76472_10395005.html"
+        }
+      ]
+    },
+    {
+      "id": "katazome",
+      "name": "日本型染",
+      "region": "日本",
+      "method": "浆防染",
+      "aliases": [
+        "Katazome",
+        "型染め",
+        "蓝染",
+        "靛蓝",
+        "米糊"
+      ],
+      "process": "透过型纸把米糊留在布上，遮住不希望染色的部分。看靛蓝棉布上的白浪，就能读出型纸的轮廓。",
+      "context": "FIT 文章图 4 的蓝白波纹棉布来自 19 世纪江户末期或明治初期。这里只比较这一件蓝染实例。",
+      "sources": [
+        {
+          "title": "纽约时装技术学院 FIT · Katazome 图 4",
+          "url": "https://fashionhistory.fitnyc.edu/katazome/"
+        }
+      ]
+    },
+    {
+      "id": "dabu",
+      "name": "巴格鲁泥浆防染",
+      "region": "印度 · 拉贾斯坦邦巴格鲁",
+      "method": "浆防染",
+      "aliases": [
+        "Dabu",
+        "Bagru",
+        "木版",
+        "泥染"
+      ],
+      "process": "在布面用含黏土的泥浆保护纹样底色。当地的浆料还会用到石灰和树胶。",
+      "context": "Craft Revival Trust 在 2009 年记录了当地制浆和木版工具。木版组可分工印出轮廓与内部花纹。",
+      "sources": [
+        {
+          "title": "Craft Revival Trust · Dabu 制浆",
+          "url": "https://artsandculture.google.com/asset/preparing-the-dabu-clay-paste-for-the-printing-process/VQFFJHFdXbUdVQ"
+        },
+        {
+          "title": "Craft Revival Trust · 巴格鲁木版",
+          "url": "https://artsandculture.google.com/asset/bunta-and-buntis-wood-blocks-used-in-printing/swHxnBvoGvf_PA?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "danzhai",
+      "name": "丹寨苗族蜡染",
+      "region": "中国 · 贵州丹寨",
+      "method": "蜡染",
+      "aliases": [
+        "蜡刀",
+        "蓝靛",
+        "铜刀"
+      ],
+      "process": "用蜡刀在布面点画熔蜡，再入蓝靛染缸。染后用热水煮去蜡，原来的蜡迹显出浅纹。",
+      "context": "当地世代制作的生活织物包括头巾、背带与被面。丹寨的一种做法还会在染后补上红、黄两色。",
+      "sources": [
+        {
+          "title": "中国非遗网 · 苗族蜡染技艺",
+          "url": "https://www.ihchina.cn/news_1_details/10981.html"
+        }
+      ]
+    },
+    {
+      "id": "batik",
+      "name": "印尼巴迪克蜡染",
+      "region": "印度尼西亚",
+      "method": "蜡染",
+      "aliases": [
+        "Batik",
+        "印尼",
+        "蜡笔",
+        "Canting"
+      ],
+      "process": "手绘时用盛热蜡的工具画点和线，浸染后煮去蜡。为增加颜色，可以重复施蜡和染色。",
+      "context": "印度尼西亚巴迪克于 2009 年列入联合国教科文组织人类非物质文化遗产代表作名录。",
+      "sources": [
+        {
+          "title": "联合国教科文组织 · 案例 39（PDF）",
+          "url": "https://ich.unesco.org/doc/src/32618-EN.pdf"
+        }
+      ]
+    },
+    {
+      "id": "zhoucheng",
+      "name": "周城白族扎染",
+      "region": "中国 · 云南大理周城",
+      "method": "扎染",
+      "aliases": [
+        "绞缬",
+        "折叠",
+        "缝扎"
+      ],
+      "process": "沿图样折布、撮皱，用线缝紧局部。反复浸染、晾干后拆线，原来收紧的位置形成浅色花纹。",
+      "context": "周城村以手工扎染闻名。白族扎染技艺于 2006 年列入首批国家级非遗名录。",
+      "sources": [
+        {
+          "title": "中国非遗网 · 大理周城白族的扎染工艺",
+          "url": "https://www.ihchina.cn/news_1_details/11139.html"
+        },
+        {
+          "title": "中国非遗网 · 白族扎染技艺",
+          "url": "https://www.ihchina.cn/project_details/14304.html-0"
+        }
+      ]
+    },
+    {
+      "id": "bandhani",
+      "name": "古吉拉特绑扎染",
+      "region": "印度 · 古吉拉特邦",
+      "method": "扎染",
+      "aliases": [
+        "Bandhani",
+        "Odhni",
+        "绑扎"
+      ],
+      "process": "先用线扎住白布局部，再让布料着色。绑扎处限制染液进入，拆开后可以看到浅色纹样。",
+      "context": "SEWA Hansiba 博物馆以当地女性的工艺实践为线索，记录了将这种染布用作 Odhni 披巾的习惯。",
+      "sources": [
+        {
+          "title": "SEWA Hansiba 博物馆 · 社群手艺",
+          "url": "https://artsandculture.google.com/story/artisanship-in-the-sewa-community-sewa-hansiba-museum/igUxTStxwhLtJg?hl=en"
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "a": "nantong",
+      "b": "katazome",
+      "question": "花版怎样留下白纹？",
+      "common": "两例都借镂空版控制防染浆的位置，让白纹映在蓝底上。",
+      "difference": "南通记录展示刻版、刮浆到刮灰的步骤。日本波纹棉布的说明点明了米糊的作用。"
+    },
+    {
+      "a": "nantong",
+      "b": "dabu",
+      "question": "防染浆保护什么？",
+      "common": "两地都用浆料隔开染液，保留局部底色。",
+      "difference": "南通记录强调纸版上的镂空决定留白。巴格鲁资料展示泥浆配料以及木版的分工。"
+    },
+    {
+      "a": "katazome",
+      "b": "dabu",
+      "question": "浆料从哪里来？",
+      "common": "两例都把浆料施在布面，限制染液接触纤维。",
+      "difference": "日本型染实例用米糊，巴格鲁的泥浆则以黏土为重要成分。"
+    },
+    {
+      "a": "danzhai",
+      "b": "batik",
+      "question": "第二种颜色怎样加入？",
+      "common": "两例都用热蜡画出防染区域，染后用热水去蜡。",
+      "difference": "丹寨实例在蓝染后补色。印尼案例介绍反复上蜡、浸染取得多色的办法。"
+    },
+    {
+      "a": "zhoucheng",
+      "b": "bandhani",
+      "question": "一根线如何改变布面？",
+      "common": "两例都通过收紧布料来控制染液渗入。",
+      "difference": "周城资料细述沿图样折叠与缝扎。古吉拉特展览则从白布绑线展示到披巾用途，不能据此断定两地针法相同。"
+    },
+    {
+      "a": "nantong",
+      "b": "batik",
+      "question": "不用同一种版，也能留白吗？",
+      "common": "染色前先遮住一部分布面，染后再去掉遮挡物。",
+      "difference": "南通以花版刮浆复制纹样，印尼手绘实例用热蜡逐点逐线描画。"
+    },
+    {
+      "a": "zhoucheng",
+      "b": "katazome",
+      "question": "蓝白纹样的边界由什么决定？",
+      "common": "两例都能在蓝底上留下浅色图案。",
+      "difference": "周城靠线将布收紧，日本型染实例用型纸限定米糊覆盖的区域。"
+    }
+  ]
+}

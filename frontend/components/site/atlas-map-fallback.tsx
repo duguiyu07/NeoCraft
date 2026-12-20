@@ -36,7 +36,8 @@ export default function AtlasMapFallback({markers = [], onOpen, onPick}: AtlasMa
         .map(marker => {
           if(marker.trips)return <li key={marker.slug}><button onClick={()=>showTrips(marker.trips!)}>我的行程 · {marker.title}</button></li>;
           const selection: Selection = {kind: marker.type, id: marker.slug};
-          return <li key={marker.type + '/' + marker.slug}><a href={articleHref(selection)} onClick={event => {
+          const href=marker.slug.startsWith('cine:') ? '/cine/works/'+marker.slug.split(':')[1]+'/' : articleHref(selection);
+          return <li key={marker.type + '/' + marker.slug}><a href={href} onClick={event => {
             if (onOpen && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
               event.preventDefault();
               onOpen(selection, event.currentTarget);

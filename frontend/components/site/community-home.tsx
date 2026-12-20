@@ -7,16 +7,25 @@ import {articleHref} from '@/lib/content';
 import {communityRequest, type Feed} from '@/lib/community';
 import {useAtlas} from './atlas-frame';
 import {useMember} from './member-session';
+import {FieldSelection, FieldCredits} from './craft-field';
 import CommunityCards from './community-cards';
+import s from './cine-publication.module.css';
 
+const sections=['精选','最新','共创'] as const;
+const sitePages=['about','privacy'];
 const initialFeed: Feed = {items: [], nextCursor: null};
 const scrollBehavior = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 
 export function PostFeed({query}: {query?: string}) {
+  const {gallery: {works: visible, page, more, goTo, loading, failed}, markPosts} = useAtlas();
   const discover = query !== undefined;
+  const [section,choose]=useState<typeof sections[number]>('精选');
+  const list=discover||section==='最新';
+  const gallery=discover||section==='共创';
   const endpoint = discover ? '/api/posts/discover?q=' + encodeURIComponent(query) : '/api/posts/feed?';
   const {postsChanged} = useMember();
   const [feed, setFeed] = useState(initialFeed);
+  const items=discover?feed.items:feed.items.filter(post=>!sitePages.includes(post.id));
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -52,36 +61,66 @@ export function PostFeed({query}: {query?: string}) {
   }, [load, postsChanged]);
 
   useEffect(() => {
-    if (!feed.nextCursor || busy || error || !sentinel.current) return;
+    if (!list || !feed.nextCursor || busy || error || !sentinel.current) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) load(feed.nextCursor);
     }, {rootMargin: '0px 0px 240px'});
     observer.observe(sentinel.current);
     return () => observer.disconnect();
-  }, [busy, error, feed.nextCursor, load]);
+  }, [busy, error, feed.nextCursor, load, list]);
 
   return <section id={discover ? 'results' : 'interests'} className="community-interest" aria-label={discover ? '发现贴文' : '帖子'}>
     <header className="community-interest-bar">
-      <h2>{discover ? (query ? '搜索结果' : '近期公开贴文') : '帖子'}</h2>
+      <h2>{discover ? (query ? '搜索结果' : '近期公开贴文') : '手艺现场'}</h2>
+      {!discover && <div className="field-controls" role="group" aria-label="手艺现场分类">
+        {sections.map(name=><button type="button" key={name} aria-pressed={section===name}
+          onClick={()=>choose(name)}>{name}</button>)}
+        <Link href="/discover/">探索更多 <ArrowUp size={16}/></Link>
+      </div>}
     </header>
-    {loaded && feed.items.length === 0 && <div className="community-empty" data-empty-discovery={discover||undefined}>
+    {!discover && section==='精选' && <FieldSelection/>}
+    {gallery && loading && <p role="status">正在读取共创作品…</p>}
+    {gallery && failed && <p role="alert">暂时无法读取共创作品，请稍后重试。</p>}
+    {!discover && gallery && !loading && !failed && !visible.length && <p className="community-feed-status">暂无公开的跨文化共创成果。</p>}
+    {gallery && visible.length>0 && <section className={s.gallery} aria-label="跨文化共创">
+      <h3>跨文化共创　/　CINE</h3>
+      {visible.map(w=><section key={w.id}>
+        <Link href={'/cine/works/'+w.id+'/'}>{w.title}</Link>
+        <p>共同创作　{w.authors.join(' × ')}</p>
+        {w.crafts.map((c,i)=><button key={c.name} onClick={()=>markPosts(['cine:'+w.id+':'+i])}>
+          定位工艺 · {c.region}</button>)}
+      </section>)}
+      <button onClick={()=>markPosts([])}>查看全部地图标记</button>
+    </section>}
+    {gallery && (page > 0 || more) && <nav aria-label="共创作品分页">
+      <button className="community-quiet" disabled={!page} onClick={()=>goTo(page-1)}>上一页</button>
+      <span>第 {page+1} 页</span>
+      <button className="community-quiet" disabled={!more} onClick={()=>goTo(page+1)}>下一页</button>
+    </nav>}
+    {list && <>
+    {loaded && items.length === 0 && !feed.nextCursor && !error && (!discover||(!loading&&!failed&&!visible.length)) && <div className="community-empty" data-empty-discovery={discover||undefined}>
       <p>{discover ? (query ? '没有找到相关贴文，试试其他关键词。' : '还没有公开贴文。') : '还没有帖子。'}</p>
       <Link className="community-primary" href="/publish/">发布贴文</Link>
     </div>}
-    <CommunityCards items={feed.items.map(post => ({
+    {!discover && items.length>0 && <p className="field-disclaimer">部分封面为相关工艺资料图，拍摄信息见原文。</p>}
+    <CommunityCards items={items.map(post => {
+      const cover=discover?post.images?.[0]:post.images?.find(img=>!img.src.endsWith('.svg'))??post.images?.[0];
+      return {
       type: 'post', id: post.id, title: post.title, summary: post.summary, author: post.author,
-      coverUrl: post.images?.[0]?.src ?? null, coverAlt: post.images?.[0]?.alt ?? null,
+      coverUrl: cover?.src ?? null, coverAlt: cover?.alt ?? null,
       publishedAt: post.publishedAt, privateAt: post.privateAt,
-    }))}/>
+      };
+    })}/>
     {error ? <div className="community-empty" role="status"><p>{error}</p>
       <button className="community-quiet" type="button" onClick={() => load(retryCursor.current)}>重试</button>
     </div> : busy && <p className="community-feed-status" role="status">正在加载贴文…</p>}
     <div ref={sentinel} aria-hidden="true" className="community-feed-sentinel"/>
+    </>}
   </section>;
 }
 
 export default function CommunityHome() {
-  const {map, province, provinces, navigate, worldView, entries, openDetail, expanded, setExpanded} = useAtlas();
+  const {setCraftSlot, map, province, provinces, navigate, worldView, entries, openDetail, expanded, setExpanded} = useAtlas();
   const [showReturn, setShowReturn] = useState(false);
   const returning = useRef(false);
   useEffect(() => {
@@ -148,6 +187,7 @@ export default function CommunityHome() {
         </div>
       </div>
     </section>
+    <div id="craft-inline" ref={setCraftSlot}/>
     <PostFeed/>
     <button type="button" className="community-quiet community-return-top" data-visible={returnVisible}
       aria-label="返回顶部" inert={!returnVisible} onClick={() => {
@@ -159,15 +199,16 @@ export default function CommunityHome() {
     <footer className="community-site-footer">
       <p className="community-footer-subtitle">造就多元文化新日常<span lang="en">Craft a new everyday</span></p>
       <nav aria-label="站点信息">
-      {entries.filter(item => ['about','privacy'].includes(item.slug)).map(item => {
+      {entries.filter(item => sitePages.includes(item.slug)).sort((a,b)=>sitePages.indexOf(a.slug)-sitePages.indexOf(b.slug)).map(item => {
         const selection = {kind: item.type, id: item.slug};
         return <a href={articleHref(selection)} key={item.slug} onClick={event => {
           if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
             event.preventDefault(); openDetail(selection, event.currentTarget);
           }
-        }}>{item.slug === 'about' ? '关于新造物' : item.title}</a>;
+        }}>{item.title}</a>;
       })}
       </nav>
+      <FieldCredits/>
     </footer>
   </main>;
 }

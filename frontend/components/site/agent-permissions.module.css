@@ -1,0 +1,47 @@
+.panel, .shared { color:var(--nc-ink); overflow-wrap:anywhere; }
+.panel header {
+  --cine-gold:#855e30;
+  padding:18px 0 22px; margin-bottom:18px; border-bottom:1px solid var(--nc-line);
+  color:var(--nc-ink);
+}
+:global([data-neocraft-theme="night"]) .panel header {--cine-gold:#ddbc85}
+.panel header small { letter-spacing:.16em; color:var(--cine-gold); font-size:11px; }
+.panel header h2 { margin:12px 0; font:600 28px/1.2 "Songti SC", SimSun,serif; letter-spacing:.1em; }
+.panel header p, .note, .bar, .actions, .fields, .fields label { display:flex; align-items:center; gap:8px; }
+.panel header p { font-size:14px; margin:0; }
+.bar { justify-content:space-between; flex-wrap:wrap; font-size:14px; margin:12px 0 18px; }
+.bar button { color:var(--nc-danger); border:1px solid currentColor; border-radius:10px; padding:9px; }
+.panel fieldset { margin:0; border:0; padding:0; min-width:0; }
+.panel legend, .panel h3 { font-size:17px; font-weight:650; padding:0; margin:0 0 6px; }
+.panel small, .note, .summary dt { color:var(--nc-muted); line-height:1.6; font-size:13px; font-weight:400; }
+.level { display:grid; width:100%; grid-template-columns:32px minmax(0,1fr) 18px; align-items:center; gap:10px; font-weight:600; text-align:left; border:1px solid var(--nc-line); margin:8px 0; padding:12px; border-radius:12px; color:var(--nc-ink); }
+.level small { display:block; margin-top:3px; }
+.level b { font-size:14px; color:var(--nc-accent); }
+.level[aria-pressed=true], .level:hover { border-color:var(--nc-accent); background:var(--nc-soft); }
+.panel h3 { margin-top:20px; }
+.fields, .actions { flex-wrap:wrap; margin:10px 0; }
+.fields label { flex-direction:row; padding:9px; font-size:14px; border:1px solid var(--nc-line); border-radius:10px; cursor:pointer; }
+.fields input { width:17px; height:17px; margin:0; accent-color:var(--nc-accent); }
+.panel button { cursor:pointer; }
+.panel button:disabled { opacity:.55; cursor:default; }
+.actions button, .review button { min-height:42px; padding:8px 12px; }
+.actions input { min-width:0; width:120px; flex:1; background:var(--nc-paper); color:var(--nc-ink); border:1px solid var(--nc-line); border-radius:8px; padding:10px; font-size:16px; }
+.share, .shared { border-top:1px solid var(--nc-line); margin-top:18px; }
+.shared { padding:12px 0; }
+.review, .summary { border-radius:12px; background:var(--nc-soft); margin:12px 0; padding:14px; }
+.review .summary { padding:0; }
+.summary div { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.summary dd { margin:0; font-size:14px; }
+.note svg { flex-shrink:0; }
+.opt,.matches article { background:var(--nc-soft); margin:14px 0; border-radius:12px; padding:16px; }
+.opt label { display:flex; align-items:center; gap:9px; font-weight:600; margin-bottom:5px; cursor:pointer; }
+.opt input { width:18px; height:18px; accent-color:var(--nc-accent); }
+.matches { border-top:1px solid var(--nc-line); margin-top:16px; font-size:14px; line-height:1.75; }
+.matches a { color:var(--nc-accent); text-decoration:underline; text-underline-offset:4px; }
+.matches article { border:1px solid var(--nc-line);background:var(--nc-paper); }
+.matches h4 { margin:4px 0 12px; font:600 21px/1.45 "Songti SC",SimSun,serif; }
+.matches article p { margin:8px 0 0; }
+.idea { border-top:1px solid var(--nc-line); padding-top:10px; font-weight:600; }
+@media(max-width:600px) { .panel { padding-bottom:58px; } .actions { padding-right:22px; } }
+
+.panel header p {color:var(--nc-muted)}

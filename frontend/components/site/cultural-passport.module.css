@@ -1,0 +1,186 @@
+.passport fieldset { min-width:0; margin:0; border:0; padding:0; }
+.leaf > fieldset { margin:15px 0; border-bottom:1px solid var(--nc-line); padding-bottom:8px; }
+.passport legend, .passport label { padding:0; font-weight:600; font-size:16px; }
+.passport small, .passport footer span { color:var(--nc-muted); font-weight:400; font-size:13px; }
+.passport legend small { margin-left:6px; }
+.tags { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+.tags button, .add button {
+  display:inline-flex; align-items:center; justify-content:center; gap:4px; border-radius:20px;
+  background:var(--nc-soft); color:var(--nc-ink); padding:6px 11px; min-height:36px; max-width:100%;
+  border:1px solid transparent; font-size:14px; overflow-wrap:anywhere; cursor:pointer;
+}
+.tags button[aria-pressed=true] { background:var(--nc-accent); color:var(--nc-paper); }
+.tags button:hover { border-color:var(--nc-accent); }
+.passport button:disabled { opacity:.55; cursor:default; }
+.passport input { min-width:0; box-sizing:border-box; padding:10px; border-radius:8px; background:var(--nc-paper);
+  border:1px solid var(--nc-line); font-size:16px; font-weight:400; color:var(--nc-ink); }
+.passport input[type=number] { width:90px; }
+.add { display:flex; gap:8px; max-width:308px; }
+.add input { flex:1; }
+.add button { border-radius:9px; }
+.goal { display:block; width:100%; margin:10px 0 18px; }
+.passport footer { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
+.passport footer button { min-height:44px; padding:0 18px; }
+.tags .more { background:transparent; border:1px dashed var(--nc-line); color:var(--nc-accent); }
+.passport label.duration { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:14px; font-weight:400; margin:0 0 10px; }
+.passport label.wish { display:block; }
+.add { margin-bottom:12px; }
+.passport {
+  container-type:inline-size; color:var(--nc-ink);
+  --page:#faf4e6; --print:#233849; --caption:#756344; --stamp:#af4b35;
+  --rule:#a484524d; --foil:#efd298; --binding:#132d49;
+  --serif:"Songti SC","STSong","SimSun",serif;
+}
+:global([data-neocraft-theme="night"]) .passport {
+  --page:#322e29; --print:#f6ecd8; --caption:#d4b887; --stamp:#f39276;
+  --rule:#c9ac7366; --foil:#e4c690; --binding:#0c1b30;
+}
+.passport header,.passport footer,.folio,.imprint,.identity,.card dt,.passport header p,.library,.turn,.back {
+  display:flex; align-items:center; gap:7px;
+}
+.passport header,.passport footer,.folio,.imprint {justify-content:space-between;flex-wrap:wrap}
+.passport header {margin-bottom:22px}
+.passport header h2 {font:600 27px/1.25 var(--serif);letter-spacing:.08em;margin:0 0 7px}
+.passport header p,.library {font-size:13px;color:var(--nc-muted);margin:0}
+.library {color:var(--nc-accent);padding-block:9px}
+.library:hover {text-decoration:underline}
+.book {
+  position:relative; isolation:isolate; perspective:1600px; border-radius:13px;
+  background:var(--binding);padding:4px 4px 7px;
+  box-shadow:0 16px 27px -14px #150f0890, 0 3px 5px #120d0921;
+  --nc-paper:var(--page); --nc-ink:var(--print); --nc-muted:var(--caption);
+  --nc-accent:var(--print); --nc-line:var(--rule); --nc-soft:color-mix(in srgb,var(--print) 5%,transparent);
+  color:var(--print);
+}
+.spread {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:clamp(440px,64cqw,540px)}
+.book .spread[hidden]{display:none}
+.book::after {
+  content:"";pointer-events:none;position:absolute;inset:3px 46% 6px;z-index:1;
+  background:linear-gradient(90deg,transparent,#190f0621 43%,#140e085c 50%,#fff3 53%,#1d100a14 60%,transparent);
+}
+.cover,.leaf,.card {
+  min-width:0;position:relative;padding:clamp(20px,3.6cqw,36px);
+  background:repeating-linear-gradient(6deg,#a37e3806 0 1px,transparent 1px 4px),var(--page);
+  border-radius:9px 2px 2px 9px;box-shadow:0 2px var(--rule),0 3px var(--page);
+}
+.leaf:last-child,.card {border-radius:2px 9px 9px 2px}
+.cover {
+  color:var(--foil);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 32% 20%,#38679266,transparent 70%),
+    repeating-linear-gradient(45deg,#fff04a05 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(-45deg,#0001 0 1px,transparent 1px 3px),var(--binding);
+  font:14px Georgia,serif;letter-spacing:.23em;text-shadow:0 2px 2px #0007;cursor:pointer;
+  box-shadow:inset 0 0 30px #0003;
+}
+.cover::before,.cover::after {content:"";position:absolute;inset:14px;border:1px solid #dcb778aa;border-radius:6px}
+.cover::after {inset:19px;border:1px solid #ddbe8344;border-radius:3px}
+.cover svg {width:59%;max-width:205px;margin:9% 0;filter:drop-shadow(0 2px 1px #0004);transition:transform .6s}
+.cover:hover svg {transform:rotate(7.5deg)}
+.cover strong {font:600 clamp(25px,4.5cqw,36px) var(--serif);letter-spacing:.26em;padding-left:.26em}
+.cover strong + span {font-size:clamp(10px,1.5cqw,13px);margin-top:10px}
+.cover i {font:12px Georgia,serif;letter-spacing:.2em;margin-top:13%}
+.card {display:flex;flex-direction:column}
+.folio {font:600 17px var(--serif);letter-spacing:.1em;padding-bottom:13px;border-bottom:1px solid var(--rule)}
+.folio span,.imprint span,.identity small {font:11px ui-monospace,monospace;color:var(--caption);letter-spacing:.07em}
+.identity {gap:16px;margin:24px 0 12px}
+.identity .photo {width:64px;height:76px;flex:none;border-radius:5px;background:#324f65;color:#f6e7c4;
+  box-shadow:0 0 0 3px var(--page),0 0 0 4px var(--rule);font:28px var(--serif)}
+.identity h3 {font:600 23px var(--serif);margin:6px 0 0;overflow-wrap:anywhere}
+.card dl {margin:0 0 12px}
+.card dl div {padding:12px 0;border-bottom:1px dashed var(--rule);display:grid;gap:9px;grid-template-columns:83px 1fr}
+.card dt {color:var(--caption);font-size:13px}
+.card dd {margin:0;overflow-wrap:anywhere;font-size:15px}
+.imprint {margin:auto 0 12px}
+.imprint b {width:62px;aspect-ratio:1;border:3px double currentColor;border-radius:50%;color:var(--stamp);opacity:.85;
+  display:grid;place-content:center;text-align:center;font:600 13px/1.4 var(--serif);letter-spacing:.1em;transform:rotate(-14deg)}
+.turn {align-self:flex-start;background:var(--print);color:var(--page);font-size:14px;padding:11px 19px;border-radius:30px;cursor:pointer}
+.turn:hover {filter:brightness(1.2)}
+.passport footer {margin-top:18px;min-height:44px}
+.back {color:inherit;font-size:14px;padding:0!important}
+.back:disabled {display:none}
+.passport footer span {margin-left:auto}
+.passport footer button {cursor:pointer}
+@container (max-width:620px){
+  .spread {grid-template-columns:minmax(0,1fr)}
+  .book::after {display:none}
+  .cover {display:grid;grid-template-columns:74px 1fr;padding:24px 15px;gap:5px;justify-items:center;border-radius:9px 9px 0 0}
+  .cover::before {inset:7px}.cover::after {inset:11px}
+  .cover svg {grid-area:1/1/4/2;width:90%;margin:0}
+  .cover i {display:none}.cover span,.cover strong + span {font-size:9px;letter-spacing:.1em;margin:0}
+  .cover strong {font-size:21px;letter-spacing:.15em}
+  .leaf,.card,.leaf:last-child {border-radius:3px;padding:18px}
+  .leaf:first-child {border-bottom:1px solid var(--rule);padding-bottom:0}
+  .identity {margin:18px 0 10px}
+  .identity .photo {width:50px;height:60px}
+  .identity h3 {font-size:19px}
+  .card dl div {grid-template-columns:76px 1fr}
+  .card dt {font-size:12px}
+  .imprint b {width:50px;font-size:11px}
+  .passport footer {padding-right:40px}
+  .passport footer span {order:-1;width:100%}
+}
+@media(prefers-reduced-motion:reduce){.cover:hover svg {transform:none}}
+.book {scroll-margin-top:80px;outline-offset:5px}
+.book:focus:not(:focus-visible) {outline:none}
+@container (min-width:480px) and (max-width:620px) {
+  .book .spread:first-child {grid-template-columns:42fr 58fr}
+  .book[data-edit=false]::after {display:block;inset:3px 54% 6px 38%}
+  .cover {display:flex;padding:16px;gap:12px;border-radius:9px 2px 2px 9px}
+  .cover svg {width:76%;margin-block:14px}
+  .cover strong {font-size:24px}
+  .cover i {display:block}
+}
+
+/* Keep the stationary leaves beneath the moving faces at the centre seam. */
+.book[data-turning=true] {overflow-anchor:none;clip-path:inset(-6% -4% -6%)}
+.book[data-turning=true] .spread[inert] {position:absolute;inset:4px 4px 7px;pointer-events:none}
+@container (width > 620px) {
+  .book[data-turning=true] .spread {height:100%;grid-template-rows:minmax(0,1fr)}
+  .book[data-turning=true] :is(.leaf,.card,.cover) {min-height:0;overflow:hidden}
+  .book[data-turning=true] :is(.card,.leaf:first-child) {
+    z-index:3;backface-visibility:hidden;transform-origin:left center;
+    box-shadow:0 0 12px #21160925,0 1px 1px var(--rule);
+  }
+  .book[data-turning=true] .leaf:first-child {transform-origin:right center}
+}
+@container (max-width:620px) {
+  .book[data-turning=true] {overflow:clip}
+  .book[data-turning=true] .spread:first-child {position:relative;z-index:2;transform-origin:left center}
+  .book[data-turning=true] .spread[inert]:first-child {position:absolute;bottom:auto}
+  .book[data-turning=true] .spread[inert] {bottom:auto}
+}
+.links,.skills {display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.links button:not(.turn),.skills button,.credits summary {color:var(--caption);font-size:13px;cursor:pointer;padding:8px 0}
+.links button:not(.turn):hover,.skills button:hover,.credits a {text-decoration:underline;text-underline-offset:3px}
+.note,.credits {font-size:13px;line-height:1.65;color:var(--caption);margin:12px 0}
+.gallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gallery button {position:relative;border:1px solid var(--rule);padding:4px;border-radius:4px;cursor:pointer;
+  background:color-mix(in srgb,var(--page) 92%,white);color:var(--print);box-shadow:0 3px 5px #271c0714}
+.gallery span {display:block;background-size:cover;background-position:center;aspect-ratio:1.63;border-radius:2px}
+.gallery b {display:block;padding:6px 0 3px;font:600 14px var(--serif);letter-spacing:.06em}
+.gallery button:hover {border-color:var(--caption)}
+.gallery button[aria-pressed=true] {border-color:var(--stamp);box-shadow:0 0 0 1px var(--stamp);color:var(--stamp)}
+.gallery i {position:absolute;top:8px;right:8px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#a23e2b;color:white;border:1px solid #ffedd5}
+.skills {margin-top:14px}
+.abilities {margin:5px 0 18px;font-size:15px;overflow-wrap:anywhere}
+.portrait {margin-top:15px;padding:18px;border:3px double var(--rule);border-radius:6px;background:linear-gradient(130deg,#b79d5f12,transparent)}
+.portrait h3 {font:600 23px var(--serif);letter-spacing:.09em;margin:12px 0;color:var(--stamp)}
+.portrait p {font-size:15px;line-height:1.9;margin:8px 0;overflow-wrap:anywhere}
+.portrait textarea {width:100%;resize:vertical;min-height:150px;background:var(--page);border:1px solid var(--rule);font:inherit;line-height:1.65;padding:8px;color:inherit}
+.portrait small {font-size:12px}
+.passport footer .back {min-height:36px;font-size:13px}
+@container (max-width:620px) {
+  .gallery {gap:9px}
+  .gallery b {font-size:13px}
+  .portrait {padding:13px}
+  .passport footer {column-gap:12px}
+}
+@container (width > 620px) {
+  .book[data-turning=true][data-pair="1"] .spread:nth-child(2) .leaf:first-child {z-index:auto}
+  .book[data-turning=true][data-pair="1"] .spread:nth-child(2) .leaf:last-child {
+    z-index:3;backface-visibility:hidden;transform-origin:left center;
+  }
+}
+@container (max-width:620px) {
+  .book[data-turning=true][data-pair="1"] .spread:nth-child(2) {z-index:2;transform-origin:left center}
+}

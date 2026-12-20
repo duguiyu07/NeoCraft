@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import {MessageCircle, X, Maximize2, Minimize2} from 'lucide-react';
 import {projectsOf, type ContentDetail, type Catalog, type Entry, type Project, type Province, type Selection} from '@/lib/content';
 import type {MapMarker} from '@/lib/community';
+import {useCineWorks} from './use-cine-works';
 import {mapAddress, readAtlasState, readingAddress} from './atlas-state';
 import AtlasMapFallback, {type GlobeFocus} from './atlas-map-fallback';
 import {useLayoutSession} from './layout-session';
@@ -13,10 +14,14 @@ import {useVisitorPrivacy} from './visitor-privacy';
 import {useMember} from './member-session';
 import {TripDialog,useTripMarkers} from './trips';
 import {SheetHeader} from './guide-orb';
+import './home-edition.css';
 import CommunityNav, {type ThemeMode} from './community-nav';
 
 const Globe = dynamic(() => import('./globe-atlas').catch(() => AtlasMapFallback), {ssr: false});
 type AtlasContextValue = {
+  gallery: ReturnType<typeof useCineWorks>;
+  craftSlot: HTMLDivElement | null;
+  setCraftSlot: (node: HTMLDivElement | null) => void;
   article: ContentDetail | null; setArticle: (value: ContentDetail | null) => void;
   zoomMap: (factor:number)=>void;
   markPosts:(ids:string[],reveal?:boolean)=>void;
@@ -70,10 +75,20 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   const params = useSearchParams();
   const [catalog, setCatalog] = useState(initial);
   const [markers, setMarkers] = useState(initialMarkers);
-  const withTrips=useTripMarkers(user?.id,markers);
-  const [marked,setMarked]=useState<{ids:string[];owner?:string}>({ids:[]});
+  const [craftSlot,setCraftSlot] = useState<HTMLDivElement | null>(null);
+  const [marked,setMarked]=useState<{ids:string[];owner?:string;query?:string}>({ids:[]});
+  const discover = pathname.replace(/\/$/, '') === '/discover';
+  const workQuery = discover ? params.get('q')?.trim() ?? '' : marked.query ?? '';
+  const gallery = useCineWorks(user?.id, workQuery, discover || pathname === '/' || pathname === '/guide/');
+  const {works} = gallery;
+  const combined=useMemo<MapMarker[]>(()=>[...markers,...works.flatMap(work=>work.crafts.map((c,i)=>({
+    type:'post' as const,slug:'cine:'+work.id+':'+i,title:work.title+' · '+c.region,
+    location:{name:c.region,longitude:c.longitude,latitude:c.latitude,
+      region:{country:c.region.split(' · ')[0],province:'',city:'',district:''}},
+  })))],[markers,works]);
+  const withTrips=useTripMarkers(user?.id,combined);
   const highlighted=useMemo(()=>marked.owner===user?.id&&marked.ids.length
-    ?markers.filter(m=>marked.ids.includes(m.slug)):[],[marked,markers,user?.id]);
+    ?combined.filter(m=>marked.ids.includes(m.slug)):[],[marked,combined,user?.id]);
   const guideFocus=useMemo<GlobeFocus|undefined>(()=>{
     const p=highlighted[0]?.location;
     return p?{point:[p.longitude,p.latitude],distance:highlighted.length>1?2.8:1.56}:undefined;
@@ -223,13 +238,18 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   function setWorldView(active: boolean) { setMarked({ids:[]});moveTo(null, active); }
 
   function markPosts(ids:string[],reveal=true) {
-    setMarked({ids,owner:user?.id});
+    // Keep the selected discovery page available while the map opens.
+    setMarked({ids,owner:user?.id,query:ids.some(id=>id.startsWith('cine:')) ? workQuery : undefined});
     if(ids.length&&reveal)moveTo(null,false);
   }
 
   function openDetail(next: Selection, trigger?: HTMLElement) {
     maximize(false);
     setSheet(false);
+    if(next.id.startsWith('cine:')) {
+      router.push('/cine/works/'+next.id.split(':')[1]+'/');
+      return;
+    }
     const address = readingAddress(next, {province, worldView}, new URL(location.href));
     if (selection) {
       history.replaceState({atlasFromMap: history.state?.atlasFromMap === true}, '', address);
@@ -271,13 +291,14 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   </div>;
 
   return <AtlasContext.Provider value={{
+    gallery, craftSlot, setCraftSlot,
     article: article?.metadata.slug===selection?.id ? article : null, setArticle, quote, setQuote, neoFull, showGuide, showReaderGuide, zoomMap, markPosts,
     province, navigate, worldView, setWorldView, selection, openDetail, closeDetail, readingOrigin, map, mode, changeTheme, night, expanded, setExpanded,
     entries, provinces, projects, refreshCatalog,
   }}>
-    <div className="community-shell" data-guide-open={Boolean(desktop && showGuide && !readingFull)}>
+    <div className="community-shell" data-edition={pathname === '/' || Boolean(selection) || undefined} data-guide-open={Boolean(desktop && showGuide && !readingFull)}>
       <TripDialog/>
-      <CommunityNav pathname={pathname} blocked={Boolean(selection)}/>
+      <CommunityNav themeToggle={pathname === '/' && !selection ? {night, changeTheme} : undefined} pathname={pathname} blocked={Boolean(selection)}/>
       <div className="community-workspace">
         <div className="community-main" inert={neoFull}>
           {homeVisited && <div className="community-home-slot" hidden={!showHome} inert={Boolean(selection)}>{home}</div>}
@@ -305,4 +326,3 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
     </div>
   </AtlasContext.Provider>;
 }
-

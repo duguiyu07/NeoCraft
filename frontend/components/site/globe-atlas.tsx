@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {showTrips} from './trips';
 import {Minus, Plus} from 'lucide-react';
 import {geoContains} from 'd3-geo';
@@ -9,6 +9,12 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import type {MapMarker} from '@/lib/community';
 import AtlasMapFallback, {type AtlasMapProps, type GlobeFocus} from './atlas-map-fallback';
 import {clusterLevel, clusterZoom, groupMarkers, minDistance, placeGroups, type GeoGroup, type MarkerGroup} from './globe-clusters';
+import {GlobeWardrobe} from './globe-wardrobe';
+import {defaults, connections, flatPoint, type Style} from './globe-style';
+import {dress} from './globe-emblems';
+import {GlobePlacement} from './globe-placement';
+import type {Entry} from '@/lib/content';
+import {cobeOverview} from './globe-cobe';
 import {coordinates, globeSurface, loadGlobe, spherical} from './globe-texture';
 import {globeNames} from './globe-names';
 import {MAP_ASSETS} from './globe-tiles';
@@ -36,6 +42,18 @@ export default function GlobeAtlas(props: AtlasMapProps) {
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
 
+  const [unfold,setUnfold]=useState(0);
+  const prefs=useRef(defaults);
+  const catalog=useRef(new Map<string,Entry>());
+  const previousEntries=useRef<Entry[]|null>(null);
+  const apply=useCallback((s:Style,entries:Entry[])=>{
+    prefs.current=s;
+    if(previousEntries.current!==entries){
+      previousEntries.current=entries;
+      catalog.current=new Map(entries.map(e=>[e.slug,e]));
+    }
+    handle.current?.invalidate();
+  },[]);
   const applied=useRef<AtlasMapProps['adjustment']>(undefined);
   useEffect(() => {latest.current = props;}, [props]);
   useEffect(() => {handle.current?.focus(focus);}, [focus]);
@@ -78,6 +96,11 @@ export default function GlobeAtlas(props: AtlasMapProps) {
       canvas.className = 'community-globe-canvas';
       canvas.setAttribute('aria-label', latest.current.onPick ? '地球选点' : '可拖动和缩放的地球');
       container.append(canvas);
+      let overview: ReturnType<typeof cobeOverview>, overviewMix = 0;
+      if (!latest.current.onPick) {
+        try { overview = cobeOverview(canvas, invalidate); }
+        catch { /* Keep the terrain renderer if the extra context is unavailable. */ }
+      }
       const hero = container.closest<HTMLElement>('.community-hero');
       const wheelBounds = hero?.querySelector('.community-globe-frame') ?? canvas;
       const wheelScope = hero ? container.closest<HTMLElement>('.community-shell') ?? canvas : canvas;
@@ -95,6 +118,7 @@ export default function GlobeAtlas(props: AtlasMapProps) {
       const pointer = new THREE.Vector2();
       const pickedWorld = new THREE.Vector3();
       const sphere = new THREE.Sphere(new THREE.Vector3(), 1);
+      const up=new THREE.Vector3(0,1,0);
       const projected = new THREE.Vector3();
       const rotation = new THREE.Quaternion();
       let width = 1, height = 1, dragging = false, wasMoving = false, reshape = true;
@@ -103,6 +127,21 @@ export default function GlobeAtlas(props: AtlasMapProps) {
       let cached: MapMarker[] | undefined;
       let level = -1;
       let sprites: Sprite[] = [];
+      let flat=0, lastTick=0, pauseUntil=0, redraw=true, resumeTimer=0;
+      function pause(ms:number){
+        pauseUntil=performance.now()+ms;
+        window.clearTimeout(resumeTimer);
+        if(prefs.current.auto)resumeTimer=window.setTimeout(invalidate,ms+60);
+      }
+      let lastStyle:Style|undefined, lastCatalog:Map<string,Entry>|undefined;
+      let links:ReturnType<typeof connections>=[];
+      function fold(){
+        if (prefs.current.flat && !latest.current.onPick) {
+          prefs.current={...prefs.current,flat:false};
+          setUnfold(i=>i+1);
+        }
+      }
+      const placement = new GlobePlacement();
       const retiring = new Set<number>();
 
       function markVisible(element: HTMLElement, visible: boolean) {
@@ -121,7 +160,7 @@ export default function GlobeAtlas(props: AtlasMapProps) {
           sprite.button.remove();
           sprite.line.remove();
           retiring.delete(timer);
-        }, 190);
+        }, 260);
         retiring.add(timer);
       }
 
@@ -136,6 +175,7 @@ export default function GlobeAtlas(props: AtlasMapProps) {
       }
 
       function focusOn(target = home(), initial = false) {
+        if(!initial){fold();pause(5000)}
         const to = spherical(target.point);
         const length = THREE.MathUtils.clamp(target.distance, minDistance, maxDistance);
         if (initial || reduceMotion.matches) {
@@ -155,6 +195,7 @@ export default function GlobeAtlas(props: AtlasMapProps) {
         if (!rect.width || !rect.height) return;
         width = rect.width;
         height = rect.height;
+        container.parentElement?.style.setProperty('--nc16-h',height+'px');
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
         renderer.setSize(width, height, false);
@@ -163,6 +204,7 @@ export default function GlobeAtlas(props: AtlasMapProps) {
       }
 
       function zoom(factor: number) {
+        fold();
         flight = null;
         const distance = camera.position.length();
         camera.position.setLength(THREE.MathUtils.clamp(1 + (distance - 1) * factor, minDistance, maxDistance));
@@ -171,8 +213,20 @@ export default function GlobeAtlas(props: AtlasMapProps) {
       }
 
       function screen(position: THREE.Vector3): XY | null {
-        if (position.dot(camera.position) < 1.0001) return null;
+        if(flat>0){
+          const d=camera.position.length();
+          const normal=1/(.8*Math.tan(camera.fov*Math.PI/360)*Math.sqrt(d*d-1));
+          return flatPoint(coordinates(position),coordinates(camera.position),width,height,flat,normal);
+        }
+        const dot = position.dot(camera.position);
+        if (dot < 1.0001 * (1 - overviewMix)) return null;
         projected.copy(position).project(camera);
+        if (overviewMix) {
+          // Undo perspective foreshortening for COBE's orthographic dots.
+          const d = camera.position.length();
+          const factor = (d - dot / d) / Math.sqrt(d * d - 1);
+          projected.multiplyScalar(1 + overviewMix * (factor - 1));
+        }
         if (Math.abs(projected.x) > 1.09 || Math.abs(projected.y) > 1.09) return null;
         return {x: (projected.x + 1) * width / 2, y: (1 - projected.y) * height / 2};
       }
@@ -229,21 +283,52 @@ export default function GlobeAtlas(props: AtlasMapProps) {
         list.append(fragment);
       }
 
-      function labels(distance: number, idle: boolean, reframe: boolean) {
+      function labels(distance: number, idle: boolean, reframe: boolean, now: number, spinning: boolean) {
         const source = latest.current.markers ?? emptyMarkers;
-        const nextLevel = clusterLevel(distance);
+        const s=prefs.current;
+        const styled=!latest.current.onPick && s.kind!=='number';
+        // Keep the same tier through floating-point jitter at a zoom boundary.
+        const candidate = clusterLevel(distance);
+        const nextLevel = flat > 0 ? 0 :
+          level >= 0 && Math.abs(candidate - level) === 1 &&
+          clusterLevel(distance + Math.sign(candidate - level) * .0001) === level ? level : candidate;
         const changed = source !== cached || level !== nextLevel;
         if (changed) rebuild(source, nextLevel);
+        if(changed||redraw){
+          if(layer.current){
+            layer.current.dataset.designId=s.id;
+            layer.current.style.setProperty('--pin-size',String(s.size/100));
+            for(const sprite of sprites){
+              if(sprite.button.dataset.trip) continue;
+              if(redraw || !sprite.button.firstChild || !sprite.button.dataset.symbol && styled)
+                dress(sprite.button,sprite.group,s,catalog.current,source.length);
+            }
+          }
+          redraw=false;
+        }
         const visible: MarkerGroup[] = [];
         const positions = new Map<string, XY>();
         for (const sprite of sprites) {
           const point = screen(sprite.position);
           if (point) {
+            if (styled && !flat && !placement.has(sprite.group.id) &&
+                sprite.position.dot(camera.position) < 1 - overviewMix + .028 * (distance - 1 + overviewMix)) continue;
             visible.push({...sprite.group, ...point});
             positions.set(sprite.group.id, point);
           }
         }
-        if (reframe || changed) {
+        if(styled){
+          const placed=placement.arrange(visible,width,height,s,nextLevel,!idle||spinning,now,reduceMotion.matches);
+          if (placement.animating) invalidate();
+          for(const sprite of sprites){
+            const id=sprite.group.id, pt=positions.get(id), spot=placed.get(id);
+            if(!pt||!spot){positions.delete(id);continue}
+            sprite.dx=spot.dx;sprite.dy=spot.dy-s.elevation;
+            const edge=flat>0?1:THREE.MathUtils.clamp((sprite.position.dot(camera.position)-1+overviewMix)/(distance-1+overviewMix)*7,.1,1);
+            sprite.button.style.setProperty('--edge',String(edge));
+          }
+        }else if (reframe || changed) {
+          placement.clear();
           const layout = new Map(placeGroups(visible, width, height).map(group => [group.id, group]));
           for (const sprite of sprites) {
             const position = layout.get(sprite.group.id);
@@ -256,10 +341,15 @@ export default function GlobeAtlas(props: AtlasMapProps) {
         for (const {group, button, line, dx, dy} of sprites) {
           const point = positions.get(group.id);
           markVisible(button, Boolean(point));
-          const hideLine = !point || Math.abs(dx) + Math.abs(dy) < 3;
+          const hideLine = !s.lines || !point || Math.abs(dx) + Math.abs(dy) < 3;
           markVisible(line, !hideLine);
           if (!point) continue;
           const x = point.x + dx, y = point.y + dy;
+          if(s.kind==='card'){
+            button.style.setProperty('--card-x',Math.max(90-x,Math.min(0,width-x-90))+'px');
+            button.style.setProperty('--card-y',y<117?'auto':'49px');
+            button.style.setProperty('--card-top',y<117?'49px':'auto');
+          }
           obstacles.push({x, y});
           button.style.translate = 'calc(' + x + 'px - 50%) calc(' + y + 'px - 50%)';
           if (!hideLine) {
@@ -277,13 +367,40 @@ export default function GlobeAtlas(props: AtlasMapProps) {
             pin.current.style.translate = 'calc(' + selected.x + 'px - 50%) calc(' + selected.y + 'px - 50%)';
           }
         }
-        nameLayer?.paint(coordinates(camera.position), distance, width, height, obstacles, idle, reframe || changed,
-          position => position.dot(camera.position) < 1 + (distance - 1) * .12 ? null : screen(position));
+        if(names.current) names.current.hidden=!(latest.current.onPick||s.names);
+        if(latest.current.onPick||s.names) nameLayer?.paint(coordinates(camera.position), distance, width, height, obstacles, idle, reframe || changed,
+          position => !flat && position.dot(camera.position) < 1 - overviewMix + (distance - 1) * .12 ? null : screen(position));
       }
 
       render = now => {
         frame = 0;
         if (!active || document.hidden) return;
+        const s=prefs.current;
+        const source=latest.current.markers??emptyMarkers;
+        if(lastStyle!==s||catalog.current!==lastCatalog||cached!==source){
+          links=latest.current.onPick || !s.lines ? [] : connections(source,s.links);
+          redraw = redraw || lastStyle?.kind !== s.kind || lastStyle.badge !== s.badge ||
+            catalog.current !== lastCatalog || cached !== source;
+          lastStyle=s;lastCatalog=catalog.current;reshape=true;dirty=true;
+        }
+        const target=overview&&s.flat?1:0;
+        if(!overview&&s.flat)fold();
+        const rolling=!flat&&!s.flat&&s.auto&&!reduceMotion.matches&&!dragging&&!flight&&now>pauseUntil&&camera.position.length()>2.1;
+        const animate=links.length>0&&s.moving&&!reduceMotion.matches&&(camera.position.length()>2.1||flat>0);
+        const elapsed=Math.min(80,now-lastTick);
+        if(rolling||animate||target!==flat){
+          queue();
+          if(!dirty&&!flight&&!dragging&&elapsed<33)return;
+          dirty=true;
+          if(rolling)camera.position.applyAxisAngle(up,elapsed*s.speed*.000018);
+          if(target!==flat){
+            const step=reduceMotion.matches?1:elapsed/650;
+            flat=target?Math.min(1,flat+step):Math.max(0,flat-step);
+            if(container.parentElement)container.parentElement.dataset.flatten=String(flat);
+            reshape=true;
+          }
+        }
+        lastTick=now;
         if (flight) {
           const progress = Math.min(1, (now - flight.began) / 420);
           const t = 1 - (1 - progress) ** 3;
@@ -336,8 +453,17 @@ export default function GlobeAtlas(props: AtlasMapProps) {
           if (globe.dataset.terrainLevel !== terrain) globe.dataset.terrainLevel = terrain;
         }
         surface.display(Boolean(latest.current.night), distance, height);
-        renderer.render(scene, camera);
-        labels(distance, !motion, settled || reshape);
+        try {
+          overviewMix = overview?.paint(coordinates(camera.position), distance, camera.fov, s.night||Boolean(latest.current.night), s, flat, links, animate?now*.00032*s.arcSpeed:null) ?? 0;
+        } catch {
+          overview?.dispose();
+          overview = undefined; flat=0;
+          overviewMix = 0;
+        }
+        if(!overviewMix&&flat){flat=0;fold()}
+        canvas.style.opacity = overviewMix === 1 ? '0' : '1';
+        if (overviewMix < 1) renderer.render(scene, camera);
+        labels(distance, !motion, settled || reshape, now, rolling || flat !== target);
         reshape = false;
       };
 
@@ -362,7 +488,7 @@ export default function GlobeAtlas(props: AtlasMapProps) {
           if (event.target === canvas && !event.ctrlKey && !event.altKey) event.stopImmediatePropagation();
           return;
         }
-        if (!(event.target instanceof Element) || event.target.closest('#neocraft-guide, .reading-layer, .community-map-list')) return;
+        if (!(event.target instanceof Element) || event.target.closest('#neocraft-guide, .reading-layer, .community-map-list, .nc16')) return;
         const {left, top, right, bottom} = wheelBounds.getBoundingClientRect();
         if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) return;
         event.preventDefault();
@@ -385,7 +511,7 @@ export default function GlobeAtlas(props: AtlasMapProps) {
 
       const beginDrag = () => {flight = null; dragging = true; invalidate();};
       const endDrag = () => {
-        dragging = false; invalidate();
+        dragging = false; pause(3200); invalidate();
         if (container.closest('.community-map')) window.dispatchEvent(new Event('atlas:explored'));
       };
       canvas.addEventListener('pointerdown', remember);
@@ -405,7 +531,9 @@ export default function GlobeAtlas(props: AtlasMapProps) {
       focusOn(latest.current.focus, true);
       handle.current = {focus: focusOn, zoom, invalidate};
       clean = () => {
+        placement.clear();
         handle.current = null;
+        window.clearTimeout(resumeTimer);
         observer.disconnect();
         visibility.disconnect();
         for (const timer of retiring) window.clearTimeout(timer);
@@ -414,6 +542,7 @@ export default function GlobeAtlas(props: AtlasMapProps) {
         document.removeEventListener('visibilitychange', invalidate);
         controls.dispose();
         nameLayer?.dispose();
+        overview?.dispose();
         surface.dispose();
         renderer.dispose();
         canvas.remove();
@@ -443,6 +572,7 @@ export default function GlobeAtlas(props: AtlasMapProps) {
       <button type="button" aria-label="放大地球" title="放大" onClick={() => handle.current?.zoom(.66)}><Plus size={19}/></button>
       <button type="button" aria-label="缩小地球" title="缩小" onClick={() => handle.current?.zoom(1.52)}><Minus size={19}/></button>
     </div>}
+    {!busy && !onPick && <GlobeWardrobe apply={apply} unfold={unfold}/>}
     {!onPick && <div className="community-globe-labels" ref={layer}/>}
     <span ref={pin} className="community-picked-point" role="img" aria-label="选定的位置"/>
     {!busy && <a className="community-map-credits" href={MAP_ASSETS + '/credits.txt'} target="_blank" rel="noreferrer">地图数据</a>}

@@ -1,0 +1,83 @@
+.nc16{position:absolute;right:62px;top:calc(12px + var(--nc-map-underlap,0px));z-index:8;color:var(--nc-ink);font:13px/1.35 var(--font-body,sans-serif);pointer-events:auto}
+.nc16 button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;cursor:pointer;color:inherit;font:inherit;border:0;background:none;padding:0 9px;border-radius:9px}
+.nc16 button:hover,.nc16 summary:hover{background:var(--nc-soft)}
+.nc16 button:focus-visible,.nc16 select:focus-visible{outline:2px solid var(--nc-accent)}
+.nc16 .nc16-trigger,.nc16-note{background:var(--nc-glass);border:1px solid var(--nc-line);backdrop-filter:blur(14px);box-shadow:0 3px 14px #00151a15}
+.nc16 .nc16-trigger{height:42px;padding:0 13px;font-weight:600}
+.nc16-note{position:absolute;right:0;top:48px;border-radius:6px;padding:4px 7px;font-size:11px;white-space:nowrap}
+.nc16-panel{position:absolute;top:49px;right:-49px;width:min(306px,calc(100vw - 54px));display:flex;flex-direction:column;max-height:calc(var(--nc16-h,540px) - 90px - var(--nc-map-underlap,0px));padding:8px 12px;background:var(--nc-paper);border:1px solid var(--nc-line);border-radius:18px;box-shadow:0 18px 48px #00141638}
+.nc16-head,.nc16-nav,.nc16-tabs,.nc16 label{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.nc16-head strong{margin-right:auto;font-size:15px;padding-left:5px}
+.nc16-quick{display:flex;gap:8px}
+.nc16-quick label{flex:1;gap:4px;font-size:13px;border-bottom:1px solid var(--nc-line)}
+.nc16-tabs{background:var(--nc-soft);padding:3px;border-radius:11px;margin:4px 0 8px}
+.nc16-tabs button{flex:1;white-space:nowrap;padding:0 4px;min-height:34px}
+.nc16-tabs [aria-pressed=true],.nc16 .nc16-trigger[aria-expanded=true]{background:var(--nc-strong);color:var(--nc-paper);font-weight:600}
+.nc16-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px}
+.nc16-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.nc16 .nc16-grid button{padding:4px;flex-direction:column;gap:4px;font-size:12px;line-height:1.55;border:1.5px solid transparent;white-space:nowrap}
+.nc16-grid i{display:grid;place-items:center;width:100%;height:43px;font:normal 19px/1 "Segoe UI Emoji",sans-serif;color:#fff6d0;background:radial-gradient(ellipse 72% 180% at 52% 140%,#286963 0,#184443 62%,#99c6ad 64%,#10292f 67%);border-radius:6px;overflow:hidden}
+.nc16-grid [data-design=live] i,.nc16-grid [data-design=labels] i,.nc16-grid [data-design=interactive] i{font:600 11px sans-serif}
+.nc16-grid [data-design=live] i{color:#ffa099}
+.nc16 .nc16-grid [aria-pressed=true]{background:var(--nc-soft);border-color:var(--nc-accent);font-weight:bold}
+.nc16-nav{border-top:1px solid var(--nc-line);margin-top:6px;padding-top:4px}
+.nc16 .nc16-nav button{min-width:44px}
+.nc16 label,.nc16 summary{min-height:41px;padding:2px 6px;cursor:pointer}
+.nc16 summary{color:var(--nc-accent);font-weight:600;line-height:37px}
+.nc16 label input{accent-color:var(--nc-accent);cursor:pointer}
+.nc16 label input[type=checkbox]{width:18px;height:18px}
+.nc16 label input[type=range]{width:43%;margin-left:auto}
+.nc16 label output{font-size:12px;min-width:39px;text-align:right}
+.nc16 select{border:1px solid var(--nc-line);color:inherit;border-radius:8px;background:var(--nc-soft);padding:6px}
+.nc16 p{font-size:12px;line-height:1.65;color:var(--nc-muted);margin:8px 4px}
+.community-globe .community-globe-labels .community-map-point[data-symbol]{width:42px;height:42px;display:grid;place-items:center;background:none;border:none;border-radius:50%;box-shadow:none;padding:0;cursor:pointer;overflow:visible}
+.community-globe .community-map-point[data-symbol]{transition:opacity .25s ease,visibility 0s .25s;scale:1}
+.community-globe .community-map-point[data-symbol][data-visible]{opacity:var(--edge,1);transition:opacity .3s ease,visibility 0s}
+@starting-style{.community-globe .community-map-point[data-symbol][data-visible]{opacity:0}}
+@media(prefers-reduced-motion:reduce){.community-globe .community-map-point[data-symbol]{transition:none!important;scale:1}}
+.community-globe .community-map-point[data-symbol]:is(:focus-visible,:hover){z-index:5;opacity:1}
+.nc16-face{display:grid;place-items:center;position:relative;flex:none;font:normal 28px/1 "Segoe UI Emoji",sans-serif;width:39px;height:39px;scale:var(--pin-size,1);border-radius:50%;background:#fff9e9;color:#174b45;box-shadow:0 3px 8px #09202654,0 0 0 1px #263b3740;transition:scale .2s,rotate .24s}
+.nc16-face img,.nc16-face svg{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.nc16-face svg{padding:6px}.nc16-face b{font:bold 12px/1 sans-serif}
+.nc16-face sup{position:absolute;right:-6px;top:-5px;display:grid;place-items:center;font:600 10px/1 sans-serif;min-width:18px;height:18px;padding:0 3px;border-radius:12px;background:#164a40;color:white;border:1.5px solid #fffaf2}
+[data-symbol=emoji] .nc16-face{background:none;box-shadow:none;font-size:30px;filter:drop-shadow(0 1px 1px #fff) drop-shadow(0 2px 3px #00181970)}
+[data-design-id=spirit] [data-symbol=emoji] .nc16-face{background:#fffdf3;font-size:25px;filter:none;box-shadow:0 3px 12px #072f3290;animation:nc16-bob 3.5s ease-in-out var(--delay) infinite}
+[data-symbol=svg] .nc16-face{border:2px solid #f8ecd1;background:#a3422e;color:#fff5d9;border-radius:10px;rotate:var(--angle)}
+[data-symbol=avatar] .nc16-face,[data-symbol=round] .nc16-face,[data-symbol=card] .nc16-face{border:3px solid #fffcf3;overflow:visible}
+[data-symbol=avatar] .nc16-face{background:#e5ead6;border-color:#669478}
+[data-symbol=photo] .nc16-face{border-radius:2px;padding:4px;width:57px;height:66px;grid-template-rows:46px 12px;rotate:var(--angle);background:#fffbee;box-shadow:0 4px 10px #00181e60}
+[data-symbol=photo] .nc16-face img{min-width:0;min-height:0;width:49px;height:46px}
+[data-symbol=photo] .nc16-face b{font-size:9px;white-space:nowrap;max-width:49px;overflow:hidden}
+[data-design-id=album] [data-symbol=photo] .nc16-face{box-shadow:4px 3px #d9cdb3,0 6px 14px #00181e80}
+[data-symbol=live] .nc16-face,[data-symbol=label] .nc16-face,[data-symbol=weather] .nc16-face{width:max-content;max-width:94px;white-space:nowrap;height:28px;border-radius:8px;font:600 12px/1 sans-serif;padding:0 8px;background:#102e31ef;color:#fff7de;overflow:visible}
+[data-symbol=live] .nc16-face{background:#b73042;color:white;font:700 11px Arial;animation:nc16-live 2.1s var(--delay) infinite}
+[data-symbol=weather] .nc16-face{display:flex;gap:3px;font-size:18px;background:#f8fcff;color:#194559}
+:is([data-symbol=dot],[data-symbol=node],[data-symbol=pulse]) .nc16-face{width:11px;height:11px;background:#ffd083;border:2px solid #fff9d5;box-shadow:0 0 10px #d28926}
+[data-symbol=node] .nc16-face{background:#6bfff1;border-color:#0c6164;width:15px;height:15px}
+[data-symbol=pulse] .nc16-face:before,[data-symbol=pulse] .nc16-face:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid #ffdf94;animation:nc16-pulse 2.4s infinite var(--delay)}
+[data-symbol=pulse] .nc16-face:after{animation-delay:calc(var(--delay) - 1.2s)}
+[data-design-id=fire] [data-symbol=pulse] .nc16-face{background:#fff7c9;box-shadow:0 0 12px 6px #ffb33c91}
+[data-symbol=flight] .nc16-face{width:23px;height:23px;background:#174945;color:#ffdda4;font:17px Georgia}
+[data-design-id=silk] [data-symbol=flight] .nc16-face{background:#e9be73;color:#342c22}
+[data-symbol=orbit] .nc16-face{border:1px solid #fffbdfc9;background:transparent;box-shadow:none;animation:nc16-orbit 9s linear var(--delay) infinite}
+[data-symbol=orbit] .nc16-face b{position:absolute;top:-10px;font-size:20px;animation:nc16-orbit 9s linear var(--delay) infinite reverse}
+[data-symbol=orbit] .nc16-face:after{content:"";background:#ffefb4;width:9px;height:9px;border-radius:50%}
+[data-symbol=ring] .nc16-face{background:conic-gradient(#ffac53 var(--fraction),#fff5df 0)}
+[data-symbol=ring] .nc16-face b{display:grid;place-items:center;width:30px;height:30px;background:#1e4c4e;color:white;border-radius:50%}
+[data-symbol=bar] .nc16-face{position:absolute;bottom:50%;width:14px;background:linear-gradient(90deg,#da9134 50%,#996227 50%);border-radius:2px;transform-origin:bottom}
+[data-symbol=bar] .nc16-face:before{content:"";position:absolute;top:-3px;width:14px;height:7px;background:#ffe0a0;clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%)}
+[data-symbol=bar] .nc16-face b{position:absolute;top:-19px;color:white;text-shadow:0 1px 4px #000}
+[data-design-id=atlas] [data-symbol=bar] .nc16-face{background:linear-gradient(90deg,#39776e 50%,#164641 50%)}
+.nc16-caption{display:none;position:absolute;translate:var(--card-x,0) 0;top:var(--card-top,auto);bottom:var(--card-y,49px);background:var(--nc-paper);color:var(--nc-ink);border-radius:12px;box-shadow:0 6px 22px #061c2544;width:168px;padding:12px;font:13px/1.5 sans-serif;text-align:left;pointer-events:none}
+.nc16-caption small{display:block;color:var(--nc-muted);margin-top:5px}
+.community-map-point:is(:focus-visible,:hover) .nc16-caption{display:block}
+.community-map-point:is(:focus-visible,:hover) .nc16-face{scale:calc(var(--pin-size,1)*1.22);rotate:0deg;animation-play-state:paused}
+@keyframes nc16-bob{50%{translate:0 -3px}}
+@keyframes nc16-live{50%{box-shadow:0 0 0 5px #fe435238}}
+@keyframes nc16-orbit{to{transform:rotate(360deg)}}
+@keyframes nc16-pulse{from{scale:.6;opacity:1}to{scale:2.8;opacity:0}}
+[data-design-id=flights] [data-symbol=flight] .nc16-face{width:20px;height:20px;font-size:14px}
+.nc16-grid [data-design=silk] i,.nc16-grid [data-design=fire] i{background:radial-gradient(circle at 48% 97%,#0d3c4c 38%,#397278 61%,#142331 64%)}
+.nc16-grid [data-design=album] i,.nc16-grid [data-design=atlas] i{background:radial-gradient(circle at 48% 97%,#d3c29d 38%,#f1e2c8 61%,#8f8568 64%);color:#194f4b}
+@media(max-width:760px){.nc16-panel{max-height:min(310px,calc(var(--nc16-h,520px) - 85px - var(--nc-map-underlap,0px)))}.nc16-grid i{height:33px}.nc16 .nc16-grid button{padding:2px}.nc16 .nc16-trigger{padding:0 9px}}
+@media(prefers-reduced-motion:reduce){.community-globe .nc16-face,.community-globe .nc16-face *,.community-globe .nc16-face:before,.community-globe .nc16-face:after{animation:none!important;transition:none!important}}

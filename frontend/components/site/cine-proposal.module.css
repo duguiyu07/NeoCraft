@@ -1,0 +1,16 @@
+.box { margin:20px 0; padding-bottom:16px; border-block:1px solid var(--nc-line); font-size:14px; line-height:1.75; overflow-wrap:anywhere; }
+.box small { display:block; }
+.box button { margin-top:12px; padding:10px 14px; min-height:44px; }
+.box article { background:var(--nc-paper); border:1px solid var(--nc-line); padding:18px; margin-top:16px; border-radius:10px; }
+.box h4 { font:600 22px/1.5 "Songti SC",SimSun,serif; margin:6px 0 12px; }
+.box p { margin:8px 0; }
+.box .outcome { font-weight:600; color:var(--nc-accent); }
+.box dl { display:grid; grid-template-columns:4.5em minmax(0,1fr); gap:10px; margin:16px 0; }
+.box dt { color:var(--nc-muted); }
+.box dd { margin:0; }
+.box p[role=status] { margin-top:14px; padding-top:14px; border-top:1px solid var(--nc-line); font-weight:600; }
+.box p[role=alert] { color:var(--nc-danger); }
+.box label,.actions { display:flex; align-items:center; gap:8px; }
+.actions { flex-wrap:wrap; }
+.box input { flex:none; height:18px; width:18px; margin:0; accent-color:var(--nc-accent); }
+@media(max-width:600px) { .box { padding-bottom:54px; } .box article { padding:14px; } }

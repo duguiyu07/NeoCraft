@@ -40,7 +40,7 @@ vi.mock('react/jsx-runtime',async(importOriginal)=>{
 
 vi.mock('@/lib/guide-actions',async()=>await import('../../lib/guide-actions'));
 vi.mock('@/lib/content',async()=>await import('../../lib/content'));
-vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams()}));
+vi.mock('next/navigation',()=>({usePathname:()=>'/guide/',useSearchParams:()=>new URLSearchParams()}));
 vi.mock('next/link',()=>({default:({href,children}:{href:string;children?:unknown})=><a href={href}>{children as never}</a>}));
 vi.mock('./guide-orb',()=>({default:()=>null}));
 vi.mock('./companion',()=>({default:()=>null,CompanionMemory:class{pause(){}}}));

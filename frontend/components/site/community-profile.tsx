@@ -3,7 +3,9 @@
 import Image from 'next/image';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
-import {Shield, CircleUserRound, Ellipsis, LayoutGrid, LogOut, Settings, X} from 'lucide-react';
+import CulturalPassport from './cultural-passport';
+import AgentPermissions, {SharedPassport} from './agent-permissions';
+import {ShieldCheck, BookOpen, Shield, CircleUserRound, Ellipsis, LayoutGrid, LogOut, Settings, X} from 'lucide-react';
 import {communityRequest, type ActivityPage, type PeoplePage, type Profile} from '@/lib/community';
 import {useMember} from './member-session';
 import {FollowButton, MemberAvatar, MemberLink} from './member-avatar';
@@ -155,7 +157,7 @@ export default function CommunityProfile({id, tools}: {id: string; tools?: Owner
   const [retry, setRetry] = useState(0);
   const view = useSearchParams().get('view') ?? 'profile';
   const router = useRouter();
-  function setView(next: 'profile' | 'posts' | 'settings' | 'neo') {
+  function setView(next: 'profile' | 'posts' | 'settings' | 'neo' | 'passport' | 'permissions') {
     router.push(next === 'profile' ? '/mine/' : '/mine/?view=' + next);
   }
   const [tab, setTab] = useState<Tab>('published');
@@ -210,6 +212,8 @@ export default function CommunityProfile({id, tools}: {id: string; tools?: Owner
           <button type="button" aria-pressed={view === 'profile'} onClick={() => setView('profile')}><CircleUserRound size={18}/> 个人主页</button>
           <button type="button" aria-pressed={view === 'posts'} onClick={() => setView('posts')}><LayoutGrid size={18}/> 贴文管理</button>
           <button type="button" aria-pressed={view==='neo'} onClick={()=>setView('neo')}><Image src="/neo.webp" alt="" width="23" height="23"/> 我的 Neo</button>
+          <button type="button" aria-pressed={view === 'passport'} onClick={() => setView('passport')}><BookOpen size={18}/> 文化护照</button>
+          <button type="button" aria-pressed={view === 'permissions'} onClick={() => setView('permissions')}><ShieldCheck size={18}/> 智能体授权</button>
           {backend && <a href="/admin/"><Shield size={18}/>管理后台</a>}
         </nav>
         <div className="community-profile-nav community-profile-nav-bottom">{actions}</div>
@@ -219,7 +223,8 @@ export default function CommunityProfile({id, tools}: {id: string; tools?: Owner
     </aside>
     <section className="community-profile-content" aria-label="主页内容">
       {error && <p className="community-error" role="alert">{error}</p>}
-      {owner && view === 'neo' ? <MyNeo key={id}/> : owner && view === 'posts' ? owner.posts : owner && view === 'settings' ? owner.settings : <>
+      {!owner && user && user.id !== id && <SharedPassport key={user.id + '-' + id} owner={id}/>}
+      {owner && view === 'permissions' ? <AgentPermissions key={id} member={id}/> : owner && view === 'passport' ? <CulturalPassport key={id} member={id} author={author}/> : owner && view === 'neo' ? <MyNeo key={id}/> : owner && view === 'posts' ? owner.posts : owner && view === 'settings' ? owner.settings : <>
         <div className="community-segmented community-profile-tabs" aria-label="主页内容筛选">
           {shownTabs.map(entry => <button type="button" key={entry.id} aria-pressed={shownTab === entry.id}
             onClick={() => setTab(entry.id)}>{mine ? entry.mine : entry.label}</button>)}

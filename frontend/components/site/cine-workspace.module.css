@@ -1,0 +1,19 @@
+.space { margin:16px 0; font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
+.space .heading { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-top:20px; }
+.space .heading h3 { margin:0; font:600 21px/1.5 "Songti SC",SimSun,serif; }
+.space progress { width:100%; height:7px; margin:12px 0; accent-color:var(--nc-accent); }
+.columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.task { border:1px solid var(--nc-line); padding:14px; border-radius:10px; }
+.task b,.feedback { color:var(--nc-accent); }
+.space .edit { margin-top:12px; min-width:0; }
+.space textarea { width:100%; min-height:90px; padding:10px; border:1px solid var(--nc-line); border-radius:8px; background:var(--nc-paper); color:var(--nc-ink); font-size:16px; }
+.space .edit label { display:flex; gap:8px; align-items:center; flex-direction:row; margin:10px 0; }
+.space .edit input[type=file] { display:block; width:100%; max-width:100%; height:auto; margin:6px 0; font-size:14px; }
+.space input::file-selector-button { padding:8px; margin-right:8px; background:var(--nc-soft); cursor:pointer; }
+.space summary { margin:16px 0 8px; cursor:pointer; }
+.preview { margin:20px 0; padding:20px; color:var(--nc-ink); background:var(--nc-soft); border-radius:12px; border:1px solid var(--nc-line); }
+.space .preview small,.preview figcaption { font-size:13px; color:var(--nc-accent); }
+.preview figure { margin:10px 0 0; padding-top:12px; border-top:1px solid var(--nc-line); }
+.preview img { display:block; width:100%; height:auto; max-height:400px; object-fit:contain; margin:12px 0; }
+.preview figure p { white-space:pre-wrap; }
+@media(max-width:620px) { .columns { grid-template-columns:1fr; gap:8px; } .preview { padding:14px; } .space { padding-bottom:38px; } }

@@ -496,9 +496,13 @@ async function community() {
     await page.locator('[name=agreementAccepted]').check();
     await page.getByRole('button', {name: '创建账号'}).click();
 
+    const feature = page.getByRole('region', {name: '今日一艺'});
+    await feature.getByRole('button', {name: /问问 Neo/}).waitFor();
+    assert.equal((await page.request.get(base + '/neo.webp')).status(), 200);
+    if (screenshots) await page.screenshot({path: resolve(screenshots, 'neo-home-desktop.png')});
     await page.getByRole('button', {name: '隐藏Neo'}).click();
     await page.getByRole('button', {name: '显示Neo'}).waitFor();
-    const number = page.locator('.community-map-point[data-count]:visible').first();
+    const number = page.locator('.community-map').getByRole('button', {name: /^\d+ 篇贴文$/}).first();
     const zoomLevel = await page.locator('.community-globe').first().getAttribute('data-zoom-level');
     await number.click();
     await page.waitForFunction(previous => Number(document.querySelector('.community-globe').dataset.zoomLevel)
@@ -534,13 +538,18 @@ async function community() {
     await signInReader(mobilePage);
     await mobilePage.goto(base + '/');
     await mobilePage.locator('.community-globe-canvas').waitFor();
+    const inline = mobilePage.locator('#craft-inline').getByRole('region', {name: '今日一艺'});
+    await inline.getByRole('button', {name: /问问 Neo/}).waitFor();
+    if (screenshots) await mobilePage.screenshot({path: resolve(screenshots, 'neo-home-mobile.png')});
     assert(await mobilePage.evaluate(() => {
       const hero = document.querySelector('#home-map').getBoundingClientRect();
       const canvas = document.querySelector('.community-globe-canvas').getBoundingClientRect();
       const map = document.querySelector('.community-globe-frame').getBoundingClientRect();
+      const feature = document.querySelector('#craft-inline .craft-feature').getBoundingClientRect();
       const feed = document.querySelector('#interests').getBoundingClientRect();
       const nav = document.querySelector('.community-bottom-nav').getBoundingClientRect();
-      return canvas.top > hero.top && canvas.bottom < hero.bottom && map.height <= 560 && feed.top < nav.top;
+      return canvas.top > hero.top && canvas.bottom < hero.bottom && map.height <= 560
+        && feature.top < nav.top && feature.bottom <= feed.top;
     }));
     await mobilePage.getByRole('button', {name: '全屏展开地球'}).click();
     await mobilePage.waitForFunction(() => {
@@ -592,13 +601,21 @@ async function community() {
       await page.getByRole('button', {name: '探索今天的地球'}).click();
       const level = await page.locator('.community-globe').first().getAttribute('data-zoom-level');
       await page.getByRole('button', {name: '浏览帖子'}).click();
+      const sections = page.getByRole('group', {name: '手艺现场分类'});
+      await sections.getByRole('button', {name: '最新', exact: true}).click();
       await page.waitForFunction(() => scrollY > 10);
       await page.evaluate(trackReadingMotion);
       await page.emulateMedia({reducedMotion: 'no-preference'});
       const card = page.locator('.community-card').filter({has: page.getByRole('heading', {name: title})}).getByRole('link');
-      await card.scrollIntoViewIfNeeded();
-      const cardOrigin = await card.boundingBox();
+      // Measure at click time, after scrolling and any masonry relayout.
+      await card.evaluate(link => {
+        link.scrollIntoView({block: 'center', behavior: 'instant'});
+        link.addEventListener('click', () => {
+          window.clickedCard = link.getBoundingClientRect().toJSON();
+        }, {once: true});
+      });
       await card.click();
+      const cardOrigin = await page.evaluate(() => window.clickedCard);
       await opened(page, 'popup', title);
       await checkReadingMotion(page, 0, true, cardOrigin);
       await page.keyboard.press('Escape');
@@ -621,10 +638,10 @@ async function community() {
       await page.waitForSelector('.community-globe[data-zoom-level="3"]');
       await page.getByRole('button', {name: '探索今天的地球'}).click();
       await page.waitForFunction(() => {
-        const frame = document.querySelector('#home-map canvas').getBoundingClientRect();
+        const frame = document.querySelector('#home-map .community-globe-canvas').getBoundingClientRect();
         return Math.abs(frame.top) < 2 && Math.abs(frame.bottom - innerHeight) < 2;
       });
-      const expandedCanvas = await page.locator('#home-map canvas').boundingBox();
+      const expandedCanvas = await page.locator('#home-map .community-globe-canvas').boundingBox();
       assert(expandedCanvas);
       await page.mouse.move(expandedCanvas.x + expandedCanvas.width * .44, expandedCanvas.y + expandedCanvas.height * .54);
       await page.mouse.wheel(0, 420);
@@ -635,7 +652,9 @@ async function community() {
       await page.waitForSelector('.community-globe[data-zoom-level="8"]');
       assert.equal(await page.evaluate(() => scrollY), 0);
       assert.equal(await page.locator('#home-map').getAttribute('data-expanded'), 'true');
-      await page.getByRole('button', {name: '显示Neo'}).click();
+      const showNeo = page.getByRole('button', {name: '显示Neo'});
+      if (await showNeo.isVisible()) await showNeo.click();
+      await page.getByRole('button', {name: '隐藏Neo'}).waitFor();
       const chat = page.getByLabel('发给Neo的消息');
       for (let i = 0; i < 10; i++) {
         await chat.fill('推荐几篇');
@@ -692,7 +711,7 @@ async function community() {
       await point.waitFor();
       await page.waitForFunction(() => {
         const point = document.querySelector('.community-map-point[data-visible]');
-        const frame = document.querySelector('#home-map canvas').getBoundingClientRect();
+        const frame = document.querySelector('#home-map .community-globe-canvas').getBoundingClientRect();
         const box = point?.getBoundingClientRect();
         return box && Math.abs(box.left + box.width / 2 - frame.left - frame.width / 2) < 4
           && Math.abs(box.top + box.height / 2 - frame.top - frame.height / 2) < 4;
@@ -728,4 +747,3 @@ async function community() {
 for (const check of [desktop,mobile,admin,community,pictures]) {
   if (!process.env.BROWSER_CASES || process.env.BROWSER_CASES.split(',').includes(check.name)) await check();
 }
-

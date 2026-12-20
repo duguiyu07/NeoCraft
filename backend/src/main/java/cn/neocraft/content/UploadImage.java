@@ -25,11 +25,12 @@ import java.util.concurrent.TimeUnit;
 
 import static cn.neocraft.api.ApiErrors.bad;
 
-final class UploadImage {
+public final class UploadImage {
+    private UploadImage() {}
     private static final int MAX_EDGE = 1920;
     private static final Semaphore SLOT = new Semaphore(1, true);
 
-    static byte[] encode(MultipartFile file) throws IOException {
+    public static byte[] encode(MultipartFile file) throws IOException {
         try {
             if (!SLOT.tryAcquire(5, TimeUnit.SECONDS))
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "正在处理其他图片，请稍后重试");
