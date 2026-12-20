@@ -36,7 +36,7 @@ async function student(width,interest) {
   const share = (p,recipient,confirmed=true) => api.post(base+'/share',{headers,data:{...p,recipient,confirmed}});
   const shared = owner => api.get(base+'/shared/'+owner);
   const save = data => expect(api.put(passport,{headers,data}));
-  const preferences = {languages:['中文','英语'],interests:[interest],skills:['摄影'],minutes:30,mode:'async',goal:'不应共享的私人心愿'};
+  const preferences = {languages:['中文','英语'],interests:[interest],skills:['摄影'],minutes:30,mode:'async',goal:'不应共享的私人心愿',portrait:{pictures:['li-textile'],learning:['配釉'],text:'私密画像'}};
   const initial = await read();
   assert.equal(initial.level,'L0');
   await expect(write({...initial,level:'L1',fields:['interests']}),400);
@@ -51,6 +51,7 @@ try {
   await expect(a.context(initial,'discover'),403);
   await expect(a.write({...initial,level:'L1',fields:['minutes']}),400);
   await expect(a.write({...initial,level:'L2',fields:['goal']}),400);
+  await expect(a.write({...initial,level:'L2',fields:['portrait']}),400);
   await expect(a.write({...initial,level:'L5',fields:['interests']}),400);
   await expect(a.api.put(base,{headers:{Origin:'https://example.invalid'},data:initial}),403);
   const l1 = await grant(a,'L1',['interests']);

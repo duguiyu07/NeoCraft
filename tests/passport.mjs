@@ -39,6 +39,7 @@ try {
     const button = name => page.getByRole('button',{name,exact:true});
     await button('文化护照').click();
     assert.equal(await page.getByRole('link',{name:/浏览跨文化样本库/}).getAttribute('href'),'/cine/');
+    await button('翻开护照').click();
     for(const tag of [language,'英语',interest,skill,'分时完成']) await button(tag).click();
     if (student === b) {
       await button('自定义能为伙伴做什么').click();
@@ -48,11 +49,20 @@ try {
     }
     await page.getByLabel('每天可用时间',{exact:true}).fill(String(minutes));
     await page.getByLabel('合作心愿').fill(goal);
+    await button('个人名片').click();
+    const card=page.getByRole('article',{name:'个人文化名片'});
+    await card.getByText(interest,{exact:true}).waitFor();
+    assert(!(await card.innerText()).includes(goal));
+    assert.equal((await student.read()).revision,0);
+    await button('编辑护照').click();
+    assert.equal(await page.getByLabel('合作心愿').inputValue(),goal);
     await button('保存护照').click();
     const saved = () => page.getByText('已保存 · 第 1 版').waitFor();
     await saved();
     await page.reload();
     await saved();
+    await card.getByText(interest,{exact:true}).waitFor();
+    await button('编辑护照').click();
     assert.equal(await page.getByLabel('合作心愿').inputValue(),goal);
     assert.equal(await button(interest).getAttribute('aria-pressed'),'true');
     assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
@@ -94,6 +104,52 @@ try {
   assert.deepEqual(await a.read(),await pair.find(r=>r.ok()).json());
   assert.equal((await b.read()).preferences.minutes,15);
   console.log('PASS stale save rejected, independent minutes and winning revision retained');
+  const page=await b.ctx.newPage();
+  page.setDefaultTimeout(8000);
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/mine/?view=passport');
+  await click('我的文化画像');
+  await click('喜欢白族扎染');
+  await click('喜欢龙泉青瓷');
+  await click('陶艺');
+  await click('自定义我想学习');
+  await page.getByLabel('自定义我想学习',{exact:true}).fill('配釉实验');
+  await click('添加我想学习');
+  await page.getByText(/我喜欢扎染晕开的蓝白边界/).waitFor();
+  await click('修改画像');
+  const custom='我想把蓝色的纹样用在茶盏上';
+  await page.getByLabel('画像正文').fill(custom);
+  await click('完成编辑');
+  await click('喜欢苗族蜡染');
+  await page.getByText(custom).waitFor();
+  await click('编辑技能 ↗');
+  await click('图片与画像 →');
+  await page.getByText(custom).waitFor();
+  await click('保存护照');
+  await page.getByText('已保存 · 第 2 版').waitFor();
+  const updated=await b.read();
+  assert.deepEqual(updated.preferences.portrait,{pictures:['bai-tie-dye','longquan-celadon','miao-batik'],learning:['陶艺','配釉实验'],text:custom});
+  assert.deepEqual(updated.preferences.interests,['蜡染']);
+  await page.reload();
+  await click('我的文化画像');
+  await page.getByText(custom).waitFor();
+  await click('重新生成');
+  await page.getByText(/我喜欢扎染晕开的蓝白边界/).waitFor();
+  await click('加入陶瓷');
+  await click('保存护照');
+  await page.getByText('已保存 · 第 3 版').waitFor();
+  const latest=await b.read();
+  assert.deepEqual(latest.preferences.interests,['蜡染','陶瓷']);
+  assert.equal(latest.preferences.portrait.text,'');
+  const profile=await (await a.api.get('/api/profiles/'+b.member)).text();
+  assert(!profile.includes('配釉实验')&&!profile.includes('bai-tie-dye'));
+  for(const bad of [{pictures:['unknown']},{pictures:[null]},{pictures:[],learning:[' ']},{pictures:[],text:'甲'.repeat(241)}]){
+    assert.equal((await b.put({...latest,preferences:{...latest.preferences,portrait:bad}})).status(),400);
+  }
+  const legacy={...latest.preferences};delete legacy.portrait;
+  assert.equal((await b.put({...latest,preferences:legacy})).status(),200);
+  assert.deepEqual((await b.read()).preferences.portrait,latest.preferences.portrait);
+  console.log('PASS private portrait, explicit interests, mobile learning, custom text, regenerate, validation and legacy saves');
 } finally {
   await browser.close();
 }

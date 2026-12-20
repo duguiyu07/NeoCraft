@@ -224,7 +224,7 @@ export default function CommunityProfile({id, tools}: {id: string; tools?: Owner
     <section className="community-profile-content" aria-label="主页内容">
       {error && <p className="community-error" role="alert">{error}</p>}
       {!owner && user && user.id !== id && <SharedPassport key={user.id + '-' + id} owner={id}/>}
-      {owner && view === 'permissions' ? <AgentPermissions key={id} member={id}/> : owner && view === 'passport' ? <CulturalPassport key={id} member={id}/> : owner && view === 'neo' ? <MyNeo key={id}/> : owner && view === 'posts' ? owner.posts : owner && view === 'settings' ? owner.settings : <>
+      {owner && view === 'permissions' ? <AgentPermissions key={id} member={id}/> : owner && view === 'passport' ? <CulturalPassport key={id} member={id} author={author}/> : owner && view === 'neo' ? <MyNeo key={id}/> : owner && view === 'posts' ? owner.posts : owner && view === 'settings' ? owner.settings : <>
         <div className="community-segmented community-profile-tabs" aria-label="主页内容筛选">
           {shownTabs.map(entry => <button type="button" key={entry.id} aria-pressed={shownTab === entry.id}
             onClick={() => setTab(entry.id)}>{mine ? entry.mine : entry.label}</button>)}

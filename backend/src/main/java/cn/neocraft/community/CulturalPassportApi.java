@@ -1,6 +1,7 @@
 package cn.neocraft.community;
 
 import cn.neocraft.security.OriginPolicy;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.util.List;
@@ -18,8 +19,10 @@ import static cn.neocraft.community.PostApi.fresh;
 @RestController
 @RequestMapping("/api/account/passport")
 class CulturalPassportApi {
+    record Portrait(List<String> pictures, List<String> learning, String text) {}
     record Preferences(List<String> languages, List<String> interests, List<String> skills,
-                       Integer minutes, String mode, String goal) {}
+                       Integer minutes, String mode, String goal,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Portrait portrait) {}
     record Passport(String member, Long revision, Preferences preferences) {}
 
     private final Members members;
@@ -56,6 +59,18 @@ class CulturalPassportApi {
         return values.stream().map(value -> clean(value, 24)).distinct().toList();
     }
 
+    private static Portrait validate(Portrait portrait) {
+        var available = List.of("miao-batik", "longquan-celadon", "yuxian-paper",
+                "li-textile", "huizhou-carving", "bai-tie-dye");
+        if (portrait.pictures == null || portrait.pictures.size() > available.size()
+                || portrait.pictures.stream().anyMatch(id -> id == null || !available.contains(id))) {
+            throw bad("请选择护照图库中的作品");
+        }
+        return new Portrait(portrait.pictures.stream().distinct().toList(),
+                portrait.learning == null || portrait.learning.isEmpty() ? List.of() : tags(portrait.learning),
+                portrait.text == null || portrait.text.isBlank() ? "" : clean(portrait.text, 240));
+    }
+
     @PutMapping
     ResponseEntity<Passport> save(@RequestBody Passport input, HttpServletRequest request) {
         origin.require(request);
@@ -67,8 +82,15 @@ class CulturalPassportApi {
         if (input.revision == null || input.revision < 0 || p == null) throw bad("护照信息不完整");
         if (p.minutes == null || p.minutes < 1 || p.minutes > 1440) throw bad("每天可用时间须为 1 至 1440 分钟");
         if (p.mode == null || !List.of("async", "sync", "either").contains(p.mode)) throw bad("请选择协作方式");
+        // Older forms omit the private extension. Keep it when the submitted revision still matches.
+        Portrait extra = p.portrait == null ? null : validate(p.portrait);
+        if (extra == null && input.revision > 0) {
+            extra = db.sql("SELECT preferences FROM cultural_profiles WHERE member_id=? AND revision=?")
+                    .params(id, input.revision).query((rs,i) -> json.readValue(rs.getString(1), Preferences.class))
+                    .optional().map(Preferences::portrait).orElse(null);
+        }
         var value = new Preferences(tags(p.languages), tags(p.interests), tags(p.skills), p.minutes,
-                p.mode, p.goal == null || p.goal.isBlank() ? "" : clean(p.goal, 120));
+                p.mode, p.goal == null || p.goal.isBlank() ? "" : clean(p.goal, 120), extra);
         String data = json.writeValueAsString(value);
         String stale = "护照已在其他页面更新，请重新读取后再编辑";
         if (input.revision == 0) {
