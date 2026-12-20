@@ -109,9 +109,13 @@ Set-Location $nginxDir
 .\nginx.exe -c conf/neocraft.conf
 ```
 
-### Optional Live2D guide
+### Neo and travel planning
 
-The public checkout uses a static portrait. Obtain the [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) and the [Zundamon model](https://www.live2d.com/en/learn/sample/zundamon/) under their respective terms. Place `live2dcubismcore.min.js` in `frontend/public/guide/`. Copy the contents of the model’s runtime directory into `frontend/public/guide/model/`, including `zundamon.model3.json` and its assets. Restart the development server or rebuild the frontend. Git ignores the Core runtime and model data. Local images include files present at build time.
+The web app uses the original Neo portrait in `frontend/public/neo.webp`. Existing checkouts may have local Cubism files under `frontend/public/guide`. Move those outside the public root before running Next.js directly. Docker excludes that directory.
+
+`GUIDE_TRIP_ENABLED` controls real-world planning independently of `GUIDE_TRAVEL_ENABLED` for on-site reading. The mock planner produces offline drafts. In live mode the planner can query travel providers directly. A server-side `TAVILY_API_KEY` enables supplementary links when evidence is missing. Review [provider coverage and limitations](agent/TRAVEL.md) and the privacy settings before enabling live mode. Set `GUIDE_TRIP_WEATHER=false` to disable weather requests. Each agent process defaults to 100 outbound travel requests per day, including retries. Restarting a process resets its counter. Set `GUIDE_TRIP_SEARCH_DAILY_LIMIT=0` to disable new lookups and configure a shared spending cap at the provider.
+
+Flyway V17 adds private trip runs. V18 adds conversations, exchanges, post visits and pending trip edits. Visits expire after 30 days. Conversations and saved briefs remain until the member deletes them independently. Back up the database and matching content before upgrading. Deploy the agent, backend and frontend together. To roll back the schema, restore the pre-upgrade snapshot with the previous application versions.
 
 ## Modules
 
@@ -165,6 +169,8 @@ Include the expected account ID in `member` on writes. Quests and creations use 
 
 ## Testing
 
+See the [evaluation protocol and evidence](tests/evaluation/README.md) for release checks, bounded public GET sampling, and offline replay. Run registration, authenticated journeys and concurrency tests only on isolated local instances.
+
 ### Test matrix
 
 Combine the relevant rows for changes spanning multiple modules. Run focused tests first, then check the affected user journeys.
@@ -182,6 +188,9 @@ Combine the relevant rows for changes spanning multiple modules. Run focused tes
 
 ```powershell
 npm.cmd --prefix frontend run test:game
+Push-Location frontend
+node node_modules/vitest/vitest.mjs run
+Pop-Location
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run build
 npm.cmd --prefix frontend run typecheck
@@ -212,6 +221,7 @@ node tests/game.mjs
 | Map, reader, and publishing | `browser.mjs`. Set `TEST_ADMIN_USER` and `TEST_ADMIN_PASSWORD`. Check map navigation, browser history, previews, and publication conflicts. |
 | Accounts and community | `account.mjs`, `community.mjs`, `social.mjs`. Verify visibility, comment links, and notification deduplication. Set `TEST_OFFICIAL_UID` if needed. |
 | Guide | `companion.mjs`, `exploration.mjs`, `exploration-browser.mjs`, `guide-history.mjs`, `guide-retry.mjs`. Check cross-post sources, consent, history isolation, and retries. |
+| Neo | `neo.mjs`, `neo-cloud.mjs`, `neo-idle.mjs`. Check planning, cross-device history, replay, deletion, and idle sessions on a mock site. |
 | Permissions and quotas | `acceptance.mjs`. Configure the `_USER` and `_PASSWORD` variables for `TEST_EDITOR`, `TEST_PUBLISHER`, and `TEST_OPERATOR` as needed. Use `--quota-only` for quota tests alone. |
 | Baiyi Town | `game.mjs`. Test desktop, mobile portrait, and landscape. Complete tie-dye and all five paper-cutting levels. Check recoloring, reloads, revision conflicts, duplicate rewards, and unavailable posts. Set `GAME_SHOTS` to save screenshots. |
 
@@ -277,5 +287,5 @@ Original contributions are subject to the [project license](LICENSE). Preserve s
 ### Third-party materials
 
 - See the [map credits](frontend/public/data/terrain-v023/credits.txt) and [Noto Sans SC license](frontend/public/fonts/OFL-Noto-Sans-SC.txt). Seed posts include image sources and licensing details.
-- Zundamon (ずんだもん) comes from the Tohoku Zunko and Zundamon Project. Illustration by 坂本アヒル. Modeling by Live2D Inc. See the [character guidelines](https://zunko.jp/guideline.html) and [model notes](frontend/public/guide/model/ReadMe.txt).
-- See the licenses for [Cubism Core](frontend/public/guide/Cubism-Core-LICENSE.txt), [Cubism Framework](frontend/vendor/cubism-framework.LICENSE.md), and [shadcn](frontend/vendor/shadcn-tailwind-4.13.0.LICENSE.md).
+- Zundamon (ずんだもん) comes from the Tohoku Zunko and Zundamon Project. Illustration by 坂本アヒル. Modeling by Live2D Inc. See the [character guidelines](https://zunko.jp/guideline.html) for the retired character.
+- See the licenses for [Cubism Core](frontend/vendor/Cubism-Core-LICENSE.txt), [Cubism Framework](frontend/vendor/cubism-framework.LICENSE.md), and [shadcn](frontend/vendor/shadcn-tailwind-4.13.0.LICENSE.md).
