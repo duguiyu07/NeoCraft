@@ -12,7 +12,7 @@
 .nc16-quick label{flex:1;gap:4px;font-size:13px;border-bottom:1px solid var(--nc-line)}
 .nc16-tabs{background:var(--nc-soft);padding:3px;border-radius:11px;margin:4px 0 8px}
 .nc16-tabs button{flex:1;white-space:nowrap;padding:0 4px;min-height:34px}
-.nc16-tabs [aria-pressed=true],.nc16 .nc16-trigger[aria-expanded=true]{background:var(--nc-strong);color:var(--nc-paper);font-weight:600}
+.nc16 .nc16-tabs button[aria-pressed=true],.nc16 .nc16-trigger[aria-expanded=true]{background:var(--nc-strong);color:var(--nc-paper);font-weight:600}
 .nc16-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px}
 .nc16-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .nc16 .nc16-grid button{padding:4px;flex-direction:column;gap:4px;font-size:12px;line-height:1.55;border:1.5px solid transparent;white-space:nowrap}
@@ -29,7 +29,6 @@
 .nc16 label input[type=range]{width:43%;margin-left:auto}
 .nc16 label output{font-size:12px;min-width:39px;text-align:right}
 .nc16 select{border:1px solid var(--nc-line);color:inherit;border-radius:8px;background:var(--nc-soft);padding:6px}
-.nc16 p{font-size:12px;line-height:1.65;color:var(--nc-muted);margin:8px 4px}
 .community-globe .community-globe-labels .community-map-point[data-symbol]{width:42px;height:42px;display:grid;place-items:center;background:none;border:none;border-radius:50%;box-shadow:none;padding:0;cursor:pointer;overflow:visible}
 .community-globe .community-map-point[data-symbol]{transition:opacity .25s ease,visibility 0s .25s;scale:1}
 .community-globe .community-map-point[data-symbol][data-visible]{opacity:var(--edge,1);transition:opacity .3s ease,visibility 0s}

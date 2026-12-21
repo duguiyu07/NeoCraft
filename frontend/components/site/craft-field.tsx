@@ -13,7 +13,7 @@ export function FieldSelection() {
     const item=entries.find(entry=>entry.slug===photo.slug && entry.type==='post');
     return item?[{photo,item}]:[];
   });
-  if (!cards.length) return <p className="community-feed-status">暂无精选，切换到「最新」看看社区贴文。</p>;
+  if (!cards.length) return <p className="community-feed-status">暂无精选</p>;
   return <div className="field-grid">
     {cards.map(({photo,item})=>{
       const selection={kind:item.type,id:item.slug};
@@ -25,9 +25,7 @@ export function FieldSelection() {
         }}>
           <div className="field-photo">
             <Image fill unoptimized src={photo.src} alt={photo.alt} loading="lazy" onError={e=>{e.currentTarget.hidden=true;}}/>
-            {item.slug==='yuxian-paper'&&<span>新春剪纸资料图</span>}
           </div>
-          <small>{item.city && <>{item.city}<i aria-hidden="true"/></>}{photo.category}</small>
           <h3>{item.title}<ArrowUpRight size={19} aria-hidden="true"/></h3>
           <p>{photo.caption}</p>
         </a>

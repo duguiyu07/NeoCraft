@@ -123,7 +123,7 @@ export default function Publication({project,member,partner,revision,edition,own
   return <section className={s.panel} aria-label="共创成果发布">
     <h3>共创成果发布</h3>
     {error && <p role="alert">{error}</p>}
-    {!review && <><small>生成后固定双方当前公开昵称、贡献、配图与原文。生成和导出均不会发布。</small>
+    {!review && <>
       <button disabled={busy} onClick={()=>action('generate')}>生成双语对照卡</button></>}
     {review?.state==='withdrawn' && <p role="status">已撤回，本次发布已结束</p>}
     {review?.card && <>
@@ -137,7 +137,7 @@ export default function Publication({project,member,partner,revision,edition,own
       {review.state==='public' ? <p role="status">双方已同意发布 · <a href={'/cine/works/'+review.id+'/'}>查看公开作品</a></p> :
         <><p role="status">{review.mine?'已同意，等待伙伴发布确认':review.partner?'伙伴已同意，等待你确认':'仅双方可见，尚未发布'}</p>
           {!review.mine && <>
-            <small>双方同意后，已登录的社区成员可在社区和工艺地图查看及下载卡片。已下载的副本无法收回。</small>
+            <p>双方同意后，社区成员可查看和下载卡片。已下载的副本无法收回。</p>
             <label><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>我已核对署名、文字与图片，同意公开此版作品</label>
             <button disabled={!checked || !ready || busy} onClick={()=>action('publish')}>确认公开发布</button>
           </>}

@@ -2,18 +2,18 @@
 
 import Link from 'next/link';
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {Check, LockKeyhole, ShieldCheck} from 'lucide-react';
+import {Check, ShieldCheck} from 'lucide-react';
 import {communityRequest, CommunityError, type Profile} from '@/lib/community';
 import styles from './agent-permissions.module.css';
 import CineProposal from './cine-proposal';
 
 const base = '/api/account/agent-permissions';
 const levels = [
-  ['私人整理', '仅自己整理护照，不向 CINE 提供字段。'],
-  ['发现机会', '只允许使用文化兴趣发现机会。'],
-  ['准备协商', '允许使用选中字段准备候选方案，不提供给伙伴。'],
-  ['确认后共享', '逐次确认接收人和内容，才可向指定伙伴共享。'],
-  ['任务跟进', '仅限已确认的任务。目前尚未开放任务访问。'],
+  ['私人整理', '护照仅自己可见'],
+  ['发现机会', '按文化兴趣推荐伙伴'],
+  ['准备协商', '用所选资料拟定私人方案'],
+  ['确认后共享', '每次共享前核对伙伴和内容'],
+  ['任务跟进', '任务访问暂未开放'],
 ];
 const labels = {interests:'文化兴趣',languages:'交流语言',skills:'技能',minutes:'每日可用时间',mode:'协作节奏'};
 type Field = keyof typeof labels;
@@ -54,14 +54,13 @@ function Matches({policy}:{policy:Policy}) {
   },[open,member,revision,passportRevision]);
   return <section aria-label="跨文化匹配" className={styles.matches}>
     <h3>跨文化匹配</h3>
-    <small>优先推荐有跨文化对读依据的伙伴，再展示共同主题。最多显示五人。</small>
     <div className={styles.actions}><button className="community-quiet" onClick={() => {
       setError('');setItems(undefined);setOpen(!open);
     }}>{open ? '收起推荐' : '寻找合作伙伴'}</button>
       <Link href="/cine/" target="_blank" rel="noreferrer">查看对读依据 ↗</Link></div>
     {error && <p role="alert">{error}</p>}
     {open && !items && <p role="status">正在核对双方授权…</p>}
-    {open && items?.length === 0 && <p role="status">暂无可推荐的伙伴。目前只收录织物防染样本。</p>}
+    {open && items?.length === 0 && <p role="status">暂无可推荐的伙伴。</p>}
     {items?.map(item => <article key={item.id}>
       <small>{item.priority === 2 ? '跨文化对读' : '共同主题'}</small>
       <h4><Link href={'/profile/' + item.id + '/'}>{item.nickname} ↗</Link></h4>
@@ -195,7 +194,7 @@ export default function AgentPermissions({member}:{member:string}) {
     } finally {if (id === seq.current) setBusy(false);}
   }
   return <section className={styles.panel}>
-    <header><small>NEOCRAFT　 /　 CINE</small><h2>智能体授权</h2>
+    <header><h2>智能体授权</h2>
       <p><ShieldCheck size={16}/>{policy ? '当前生效 · ' + policy.level + ' ' + levels[Number(policy.level[1])][0] : '正在核对授权'}</p>
     </header>
     {policy && !policy.passportRevision && <p>请先填写并保存<Link href="/mine/?view=passport">文化护照</Link>。</p>}
@@ -203,8 +202,7 @@ export default function AgentPermissions({member}:{member:string}) {
       <div className={styles.bar}><span>{policy.sharedWith ? '已共享给 UID ' + policy.sharedWith : '尚未向伙伴共享'}</span>
         {policy.level !== 'L0' && <button disabled={busy} onClick={() => run('revoke')}>撤销全部授权</button>}</div>
       <fieldset disabled={busy}>
-        <legend>允许智能体做到哪一步？</legend>
-        <small>选定的等级包含较低等级的能力。发消息、加入任务和公开作品仍须单独确认。</small>
+        <legend>授权范围</legend>
         {levels.map(([name,detail],i) => <button key={name} className={styles.level} aria-pressed={level==='L'+i}
           onClick={() => {
             const next = 'L'+i;
@@ -221,12 +219,12 @@ export default function AgentPermissions({member}:{member:string}) {
             <label key={k}><input type="checkbox" checked={fields.includes(k)} disabled={level === 'L1'}
               onChange={() => {resetReview();if (k==='interests') setMatching(false);
                 setFields(fields.includes(k)?fields.filter(f=>f!==k):[...fields,k]);}}/>{labels[k]}</label>)}</div>
-          <small>发现机会只用已授权的文化兴趣。合作心愿始终保密。更改护照或权限后，原伙伴不能再读取。</small>
+          {policy.sharedWith && changed && <p>保存后将取消原有共享，旧提案和项目将无法访问。</p>}
           {fields.includes('interests') && <div className={styles.opt}>
             <label><input type="checkbox" checked={matching} onChange={e => {
               resetReview();setMatching(e.target.checked);
             }}/>加入双向匹配</label>
-            <small>保存后，其他参加者可能看到你的公开昵称、主页及相关工艺，并据此推测兴趣。不会提供原始护照。取消勾选并保存即可退出。每次保存都会取消之前的指定共享。</small>
+            <p>匹配伙伴可见你的昵称、主页和相关工艺。</p>
           </div>}
         </>}
         <div className={styles.actions}>
@@ -234,7 +232,7 @@ export default function AgentPermissions({member}:{member:string}) {
           {!changed && level !== 'L0' && <button className="community-quiet" onClick={() => run('preview')}>预览可用资料</button>}
         </div>
         {!changed && level >= 'L3' && <div className={styles.share}>
-          <h3>指定一位伙伴</h3><small>确认后，对方可从你的主页读取以下资料。双方互相共享文化兴趣后，任一方可用双方已共享的资料生成合作提案。再次共享或更改授权会使旧提案和项目无法访问。撤销不能收回对方已保存的副本。</small>
+          <h3>指定一位伙伴</h3><p>伙伴可查看你确认共享的资料。重新共享会关闭旧项目，已保存的副本仍会保留。</p>
           <div className={styles.actions}><input aria-label="伙伴 UID" placeholder="伙伴 UID" inputMode="numeric" maxLength={18}
             value={recipient} onChange={e => {resetReview();setRecipient(e.target.value.trim());}}/>
             <button className="community-quiet" disabled={!/^[1-9][0-9]{0,17}$/.test(recipient) || recipient===member}
@@ -248,7 +246,6 @@ export default function AgentPermissions({member}:{member:string}) {
       {!changed && !busy && policy.sharedWith && policy.fields.includes('interests') &&
         <CineProposal key={member + '-' + policy.revision} member={member} partner={policy.sharedWith} revision={policy.revision}/>}
       {!changed && policy.matching && !busy && <Matches key={member + '-' + policy.revision} policy={policy}/>}
-      <p className={styles.note}><LockKeyhole size={15}/>此处只管理 CINE。原有导览记忆独立管理。</p>
     </>}
     {message && <p role="status">{message}</p>}
     {error && <p role="alert" className="community-error">{error} <button className="community-quiet" onClick={() => {

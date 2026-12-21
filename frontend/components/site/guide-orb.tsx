@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
+import {usePathname, useSearchParams} from 'next/navigation';
 import {createPortal} from 'react-dom';
 import {X} from 'lucide-react';
 import {useAtlas} from './atlas-frame';
@@ -15,7 +16,20 @@ function clamp(n:number){
 
 export default function GuideOrb({unread}:{unread:number}){
   const desktop=useLayoutSession();
-  const {showGuide,showReaderGuide}=useAtlas();
+  const path=usePathname();
+  const view=useSearchParams().get('view');
+  const editing=path==='/mine/'&&(view==='permissions'||view==='passport');
+  const {showGuide,showReaderGuide,expanded,selection,craftSlot}=useAtlas();
+  const [feedVisible,setFeedVisible]=useState(false);
+  const home=path==='/'&&!expanded&&!selection&&desktop===false;
+  useEffect(()=>{
+    if(!home||!craftSlot)return;
+    const feed=document.getElementById('interests');
+    if(!feed)return;
+    const observer=new IntersectionObserver(([entry])=>setFeedVisible(entry.isIntersecting));
+    observer.observe(feed);
+    return ()=>observer.disconnect();
+  },[home,craftSlot]);
   const [position,move]=useState<Position>({left:false,bottom:96});
   const drag=useRef<{x:number;y:number;start:Position;id:number;moved:boolean}|null>(null);
   useEffect(()=>{
@@ -29,7 +43,7 @@ export default function GuideOrb({unread}:{unread:number}){
     window.addEventListener('resize',resize);
     return ()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);};
   },[]);
-  if(desktop!==false||showGuide)return null;
+  if(desktop!==false||showGuide||editing||(home&&feedVisible))return null;
   return createPortal(<div className="neo-dock" style={{bottom:position.bottom,[position.left?'left':'right']:10}}
     onPointerDown={e=>{
       if(!e.isPrimary||e.button!==0)return;

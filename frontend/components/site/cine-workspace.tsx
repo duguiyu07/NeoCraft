@@ -105,9 +105,9 @@ export default function CineWorkspace({project,member,partner,revision}:Props) {
           <label htmlFor="cine-caption">我的图文说明</label>
           <textarea name="content" id="cine-caption" defaultValue={mine.caption} required maxLength={1200}
             placeholder="写下工艺观察、作品说明和素材来源"/>
-          <label htmlFor="cine-file">配图（选填）</label>
+          <label htmlFor="cine-file">配图（选填） · 最大 8 MB</label>
           <input id="cine-file" name="file" type="file" accept="image/png,image/jpeg,image/gif,image/webp"/>
-          <small>限 8 MB，动图只取首帧。每人一份图文，新图替换旧图。修改会重置双方验收。</small>
+          {editing && <p>修改后需双方重新验收。</p>}
           {mine.picture && <label><input type="checkbox" name="removePicture" value="true"/>移除原有配图</label>}
           {stale && <p role="alert">成果已更新到第 {board.edition} 版。请先复制需要保留的草稿，再重新读取最新素材。</p>}
           <button className="community-primary" type="submit" disabled={stale}>提交我的素材</button>
@@ -122,7 +122,7 @@ export default function CineWorkspace({project,member,partner,revision}:Props) {
         <h4>{board.topic}</h4>
         <p>{board.outcome}</p>
         <div className={s.columns}>{board.tasks.map(task => <figure key={task.owner}>
-          <figcaption>UID {task.owner} · {labels[task.status]}</figcaption>
+          <figcaption>{task.owner===member?'我':'伙伴'}</figcaption>
           {task.picture && <Image unoptimized width={480} height={320}
             src={path+'/picture?'+query+'&owner='+task.owner+'&edition='+board.edition}
             alt={'UID '+task.owner+' 的工艺配图'}/>}
@@ -142,7 +142,7 @@ export default function CineWorkspace({project,member,partner,revision}:Props) {
         <details><summary>请伙伴修改</summary>
           <textarea aria-label="修改意见" maxLength={300} value={feedback?.text ?? ''} placeholder="具体说明需要修改的部分"
             onChange={e=>setFeedback(e.target.value ? {edition:feedback?.edition ?? board.edition,text:e.target.value} : undefined)}/>
-          <small>退回伙伴的任务会清空本版验收，原素材保留供修改。</small>
+          <small>退回后需重新验收。</small>
           {feedback && feedback.edition !== board.edition && <p role="alert">成果已更新，请清空意见并重新核对。</p>}
           <button className="community-quiet" disabled={!feedback?.text.trim() || feedback.edition !== board.edition} onClick={()=>act('revise')}>退回伙伴任务</button>
         </details>

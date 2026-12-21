@@ -68,7 +68,7 @@ try {
       }
     }
     const download = page.waitForEvent('download');
-    await page.getByText('下载公开数据').click();
+    await page.getByRole('link',{name:'下载公开数据'}).click();
     assert.deepEqual(JSON.parse(await readFile(await (await download).path())),data);
     assert.deepEqual(faults,[]);
     console.log('PASS',width,'search, no results, filters, all pairs both directions, references, width, JSON download, no API or external requests');

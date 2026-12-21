@@ -17,7 +17,7 @@ const index = samples.map(item => ({
 
 function Entry({item}: {item: typeof samples[number]}) {
   return <article>
-    <div className={s.cloth}><Swatch id={item.id}/><span>纹样示意</span></div>
+    <div className={s.cloth}><Swatch id={item.id}/></div>
     <small>{item.region}　/　{item.method}</small>
     <h2>{item.name}</h2>
     <p>{item.process}</p>
@@ -47,11 +47,9 @@ export default function Library() {
   return <main className={s.library}>
     <header>
       <div>
-        <small>CINE　 /　织物防染　 ·　卷一</small>
         <h1>跨文化共创</h1>
-        <p>一块布上的白花，是怎样留下来的？</p>
       </div>
-      <a href="/data/cine-v1.json" download><Download size={16}/>下载公开数据</a>
+      <a href="/data/cine-v1.json" download title="下载公开数据" aria-label="下载公开数据"><Download size={20}/></a>
     </header>
     <div className={s.filters}>
       <h2>跨文化样本库</h2>
@@ -63,7 +61,6 @@ export default function Library() {
     </div>
     <div className={s.layout}>
       <aside>
-        <p role="status">找到 {results.length} 个样本</p>
         <div>{results.map(({item}) => <button key={item.id} aria-pressed={item === current}
           onClick={() => select(item.id)}><Swatch id={item.id}/>{item.name}</button>)}</div>
       </aside>
@@ -72,12 +69,11 @@ export default function Library() {
           {pairs.map(row => <button key={row.partner.id} onClick={() => setOther(row.partner.id)}
             aria-pressed={row === pair}>{row.partner.name}</button>)}
         </div>
-        <div className={s.entries}><Entry item={current}/><Entry item={pair.partner}/></div>
+        <div className={s.entries} key={current.id+pair.partner.id}><Entry item={current}/><Entry item={pair.partner}/></div>
         <div className={s.notes}>
-          <small>编辑对读</small><h2>{pair.question}</h2>
+          <h2>{pair.question}</h2>
           <p><b>相同处</b>{pair.common}</p><p><b>差异与侧重</b>{pair.difference}</p>
         </div>
-        <p className={s.notice}>{data.notice}</p>
       </section> : <section>未找到匹配的样本。
         <button onClick={() => {setQuery(''); setMethod(''); select(samples[0].id);}}>清空筛选</button>
       </section>}

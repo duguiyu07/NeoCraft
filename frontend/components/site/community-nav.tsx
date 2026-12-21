@@ -89,7 +89,7 @@ export default function CommunityNav({pathname, blocked, themeToggle}: {
           <Link className="account-avatar" aria-label="我的" href="/mine/"><UserRound size={21}/></Link>}
         <Link className="nav-tool" href="/messages/" aria-label="消息"><Bell size={20}/>{badge}</Link>
         <Link className="nav-tool" href="/discover/?search=1" aria-label="搜索"><Search size={21}/></Link>
-        <Link className="community-primary" href="/publish/"><Plus size={18}/>发帖</Link>
+        <Link className="community-primary" href="/publish/" aria-label="发帖" title="发帖"><Plus size={20}/></Link>
       </div>
     </header>
     <nav className="community-bottom-nav" aria-label="手机底部导航" inert={blocked}>

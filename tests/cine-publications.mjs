@@ -6,7 +6,7 @@ import {baseURL} from './local-origin.mjs';
 
 const out=process.env.TEST_SCREENSHOTS;
 const btn=(scope,name)=>scope.getByRole('button',{name,exact:true});
-const shot=async(p,n)=>{if(out)await p.screenshot({path:out+'/'+n+'.png'});};
+const shot=async(p,n)=>{if(out)await p.screenshot({path:out+'/'+n+'.png',animations:'disabled'});};
 async function enter(person){
   const page=await person.ctx.newPage();
   page.setDefaultTimeout(15000);

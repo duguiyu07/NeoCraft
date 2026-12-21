@@ -12,10 +12,20 @@
 .panel summary,.publicPage summary { cursor:pointer; }
 .publicPage p { margin:14px 0; }
 .gallery { margin:14px 0 22px; padding:16px; border-radius:14px; background:var(--nc-soft); color:var(--nc-ink); }
-.gallery section { padding:12px 0; border-bottom:1px solid var(--nc-line); }
+.gallery header {display:flex;align-items:center;justify-content:space-between}
+.gallery header h3 {font-size:18px;font-weight:650}
+.gallery section {padding:12px 0;border-top:1px solid var(--nc-line)}
+.gallery header button {border:none;background:none;margin:0}
 .gallery a { font-size:18px; font-weight:600; }
 .gallery p { font-size:14px; margin:6px 0; }
 .publicPage a {color:var(--nc-accent)}
 .publicPage button,.panel button {border-color:var(--nc-line);background:var(--nc-paper);color:var(--nc-accent)}
 .publicPage button:hover,.panel button:hover {background:var(--nc-soft)}
 .publicPage canvas {border-radius:12px}
+
+.gallery button {display:inline-flex;align-items:center;vertical-align:middle;gap:6px;border-color:var(--nc-line);background:var(--nc-paper)}
+.gallery button:hover {color:var(--nc-accent);border-color:currentColor}
+@media(prefers-reduced-motion:no-preference) {
+  .gallery,.publicPage canvas,.panel canvas {animation:fade .24s ease-out}
+  @keyframes fade {from {opacity:0}}
+}

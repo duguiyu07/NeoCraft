@@ -71,12 +71,11 @@ export default function CineProposal({member,partner,revision}:Pair) {
   const plan = view?.plan;
   return <section className={s.box} aria-label="双智能体协商">
     <h3>双智能体协商</h3>
-    <small>与 UID {partner} 互相共享文化兴趣后，双方的智能体可以使用已共享字段生成一份共同提案。双方分别确认后才会建项。修改护照或授权将停止访问旧提案和项目。</small>
+    {!view && <p>与 UID {partner} 互相共享文化兴趣后可生成提案，双方确认后建项。</p>}
     {!view && <button className="community-primary" disabled={busy}
       onClick={() => submit()}>协商或查看提案</button>}
     {error && <p role="alert">{error}</p>}
     {view && plan && <article>
-      <small>合作提案　/　{view.id.slice(0,8)}</small>
       <h4>{plan.topic}</h4>
       <p>{plan.reason}</p>
       <p className={s.outcome}>{plan.outcome}</p>
@@ -87,8 +86,7 @@ export default function CineProposal({member,partner,revision}:Pair) {
         <dt>协作节奏</dt><dd>{plan.rhythm}</dd>
         <dt>预计用时</dt><dd>每人每天 {plan.dailyMinutes} 分钟，共 {plan.days} 天</dd>
       </dl>
-      <small>{plan.basis}</small>
-      {view.state === 'active' ? <p role="status">双方已确认，合作项目已建立<br/>项目编号 {view.projectId}</p>
+      {view.state === 'active' ? <p role="status">双方已确认，合作项目已建立</p>
         : view.state === 'declined' ? <p role="status">提案已终止，未建立项目。重新指定共享后可再次协商。</p>
         : <>
           <p role="status">{accepted ? '我已确认，等待伙伴确认' : peerAccepted ? '伙伴已确认，等待我确认' : '等待双方确认'}</p>

@@ -7,11 +7,12 @@ import {HistoryNav,shouldRenew,readDraft,storeDraft,useCloud,type Cloud} from '.
 import {BriefCard,refreshTrips,type Run} from './trips';
 import {createPortal} from 'react-dom';
 import {useLayoutSession} from './layout-session';
-import CraftFeature, {type Feature} from './craft-feature';
+import PaperDeck from './paper-deck';
+import CraftFeature, {PhotoCredit, type Feature} from './craft-feature';
 import {stories} from './craft-stories';
 import GuideOrb from './guide-orb';
 import Link from 'next/link';
-import {Paperclip,Plane,Route,CalendarDays,Wallet,NotebookTabs,ArrowUp,BookOpen,Compass,MessagesSquare,RotateCw,Square,X} from 'lucide-react';
+import {Images,Paperclip,Plane,Route,CalendarDays,Wallet,NotebookTabs,ArrowUp,BookOpen,Compass,MessagesSquare,RotateCw,Square,X} from 'lucide-react';
 import {registeredGuideAction,type GuideAction,type GuideMessage} from '@/lib/guide-actions';
 import {articleHref,isSlug,type Entry} from '@/lib/content';
 import {useAtlas} from './atlas-frame';
@@ -219,7 +220,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  const [slug,selectStory]=useState(()=>{
    try{return sessionStorage.getItem('nc19-story');}catch{return null;}
  });
- const [talk,setTalk]=useState(Boolean(cloud.current.title||draft.refs.length));
+ const [talk,setTalk]=useState(Boolean(cloud.current.title||draft.refs.length||messages.length));
  const features:Feature[]=home?stories.flatMap(story=>{
    const entry=entries.find(item=>item.slug===story.slug);
    return entry?[{...story,entry}]:[];
@@ -259,6 +260,16 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  const runId=resumeState.id||continuing;
  const planningMode=cloud.current.skill==='trip'||!!runId;
  const preview=Boolean(desktop&&story&&!talk&&!neoFull&&!planningMode&&!picker);
+ const paged=!selection&&!planningMode&&!expanded;
+ // Anchor each card to its question so prepending cloud history keeps the same turn in view.
+ const starts=paged?messages.flatMap((m,i)=>i===0||m.role==='user'?[i]:[]):[];
+ const [page,setPage]=useState<{first:string;latest?:string}>();
+ const selected=page&&page.latest===latest?.id?starts.findIndex(i=>messages[i].id===page.first):-1;
+ const position=selected<0?Math.max(0,starts.length-1):selected;
+ const readingBack=position<starts.length-1;
+ const offset=starts[position]??0;
+ const visible=paged?messages.slice(offset,starts[position+1]):messages;
+ const photo=paged&&visible[0]?.local?stories.find(s=>s.question===visible[0].content):undefined;
  const dividers=planningMode?null:postDividers(messages,entries);
  useEffect(()=>{
    const reopen=async()=>{
@@ -303,8 +314,8 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  useEffect(()=>{if(quote&&showGuide)input.current?.focus();},[quote,showGuide]);
  useEffect(()=>{
    const list=log.current;
-   if(list&&showGuide)list.scrollTop=list.scrollHeight;
- },[latest?.id,queued,pending,showGuide,quote,preview]);
+   if(list&&showGuide)list.scrollTop=paged?0:list.scrollHeight;
+ },[latest?.id,queued,pending,showGuide,quote,preview,position,paged]);
  useEffect(()=>{
    if(!queued)return;
    const timer=setTimeout(()=>setQueued(n=>Math.max(0,n-1)),480);
@@ -485,7 +496,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
    return last?['推荐几篇','打开世界地图']:['带我去四川','推荐几篇'];
  }
 
- const replies=!locked&&!busy&&!text&&suggestions().length>0&&<div className="bubble-suggestions" data-topics={!!topics} aria-label="回复建议">
+ const replies=!readingBack&&!locked&&!busy&&!text&&suggestions().length>0&&<div className="bubble-suggestions" data-topics={!!topics} aria-label="回复建议">
       {suggestions().map((label,i)=>{
         const Icon=topics?topicIcons[i]:null;
         return <button key={label} type="button" onClick={()=>void send(label)}>
@@ -513,21 +524,19 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  }
  const feature=story&&<CraftFeature story={story} position={index} total={features.length}
     move={move} inline={!desktop} busy={busy} ask={askStory} open={openChat} plan={uid?()=>cloud.start(true):undefined}/>;
- return <>
-  {preview?feature:desktop===false&&craftSlot&&feature&&!planningMode?createPortal(feature,craftSlot):null}
-  {story&&desktop&&!neoFull&&!planningMode&&talk&&<button className="craft-return" onClick={()=>{
-    setTalk(false);
-    requestAnimationFrame(()=>document.querySelector<HTMLElement>('.craft-question')?.focus({preventScroll:true}));
-  }} disabled={busy}>← <span style={{backgroundImage:'url('+story.src+')'}}/> 今日一艺 · {story.name}</button>}
- <section className="bubble-chat" aria-label="和Neo对话">
-   {uid&&!neoFull&&!planningMode&&<Companion memory={memory} busy={busy||Boolean(text)} onHint={proactive} answered={answered}/>}
+ const conversation=(
    <div className="bubble-log" role="log" aria-label="对话消息" ref={log}>
-    {cloud.cursor&&<button className="neo-more" onClick={()=>void cloud.load(cloud.cursor)}>加载更早的消息</button>}
+    {photo&&<div className="neo-photo">
+      <div role="img" aria-label={photo.alt} style={{backgroundImage:'url('+photo.src+')'}}/>
+      <PhotoCredit story={photo}/>
+    </div>}
+    {!offset&&cloud.cursor&&<button className="neo-more" onClick={()=>void cloud.load(cloud.cursor)}>加载更早的消息</button>}
     {!messages.length&&(!article||neoFull||planningMode)&&<div className="neo-welcome">
       <strong>{planningMode?'想去哪？一起规划旅程':neoFull?'你好，我是 Neo':welcome}</strong>
       {planningMode&&<div className="neo-preview"><span><Route/>路线概览</span><span><CalendarDays/>每日行程</span><span><Wallet/>费用参考</span></div>}
     </div>}
-    {messages.map((item,i)=>{
+    {visible.map((item,index)=>{
+      const i=offset+index;
       const canRetry=item.role==='user'&&item.failed&&item.scope===scope&&Boolean(uid)&&!locked;
       const parts=item.role==='user'?[item.content]:bubbles(item.content);
       const post=dividers?.get(item.id);
@@ -536,7 +545,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
       const currentCard=item.run&&isBrief(item)&&!messages.slice(0,i).some(isBrief)?item.run:null;
       const newDay=!prev||date.format(prev.at)!==date.format(item.at);
       return <Fragment key={item.id}>
-        {(newDay||item.at-prev.at>=300000)&&<time className="bubble-date" dateTime={new Date(item.at).toISOString()}>
+        {!paged&&(newDay||item.at-prev.at>=300000)&&<time className="bubble-date" dateTime={new Date(item.at).toISOString()}>
           {newDay?date.format(item.at)+'  ':''}{time.format(item.at)}
         </time>}
         {post&&<div className="bubble-post">
@@ -563,27 +572,42 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
     })}
     {cloud.error&&<div role="alert">{cloud.error}</div>}
     {locked&&article&&<div className="chat-bubble">我只能陪读公开贴文。</div>}
-    {busy&&<div className="bubble-typing" role="status" aria-label="Neo正在输入"><i/><i/><i/></div>}
+    {busy&&!readingBack&&<div className="bubble-typing" role="status" aria-label="Neo正在输入"><i/><i/><i/></div>}
     {topics&&replies}
    </div>
+ );
+ return <>
+  {preview?feature:desktop===false&&craftSlot&&feature&&!planningMode?createPortal(feature,craftSlot):null}
+  {story&&desktop&&!neoFull&&!planningMode&&talk&&<button className="craft-return" title="今日一艺" aria-label="今日一艺" onClick={()=>{
+    setTalk(false);
+    requestAnimationFrame(()=>document.querySelector<HTMLElement>('.craft-question')?.focus({preventScroll:true}));
+  }} disabled={busy}><Images size={19}/></button>}
+ <section className="bubble-chat" aria-label="和Neo对话">
+   {uid&&!neoFull&&!planningMode&&<Companion memory={memory} busy={busy||Boolean(text)} onHint={proactive} answered={answered}/>}
+
+   {!preview&&(paged?<PaperDeck label="轮对话" position={position} total={starts.length}
+     move={delta=>setPage({first:messages[starts[position+delta]].id,latest:latest?.id})}>
+     {conversation}
+   </PaperDeck>:conversation)}
    <div className="bubble-compose">
     {quote&&<button type="button" className="bubble-quote" aria-label="移除选文" onClick={()=>setQuote('')}><span>「{quote}」</span><X size={14}/></button>}
-    {!topics&&replies}
+    {!preview&&!topics&&replies}
     {!!refs.length&&<div className="neo-chips">{refs.map(r=><button key={r.id} disabled={busy} title={'移除 '+r.title} onClick={()=>select(refs.filter(item=>item.id!==r.id))}>{r.title}<X size={13}/></button>)}</div>}
     <div className="neo-input">
     {uid&&<button className="neo-attach" aria-label="贴文引用" title="贴文引用" disabled={busy} onClick={()=>{setTalk(true);pick(true);}}><Paperclip size={18}/></button>}
+    {uid&&!preview&&!planningMode&&(!topics||neoFull)&&<button className="neo-plan-start" title="旅游规划" aria-label="旅游规划" disabled={busy} onClick={()=>cloud.start(true)}><Plane size={18}/></button>}
     <form onSubmit={e=>{e.preventDefault();void send();}}>
      <input ref={input} aria-label="发给Neo的消息" maxLength={1000} placeholder={planningMode?'输入旅行偏好，或补充行程需求…':article?'问问这篇贴文…':'和Neo聊聊…'} value={text}
        onChange={e=>setText(e.target.value)} readOnly={pending} disabled={locked}/>
      {pending?<button type="button" aria-label="停止回复" onClick={stop}><Square size={14} fill="currentColor"/></button>:
        <button type="submit" aria-label="发送消息" disabled={locked||busy||(!text.trim()&&!(planningMode&&dirty&&Object.values(options).some(Boolean)))}><ArrowUp size={20}/></button>}
     </form></div>
-    {uid&&(planningMode?<TripTools value={options} apply={v=>{configure(v);change(true);}} disabled={busy} exit={()=>{
+    {uid&&planningMode&&<TripTools value={options} apply={v=>{configure(v);change(true);}} disabled={busy} exit={()=>{
       const parent=cloud.list.find(c=>c.id===cloud.current.parentId);
       if(resume)window.history.replaceState(null,'','/guide/');
       if(parent)cloud.open(parent);else cloud.start();
-    }}/>:(!topics||neoFull)&&<button className="neo-plan-start" disabled={busy} onClick={()=>cloud.start(true)}><Plane size={15}/>旅游规划</button>)}
-    {planningMode&&uid&&!messages.length&&<button className="neo-import" onClick={()=>{setTalk(true);pick(true);}}><NotebookTabs size={20}/>导入贴文<small>参考你的收藏、点赞与浏览历史</small></button>}
+    }}/>}
+    {planningMode&&uid&&!messages.length&&<button className="neo-import" onClick={()=>{setTalk(true);pick(true);}}><NotebookTabs size={20}/>导入贴文</button>}
     {picker&&<PostPicker value={refs} apply={select} close={()=>pick(false)}/>}
    </div>
  </section>

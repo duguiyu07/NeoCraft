@@ -43,7 +43,7 @@ function Tags({label, options, selected, change}: {
     setAdding(false);
   }
   return <fieldset>
-    <legend>{label} <small>可多选 · {selected.length}/8</small></legend>
+    <legend>{label} <small>{selected.length}/8</small></legend>
     <div className={styles.tags}>
       {Array.from(new Set([...options, ...selected])).map(item => {
         const on = selected.includes(item);
@@ -201,7 +201,7 @@ export default function CulturalPassport({member,author}: {member: string; autho
   return <section className={styles.passport} aria-label="我的文化护照">
     <header><div><h2>文化护照</h2>
       <p><LockKeyhole size={13}/>私密护照 · 修改后需重新授权</p></div>
-      <a href="/cine/" target="_blank" rel="noopener noreferrer" className={styles.library}><BookOpen size={16}/>浏览跨文化样本库 ↗</a>
+      <a href="/cine/" target="_blank" rel="noopener noreferrer" aria-label="浏览跨文化样本库" className={styles.library}><BookOpen size={16}/>样本库</a>
     </header>
     {!record && !error && <p role="status">正在读取护照…</p>}
     {record && <form onSubmit={save} noValidate>
@@ -215,7 +215,7 @@ export default function CulturalPassport({member,author}: {member: string; autho
             <div className={styles.folio}>个人文化名片 <span>01 / 03</span></div>
             <div className={styles.identity}>
               <MemberAvatar author={author} className={styles.photo}/>
-              <div><small>持照人　/　HOLDER</small><h3>{author.nickname}</h3></div>
+              <div><small>持照人</small><h3>{author.nickname}</h3></div>
             </div>
             <dl>
               {([['interests','文化兴趣',Globe2],['skills','创作技能',Feather],['languages','交流语言',Languages]] as const).map(([key,title,Icon])=>
@@ -252,8 +252,8 @@ export default function CulturalPassport({member,author}: {member: string; autho
         <fieldset className={styles.spread} data-portrait="" hidden={!visible(2)} inert={page!==2}
           disabled={busy||stale} key={'portrait'+attempt}>
           <div className={styles.leaf}>
-            <div className={styles.folio}>选一选喜欢的作品 <span>03 / 03</span></div>
-            <p className={styles.note}>凭第一眼的感觉选择，可多选。已选 {picks.length} / 6</p>
+            <div className={styles.folio}>喜欢的作品 <span>03 / 03</span></div>
+            <p className={styles.note}>已选 {picks.length} / 6</p>
             <div className={styles.gallery}>
               {gallery.map(({id,name,photo})=>{
                 const selected=portrait.pictures.includes(id);
@@ -267,7 +267,7 @@ export default function CulturalPassport({member,author}: {member: string; autho
             <details className={styles.credits}><summary>图片来源与许可 · 均有裁切</summary>
               {gallery.map(({id,name,photo})=><p key={id}>{name} · <a target="_blank" rel="noreferrer" href={photo.page}>{photo.author}</a> · {photo.licenseUrl?<a target="_blank" rel="noreferrer" href={photo.licenseUrl}>{photo.license}</a>:photo.license}</p>)}
             </details>
-            {!!picks.length&&<><p className={styles.note}>选图仅自己可见。加入文化兴趣后，标签可经授权用于匹配。</p>
+            {!!picks.length&&<><p className={styles.note}>将标签加入文化兴趣</p>
             <div className={styles.tags}>{picks.map(({tag})=>{
               const added=draft.interests.includes(tag);
               return <button key={tag} type="button" disabled={added||draft.interests.length>=8}
@@ -281,7 +281,6 @@ export default function CulturalPassport({member,author}: {member: string; autho
             <Tags label="我想学习" options={['蜡染','陶艺','刺绣','摄影','纹样设计','视频剪辑']}
               selected={portrait.learning} change={learning=>revise({learning})}/>
             <div className={styles.portrait}>
-              <small>根据护照生成 · 仅自己可见</small>
               <h3>{picks[0]?.title??'文化探索者'}</h3>
               {writing?<textarea aria-label="画像正文" placeholder={generated} maxLength={240}
                 value={portrait.text} onChange={e=>revise({text:e.target.value.replace(/[\r\n\t]+/g,' ')})}/>:
@@ -293,7 +292,7 @@ export default function CulturalPassport({member,author}: {member: string; autho
                 }}>{writing?'完成编辑':'修改画像'}</button>
                 {portrait.text&&<button type="button" onClick={()=>{revise({text:''});setWriting(false);}}>重新生成</button>}
               </div>
-              {portrait.text&&<small>当前为手写版，重新生成会替换正文。</small>}
+              {portrait.text&&<small>重新生成会覆盖手写内容。</small>}
             </div>
           </div>
         </fieldset>

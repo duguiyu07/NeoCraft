@@ -39,6 +39,10 @@ try {
     const button = name => page.getByRole('button',{name,exact:true});
     await button('文化护照').click();
     assert.equal(await page.getByRole('link',{name:/浏览跨文化样本库/}).getAttribute('href'),'/cine/');
+    if(process.env.TEST_SCREENSHOTS) {
+      await button('翻开护照').waitFor();
+      await page.screenshot({path:process.env.TEST_SCREENSHOTS+'/cover-'+page.viewportSize().width+'.png',animations:'disabled'});
+    }
     await button('翻开护照').click();
     for(const tag of [language,'英语',interest,skill,'分时完成']) await button(tag).click();
     if (student === b) {
@@ -70,7 +74,7 @@ try {
     assert.deepEqual(record.preferences,{languages:[language,'英语'], interests:[interest], skills:student===b?[skill,'纹样采集']:[skill], minutes, mode:student===b?'either':'async',goal});
     if(process.env.TEST_SCREENSHOTS) {
       const file = process.env.TEST_SCREENSHOTS+'/passport-'+page.viewportSize().width;
-      await page.screenshot({path:file+'.png',fullPage:true});
+      await page.screenshot({path:file+'.png',fullPage:true,animations:'disabled'});
       if(student===b){
         await page.getByRole('heading',{name:'文化护照'}).evaluate(el=>el.parentElement.scrollIntoView());
         await page.waitForTimeout(500);
@@ -116,6 +120,7 @@ try {
   await page.getByLabel('自定义我想学习',{exact:true}).fill('配釉实验');
   await click('添加我想学习');
   await page.getByText(/我喜欢扎染晕开的蓝白边界/).waitFor();
+  if(process.env.TEST_SCREENSHOTS) await page.screenshot({path:process.env.TEST_SCREENSHOTS+'/portrait.png',fullPage:true,animations:'disabled'});
   await click('修改画像');
   const custom='我想把蓝色的纹样用在茶盏上';
   await page.getByLabel('画像正文').fill(custom);

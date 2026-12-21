@@ -147,8 +147,8 @@ async function desktop() {
     await page.goto(base + '/', {waitUntil: 'domcontentloaded'});
     await page.getByRole('region', {name: '地球视图'}).waitFor();
     assert.equal(await page.title(), 'NeoCraft');
-    assert.equal(await page.locator('.community-site-footer .community-footer-subtitle').textContent(),
-      '造就多元文化新日常Craft a new everyday');
+    await page.getByRole('navigation',{name:'站点信息'}).waitFor();
+    await page.locator('.field-credits summary').waitFor();
     if (process.env.TEST_REQUIRE_WEBGL === '1') {
       await page.locator('.community-globe-canvas').waitFor({state: 'visible'});
     }
