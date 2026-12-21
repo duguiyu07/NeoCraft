@@ -76,7 +76,7 @@ def build_app(settings: Settings | None = None, transport=None):
                     call.cancel()
                 await asyncio.gather(*pending, return_exceptions=True)
 
-    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(version="0.5.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
     def authenticated(authorization: str = Header(default="")):
         expected = ("Bearer " + config.internal_key).encode()

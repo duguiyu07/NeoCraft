@@ -4,7 +4,9 @@
 
 ---
 
-[在线体验](https://cr.salmon-isle.com)
+[在线体验](https://cr.salmon-isle.com) · [v0.5.0 发布与部署说明](docs/v0.5.0.md)
+
+访客可直接浏览公开内容，向 Neo 提问或规划行程。访客每日默认可用 20,000 tokens，登录后使用独立的账号额度。在 iPhone 上用 Safari 打开站点，轻点「分享」→「添加到主屏幕」，即可通过 Neo 小燕图标启动 **NewCraft**。
 
 **产品简介：**NeoCraft 是一个 Agent 赋能的全球文化交流 / 互动社区项目。
 
@@ -75,7 +77,9 @@ docker compose -f infra/compose.yml up -d --build --wait --wait-timeout 600
 
 **⚠️ 提示：首次启动使用示例配置，无需模型密钥。已有 `infra/.env` 时跳过复制。**
 
-打开 [本地站点](http://localhost:5280/) 注册账号（默认端口为 5280，可通过 `SITE_PORT` 修改）。
+打开[本地站点](http://localhost:5280/)即可浏览（默认端口为 5280，可通过 `SITE_PORT` 修改）。
+
+新库默认仅初始化地区资料。如需体验 118 篇官方文章，首次启动空测试库时请使用[测试配置](docs/v0.5.0.md#测试数据)。
 
 ## 使用许可
 

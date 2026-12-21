@@ -37,6 +37,6 @@ frontend/public/guide/model/*
 !frontend/public/guide/model/ReadMe.txt
 
 # Generated revisions and user uploads
-content-data/**/[0-9a-f]*-*-*-*-*.md
-content-data/media/uploads/
+test/content-data/**/[0-9a-f]*-*-*-*-*.md
+test/content-data/media/uploads/
 

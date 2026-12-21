@@ -108,6 +108,14 @@ public class SecurityConfig {
                         .requestMatchers("/api/account", "/api/account/login", "/api/account/admin-login",
                                 "/api/account/register", "/api/account/logout", "/api/visitor",
                                 "/api/healthz", "/api/healthz/guide", "/actuator/health", "/actuator/metrics", "/actuator/metrics/**", "/error").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/content", "/api/content/*/*", "/api/provinces", "/api/media/**",
+                                "/api/posts/*", "/api/profiles/*", "/api/profiles/*/activity/*",
+                                "/api/interactions/*/*", "/api/cine-works", "/api/cine-works/*",
+                                "/api/cine-works/*/picture/*", "/api/guide/quota").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,
+                                "/api/visitor/agreement", "/api/guide/chat", "/api/guide/visit").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/guide/chat/*").permitAll()
                         .requestMatchers("/api/**").access((authn, context) ->
                                 new org.springframework.security.authorization.AuthorizationDecision(
                                         members.current(context.getRequest()).isPresent()))

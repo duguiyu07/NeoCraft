@@ -1,7 +1,7 @@
 * text=auto
 backend/mvnw text eol=lf
 backend/mvnw.cmd text eol=crlf
-content-data/**/*.md text eol=lf
-content-data/*.json text eol=lf
-content-data/media/** -text
+test/content-data/**/*.md text eol=lf
+test/content-data/*.json text eol=lf
+test/content-data/media/** -text
 

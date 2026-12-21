@@ -1,10 +1,10 @@
 "use client";
 
-import {Fragment,useEffect,useRef,useState} from 'react';
+import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {PostPicker,TripTools,type Reference} from './neo-tools';
 import {HistoryNav,shouldRenew,readDraft,storeDraft,useCloud,type Cloud} from './neo-history';
-import {BriefCard,refreshTrips,type Run} from './trips';
+import {BriefCard,refreshTrips,Itinerary,type Trip,type Run} from './trips';
 import {createPortal} from 'react-dom';
 import {useLayoutSession} from './layout-session';
 import PaperDeck from './paper-deck';
@@ -21,10 +21,10 @@ import {useMember} from './member-session';
 import Companion,{CompanionMemory,type Hint} from './companion';
 
 type Source={id:string;revision:number;title:string};
-type Turn=GuideMessage & {run?:Run;topics?:boolean;sources?:Source[];local?:boolean;link?:string;suggestions?:string[]};
+type Turn=GuideMessage & {temporaryTrip?:Trip;run?:Run;topics?:boolean;sources?:Source[];local?:boolean;link?:string;suggestions?:string[]};
 type Saved=Turn & {at:number;scope:string;id:string;postTitle?:string;failed?:boolean};
 type Transcript={items:Saved[];unread:number};
-type Reply={run?:Run;skipped?:string[];local?:boolean;highlight?:string[];sources?:Source[];suggestions?:string[];text?:string;action?:GuideAction;choices?:GuideAction[];error?:string;agentUnavailable?:boolean};
+type Reply={temporaryTrip?:Trip;run?:Run;skipped?:string[];local?:boolean;highlight?:string[];sources?:Source[];suggestions?:string[];text?:string;action?:GuideAction;choices?:GuideAction[];error?:string;agentUnavailable?:boolean};
 const topicIcons=[BookOpen,Compass,MessagesSquare];
 const postAction=(item:Entry):GuideAction=>({kind:'post',id:item.slug,label:item.title});
 const normalize=(s:string)=>s.replace(/[《》「」，。！？\s]/g,'').toLowerCase();
@@ -108,7 +108,7 @@ export default function GuideChat(){
   const {preferences}=useVisitorPrivacy();
   const {user,checking}=useMember();
   if(checking||!preferences)return null;
-  return <History key={(user?.id??'')+':'+preferences.ai+':'+preferences.enabled} account={user?.id??''} enabled={preferences.ai&&preferences.enabled}/>;
+  return <History key={(user?.id??'')+':'+(user?preferences.ai:'local')+':'+preferences.enabled} account={user?.id??''} enabled={preferences.ai&&preferences.enabled}/>;
 }
 
 function explorationKey(uid:string){
@@ -130,7 +130,7 @@ function History({account,enabled}:{account:string;enabled:boolean}){
   const {neoFull}=useAtlas();
   const [generation,reset]=useState(0);
   const [memory]=useState(()=>new CompanionMemory());
-  const [explorationId,setExploration]=useState(()=>account&&enabled?explorationKey(account):'');
+  const [explorationId,setExploration]=useState(()=>account?(enabled?explorationKey(account):''):explorationKey('guest'));
   const uid=enabled?account:'';
   useEffect(()=>{
     if(!uid&&account){
@@ -202,9 +202,16 @@ function History({account,enabled}:{account:string;enabled:boolean}){
 function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}:{
   cloud:Cloud;explorationId:string;uid:string;memory:CompanionMemory;messages:Saved[];scope:string;append:(turn:Turn,replyTo?:string)=>string;fail:(id:string)=>void;
 }){
- const {preferences,record,refreshPreferences}=useVisitorPrivacy();
+ const {preferences,record,refreshPreferences,acceptGuest}=useVisitorPrivacy();
+ const {user}=useMember();
+ const guest=!user;
+ const consent=useRef<HTMLDialogElement>(null);
+ const [consentError,setConsentError]=useState('');
+ const [consenting,setConsenting]=useState(false);
+ const resumeAfterConsent=useRef<()=>void>(()=>{});
  const {navigate,zoomMap,markPosts,openDetail,setWorldView,article,quote,setQuote,showGuide,showReaderGuide,selection,entries,provinces,province}=useAtlas();
  const {neoFull}=useAtlas();
+ const publicRefs=useMemo(()=>guest?entries.map(e=>({id:e.slug,title:e.title})):undefined,[guest,entries]);
  const conversationId=cloud.current.id;
  const [draft]=useState(()=>readDraft(uid,conversationId));
  const [text,setText]=useState(draft.text);
@@ -243,7 +250,8 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  const last=latest;
  const busy=pending||cloud.pending||queued>0;
 
- const resume=useSearchParams().get('run');
+ const queryRun=useSearchParams().get('run');
+ const resume=guest?null:queryRun;
  const resumeRef=useRef(cloud.resumeTrip);
  useEffect(()=>{resumeRef.current=cloud.resumeTrip;},[cloud.resumeTrip]);
  useEffect(()=>{
@@ -292,7 +300,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  const postId=article&&!article.restricted?article.metadata.slug:null;
  const revision=article?.postRevision;
  useEffect(()=>{
-   if(!uid||!explorationId||!postId||!revision)return;
+   if(!preferences?.ai||!preferences.enabled||!explorationId||!postId||!revision)return;
    const controller=new AbortController();
    function visit(engaged:boolean){
      void fetch('/api/guide/visit',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -308,7 +316,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
      if(elapsed>=15000){clearInterval(timer);visit(true);}
    },500);
    return ()=>{controller.abort();clearInterval(timer);};
- },[uid,postId,revision,explorationId]);
+ },[preferences?.ai,preferences?.enabled,postId,revision,explorationId]);
  const welcome=current?'到'+current.name+'啦！':'你好呀，我是Neo！';
  useEffect(()=>()=>cancel(active.current),[]);
  useEffect(()=>{if(quote&&showGuide)input.current?.focus();},[quote,showGuide]);
@@ -386,18 +394,24 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
    say('请重新登录并确认最新协议后继续对话。','/mine/');
  }
 
- async function send(value=text,retry?:Saved){
+ async function send(value=text,retry?:Saved,agreed=false){
    const content=value.trim()||(planningMode&&dirty&&Object.values(options).some(Boolean)?'按这些条件规划旅行':'');
    if(!content||busy||active.current||locked)return;
    if(home)setTalk(true);
-   if(uid&&!planningMode&&['旅游规划','实地旅行'].includes(content)){cloud.start(true);return;}
+   if((uid||guest)&&!planningMode&&['旅游规划','实地旅行'].includes(content)){cloud.start(true);return;}
    const turn:Turn={role:'user',content};
    const yes=/^(好|好的|继续|可以|好呀|想听)[！。]?$/.test(content);
    const chosen=retry?undefined:actions.find(a=>a.label===content)??(yes&&actions.length===1?actions[0]:undefined);
    const quickFind=!uid&&/^(搜索|找找).+/.test(content);
    const browse=!uid&&/^(?:请|帮我|给我)*推荐(?:几篇|几个|些|一些|点)?(?:我可能感兴趣的)?(?:帖[子文]|贴[子文]|文章)?(?:吧|吗)?$/.test(normalize(content));
    const localList=!retry&&(browse||content==='看看本地贴文'||(yes&&current&&!article&&(!last||last.content.endsWith('这里的贴文吗？'))));
-   turn.local=Boolean(chosen||quickFind||localList||!uid);
+   if(guest&&preferences?.enabled&&!preferences.ai&&!agreed&&!chosen&&!quickFind&&!localList){
+     resumeAfterConsent.current=()=>void send(value,retry,true);
+     setConsentError('');
+     consent.current?.showModal();
+     return;
+   }
+   turn.local=Boolean(chosen||quickFind||localList||!preferences?.enabled);
    const userId=retry?.id??append(turn);
    const focus=retry?(failedQuotes.current.get(userId)??''):quote;
    if(!retry)setText('');
@@ -414,27 +428,29 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
    }
    if(content==='结束规划'&&last?.run?.status==='draft'){
      setResume({query:resume,id:null});
-     receive({role:'assistant',content:'草案已留在「我的 Neo」，稍后可以继续。',local:true});return;
+     receive({role:'assistant',content:guest?'草案仅保留在当前会话中。':'草案已留在「我的 Neo」，稍后可以继续。',local:true});return;
    }
    if(chosen){execute(chosen);return;}
    if(localList){offer(province&&local.length?local:entries.filter(e=>e.coordinates.length===2&&e.slug!==postId));return;}
-   if(quickFind||!uid){localReply(content);return;}
-   const context=[{role:'user',content}];
+   if(quickFind||(!uid&&(!guest||!preferences?.enabled))){localReply(content);return;}
+   const history=guest?messages.filter(m=>m.scope===scope&&!m.failed&&!m.local&&m.id!==retry?.id)
+     .slice(-12).map(m=>({role:m.role,content:m.content.slice(0,3500)})):[];
+   const context=[...history,{role:'user',content}];
    const controller=new AbortController();
    const id=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(userId)?userId:crypto.randomUUID();
    active.current={id,controller};
-   session.current||=crypto.randomUUID();
+   session.current||=guest?explorationId:crypto.randomUUID();
    function failed(){
      if(focus)failedQuotes.current.set(userId,focus);
      fail(userId);
    }
    cloud.busy(true);setPending(true);
    try{
-     await cloud.prepare(controller.signal);
+     if(uid)await cloud.prepare(controller.signal);
      const response=await fetch('/api/guide/chat',{
-       method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
+       method:'POST',headers:{'Content-Type':'application/json',...(guest?{'X-Neo-Mode':'guest'}:{})},signal:controller.signal,
        body:JSON.stringify({id,session:session.current,messages:context,
-         conversationId:cloud.current.id,references:refs.map(x=>x.id),skill:planningMode?'trip':undefined,
+         conversationId:uid?cloud.current.id:undefined,references:refs.map(x=>x.id),skill:planningMode?'trip':undefined,
          options:planningMode&&dirty?options:undefined,runId:runId||undefined,
          runVersion:runId===previousRun?.id?previousRun.updatedAt:undefined,explorationId:explorationId||undefined,
          ...(!planningMode&&article?{postId:article.metadata.slug,revision:article.postRevision,focus}:{}),
@@ -442,7 +458,11 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
      });
      const result:Reply=await response.json();
      if(controller.signal.aborted)return;
-     if(result.agentUnavailable||response.status===403)refreshPreferences();
+     if(result.agentUnavailable||response.status===403||response.status===401)refreshPreferences();
+     if(guest&&response.status===429){
+       receive({role:'assistant',local:true,content:result.error||'今日访客额度不足，北京时间零点恢复。',link:'/mine/'},[],retry?.id);
+       return;
+     }
      const body=prose(result.text??'');
      if(response.status>=500||response.status===408||unavailable.test(result.error??body)||(response.ok&&!body)){
        failed();
@@ -455,8 +475,9 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
      }
      failedQuotes.current.delete(userId);
      if(focus&&quote===focus)setQuote('');
-     cloud.accepted(content);
-     select([]);change(false);configure({});
+     if(uid)cloud.accepted(content);
+     if(uid)select([]);
+     change(false);configure({});
      if(result.run){
        setResume({query:resume,id:null});
        refreshTrips();
@@ -464,7 +485,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
      }
      const choices=(result.choices??[]).filter(item=>registeredGuideAction(item));
      const sources=result.sources?.filter(s=>isSlug(s.id));
-     receive({role:'assistant',content:body,sources,run:result.run,local:Boolean(result.local||sources?.length||result.action||choices.length),suggestions:result.suggestions},choices,userId);
+     receive({role:'assistant',content:body,sources,run:result.run,temporaryTrip:result.temporaryTrip,local:Boolean(result.local||sources?.length||result.action||choices.length),suggestions:result.suggestions},choices,userId);
      if(result.highlight)markPosts(result.highlight.filter(isSlug));
      window.dispatchEvent(new Event('guide-balance'));
      if(result.action){
@@ -523,7 +544,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
    try{sessionStorage.setItem('nc19-story',next);}catch{/* The current view still works. */}
  }
  const feature=story&&<CraftFeature story={story} position={index} total={features.length}
-    move={move} inline={!desktop} busy={busy} ask={askStory} open={openChat} plan={uid?()=>cloud.start(true):undefined}/>;
+    move={move} inline={!desktop} busy={busy} ask={askStory} open={openChat} plan={uid||guest?()=>cloud.start(true):undefined}/>;
  const conversation=(
    <div className="bubble-log" role="log" aria-label="对话消息" ref={log}>
     {photo&&<div className="neo-photo">
@@ -537,12 +558,12 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
     </div>}
     {visible.map((item,index)=>{
       const i=offset+index;
-      const canRetry=item.role==='user'&&item.failed&&item.scope===scope&&Boolean(uid)&&!locked;
+      const canRetry=item.role==='user'&&item.failed&&item.scope===scope&&Boolean(uid||guest)&&!locked;
       const parts=item.role==='user'?[item.content]:bubbles(item.content);
       const post=dividers?.get(item.id);
       const prev=messages[i-1];
       const isBrief=(m:Saved)=>m.run?.id===item.run?.id&&['done','draft'].includes(m.run?.status??'');
-      const currentCard=item.run&&isBrief(item)&&!messages.slice(0,i).some(isBrief)?item.run:null;
+      const currentCard=item.run&&isBrief(item)&&(guest||!messages.slice(0,i).some(isBrief))?item.run:null;
       const newDay=!prev||date.format(prev.at)!==date.format(item.at);
       return <Fragment key={item.id}>
         {!paged&&(newDay||item.at-prev.at>=300000)&&<time className="bubble-date" dateTime={new Date(item.at).toISOString()}>
@@ -565,9 +586,10 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
              <Link key={s.id} href={articleHref({kind:'post',id:s.id})} prefetch={false} title={s.title} onNavigate={openSource(s.id)}
                aria-label={'查看原文：'+s.title}>{' 原文'+(k+1)}</Link>)}
 
-           {item.link&&<Link href={item.link}>{'前往我的'}</Link>}
+           {item.link&&<Link href={item.link}>{guest?'登录 / 注册':'前往我的'}</Link>}
          </div>)}
-        {currentCard&&<BriefCard run={currentCard}/>}
+        {currentCard&&(guest?item.temporaryTrip&&<article className="neo-brief"><h2>{currentCard.summary}</h2>
+          <Itinerary trip={item.temporaryTrip}/></article>:<BriefCard run={currentCard}/>)}
       </Fragment>;
     })}
     {cloud.error&&<div role="alert">{cloud.error}</div>}
@@ -594,21 +616,35 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
     {!preview&&!topics&&replies}
     {!!refs.length&&<div className="neo-chips">{refs.map(r=><button key={r.id} disabled={busy} title={'移除 '+r.title} onClick={()=>select(refs.filter(item=>item.id!==r.id))}>{r.title}<X size={13}/></button>)}</div>}
     <div className="neo-input">
-    {uid&&<button className="neo-attach" aria-label="贴文引用" title="贴文引用" disabled={busy} onClick={()=>{setTalk(true);pick(true);}}><Paperclip size={18}/></button>}
-    {uid&&!preview&&!planningMode&&(!topics||neoFull)&&<button className="neo-plan-start" title="旅游规划" aria-label="旅游规划" disabled={busy} onClick={()=>cloud.start(true)}><Plane size={18}/></button>}
+    {(uid||guest)&&<button className="neo-attach" aria-label="贴文引用" title="贴文引用" disabled={busy} onClick={()=>{setTalk(true);pick(true);}}><Paperclip size={18}/></button>}
+    {(uid||guest)&&!preview&&!planningMode&&(!topics||neoFull)&&<button className="neo-plan-start" title="旅游规划" aria-label="旅游规划" disabled={busy} onClick={()=>cloud.start(true)}><Plane size={18}/></button>}
     <form onSubmit={e=>{e.preventDefault();void send();}}>
      <input ref={input} aria-label="发给Neo的消息" maxLength={1000} placeholder={planningMode?'输入旅行偏好，或补充行程需求…':article?'问问这篇贴文…':'和Neo聊聊…'} value={text}
        onChange={e=>setText(e.target.value)} readOnly={pending} disabled={locked}/>
      {pending?<button type="button" aria-label="停止回复" onClick={stop}><Square size={14} fill="currentColor"/></button>:
        <button type="submit" aria-label="发送消息" disabled={locked||busy||(!text.trim()&&!(planningMode&&dirty&&Object.values(options).some(Boolean)))}><ArrowUp size={20}/></button>}
     </form></div>
-    {uid&&planningMode&&<TripTools value={options} apply={v=>{configure(v);change(true);}} disabled={busy} exit={()=>{
+    {(uid||guest)&&planningMode&&<TripTools value={options} apply={v=>{configure(v);change(true);}} disabled={busy} exit={()=>{
       const parent=cloud.list.find(c=>c.id===cloud.current.parentId);
       if(resume)window.history.replaceState(null,'','/guide/');
       if(parent)cloud.open(parent);else cloud.start();
     }}/>}
-    {planningMode&&uid&&!messages.length&&<button className="neo-import" onClick={()=>{setTalk(true);pick(true);}}><NotebookTabs size={20}/>导入贴文</button>}
-    {picker&&<PostPicker value={refs} apply={select} close={()=>pick(false)}/>}
+    {planningMode&&(uid||guest)&&!messages.length&&<button className="neo-import" onClick={()=>{setTalk(true);pick(true);}}><NotebookTabs size={20}/>导入贴文</button>}
+    {guest&&<dialog className="neo-panel" ref={consent} aria-label="访客 AI 服务">
+      <section><header><strong>和 Neo 聊聊</strong><button aria-label="关闭" onClick={()=>consent.current?.close()}><X size={20}/></button></header>
+        <p>Neo 会把近期对话、选文和相关公开贴文交给{preferences?.provider}处理。请勿发送敏感信息。</p>
+        <p>访客对话和行程仅在本次会话中使用。我们通过匿名 Cookie 计算每日用量。<a href="/agreement/#privacy" target="_blank" rel="noreferrer">查看协议和隐私政策</a></p>
+        {consentError&&<p role="alert">{consentError}</p>}
+        <footer><button onClick={()=>consent.current?.close()}>继续浏览</button>
+          <button className="neo-primary" disabled={consenting} onClick={async()=>{
+            setConsenting(true);
+            try{await acceptGuest();if(consent.current?.open){consent.current.close();resumeAfterConsent.current();}}
+            catch{setConsentError('请允许本站 Cookie 并重试。');refreshPreferences();}
+            finally{setConsenting(false);}
+          }}>同意并发送</button></footer>
+      </section>
+    </dialog>}
+    {picker&&<PostPicker catalog={publicRefs} value={refs} apply={select} close={()=>pick(false)}/>}
    </div>
  </section>
  </>;

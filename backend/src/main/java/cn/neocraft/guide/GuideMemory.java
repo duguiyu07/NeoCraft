@@ -55,13 +55,13 @@ public class GuideMemory {
     }
 
     Choice consent(String uid, boolean lock) {
-        if (!available) return new Choice(false,0);
+        if (!available || GuestAccess.isGuest(uid)) return new Choice(false,0);
         return db.sql("SELECT enabled,epoch FROM guide_memory_consent WHERE member_id=?"+(lock?" FOR UPDATE":""))
             .param(uid).query((r,i)->new Choice(r.getBoolean(1),r.getLong(2))).optional().orElse(new Choice(false,0));
     }
 
     List<Preference> preferences(String uid) {
-        if (!available) return List.of();
+        if (!available || GuestAccess.isGuest(uid)) return List.of();
         return db.sql("""
             SELECT topic,strength,evidence FROM guide_interest i JOIN guide_memory_consent c USING(member_id)
             WHERE member_id=? AND enabled AND (evidence<>'read' OR updated_at>?)
@@ -100,6 +100,7 @@ public class GuideMemory {
     @Transactional
     public Reply command(String uid,String q,String raw,List<String> recent,boolean prompted) {
         boolean remember=q.matches("(请帮我|请|请你|帮我)?记住.+");
+        if (GuestAccess.isGuest(uid)) return remember || q.contains("长期记忆") ? new Reply("登录后才能开启长期记忆。") : null;
         if (!available) return remember || q.contains("长期记忆") ? new Reply("这里还没开放长期记忆。") : null;
         if (q.matches("(帮我)?(开启|打开|启用|设置|了解一下|什么是)(长期)?记忆(功能)?|记住我的喜好")) {
             if (consent(uid,false).enabled) return new Reply("长期记忆已经开着啦。想看看我记下了什么吗？",List.of("查看记忆"),false);

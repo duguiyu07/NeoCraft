@@ -27,7 +27,7 @@ type Conversation={key:string;username:string;turns:number;last:number};
 type ConversationPage={items:Conversation[];hasMore:boolean};
 type Turn={created:number;user:string;assistant:string;action:string|null};
 type AgentAccess='off'|'campus'|'all';
-type AgentSettings={access:AgentAccess;modelReady:boolean;analyticsAvailable:boolean};
+type AgentSettings={guestDailyTokens:number;access:AgentAccess;modelReady:boolean;analyticsAvailable:boolean};
 
 const number=new Intl.NumberFormat('zh-CN');
 const actionLabels:Record<string,string>={matched:'匹配到目标',ambiguous:'待访客选择',unmatched:'未匹配到目标'};
@@ -153,6 +153,7 @@ function Conversations(){
 function AgentControls(){
  const [settings,setSettings]=useState<AgentSettings|null>(null);
  const [selection,setSelection]=useState<AgentAccess>('off');
+ const [limit,setLimit]=useState('20000');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [saved,setSaved]=useState(false);
@@ -162,6 +163,7 @@ function AgentControls(){
   void adminData<AgentSettings>('agent-settings',{signal:request.signal}).then(data=>{
    setSettings(data);
    setSelection(data.access);
+   setLimit(String(data.guestDailyTokens));
   },error=>{if(!request.signal.aborted)setError(error.message);});
   return()=>request.abort();
  },[]);
@@ -172,10 +174,11 @@ function AgentControls(){
   setError('');
   try{
    const data=await adminData<AgentSettings>('agent-settings',{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access:selection}),
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access:selection,guestDailyTokens:Number(limit)}),
    });
    setSettings(data);
    setSelection(data.access);
+   setLimit(String(data.guestDailyTokens));
    setSaved(true);
   }catch(error){setError(error instanceof Error?error.message:'保存失败，请稍后重试。');}
   finally{setBusy(false);}
@@ -193,9 +196,11 @@ function AgentControls(){
      <option value="campus">仅北邮校园网开放</option>
      <option value="off">全站关闭</option>
     </select></label>
-    <button type="submit" disabled={busy||selection===settings.access}>{busy?'正在保存…':'保存设置'}</button>
+    <label>访客每日 Token 额度 <input type="number" min={0} max={100000000} step={1} required
+      value={limit} disabled={busy} onChange={e=>{setLimit(e.target.value);setSaved(false);}}/></label>
+    <button type="submit" disabled={busy||(selection===settings.access&&Number(limit)===settings.guestDailyTokens)}>{busy?'正在保存…':'保存设置'}</button>
    </form>
-   <p>登录后按账号累计 Token，管理员可在「用户组权限」配置每日额度。</p>
+   <p>访客额度按北京时间每日零点重置，设为 0 可暂停访客模型调用。登录后按账号累计 Token，管理员可在「用户组权限」配置每日额度。</p>
    <p>{settings.analyticsAvailable?'访问统计已开放，由访客自行选择。':'访问统计暂未开放。'}</p>
   </>:!error&&<p role="status">正在载入设置…</p>}
   {saved&&<p role="status">已保存。</p>}

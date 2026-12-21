@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,9 +31,12 @@ class GuideRuns {
     private final ObjectMapper json;
     private final Clock clock;
     private final boolean enabled;
+    private final StringRedisTemplate redis;
 
     GuideRuns(JdbcTemplate db, Members members, OriginPolicy origin, ObjectMapper json, Clock clock,
-              @Value("${GUIDE_TRIP_ENABLED:true}") boolean enabled) {
+              @Value("${GUIDE_TRIP_ENABLED:true}") boolean enabled,
+              StringRedisTemplate redis) {
+        this.redis = redis;
         this.db=db;
         this.members=members;
         this.origin=origin;
@@ -58,26 +62,47 @@ class GuideRuns {
               q.matches("(?s).*(旅游规划|旅行规划|实地旅行|规划.{0,8}(出行|旅行|旅游|行程)|旅行计划|旅游计划|行程规划|出游计划|实地出行|安排.{0,8}(行程|旅行|旅游)|旅游攻略|机票.{0,10}酒店|酒店.{0,10}机票|从.{1,8}(飞|到|去).{1,14}[一二两三四五六七八九十0-9]天|想去.{1,12}(旅游|玩)|去.{1,10}玩.{0,4}天|[一二两三四五六七0-9]日游).*"));
     }
 
+    // Guest keys include the browser identity and tab session, never a member ID.
+    record Temporary(Summary run, Trip trip, Trip pending) {}
+    private String guestKey(String uid, UUID id) {
+        return "guide:temporary:" + uid + ":" + id;
+    }
+
+    private Temporary temporary(String uid, UUID id) {
+        String raw = redis.opsForValue().get(guestKey(uid, id));
+        if (raw == null) throw conflict("临时行程已过期，请重新规划。");
+        return json.readValue(raw, Temporary.class);
+    }
+
     Attempt start(String uid,Request req){
         if(!enabled)throw conflict("旅游规划暂未开放。");
         UUID id=req.runId()==null?UUID.randomUUID():req.runId();
         var params=new HashMap<String,String>();
-        var previous=req.runId()==null?null:read(uid,id);
+        boolean guest = GuestAccess.isGuest(uid);
+        if (guest) uid += ":" + req.session();
+        Temporary snapshot = guest && req.runId()!=null ? temporary(uid,id) : null;
+        var previous=req.runId()==null?null:snapshot==null?read(uid,id):new Detail(snapshot.run(),snapshot.trip());
         boolean editing=previous!=null&&previous.trip()!=null&&!previous.trip().items().isEmpty();
         long version=previous==null?0:previous.run().updatedAt();
         if(req.runVersion()!=null && req.runVersion()!=version)throw conflict("规划已更新，请重新打开后再试。");
         if(previous!=null&&previous.trip()!=null)params.putAll(previous.trip().params());
         if(editing){
-            var pending=db.queryForObject("SELECT pending_detail FROM guide_run WHERE id=? AND member_id=?",
-                String.class,id.toString(),uid);
+            Trip pending;
+            if (guest) {
+                pending = snapshot.pending();
+            } else {
+                String raw = db.queryForObject("SELECT pending_detail FROM guide_run WHERE id=? AND member_id=?",
+                    String.class,id.toString(),uid);
+                pending = raw == null ? null : json.readValue(raw,Trip.class);
+            }
             // A pending trip is a complete snapshot. A missing condition may have been withdrawn.
             if(pending!=null){
                 params.clear();
-                params.putAll(json.readValue(pending,Trip.class).params());
+                params.putAll(pending.params());
             }
             params.put("_editing","1");
         }
-        if(req.conversationId()!=null)params.put("_interactive","1");
+        if(guest || req.conversationId()!=null)params.put("_interactive","1");
         if(req.options()!=null){
             for(var entry:req.options().entrySet()){
                 String key=entry.getKey(),value=entry.getValue();
@@ -92,6 +117,7 @@ class GuideRuns {
                 }
             }
         }
+        if (guest) return new Attempt(uid,id,req.id(),new TripInput(params,editing?previous.trip():null),version,editing);
         if(previous==null){
             db.update("INSERT INTO guide_run(id,member_id,skill,attempt,status,summary,updated_at) VALUES(?,?,'trip',?,'running','旅游规划',?)",
                 id.toString(),uid,req.id().toString(),clock.millis());
@@ -108,7 +134,7 @@ class GuideRuns {
     }
 
     void fail(Attempt attempt,boolean cancelled){
-        if(attempt.editing())return;
+        if(GuestAccess.isGuest(attempt.uid()) || attempt.editing())return;
         db.update("UPDATE guide_run SET status=? WHERE member_id=? AND id=? AND attempt=? AND status='running'",
             cancelled?"cancelled":"failed",attempt.uid(),attempt.id().toString(),attempt.token().toString());
     }
@@ -156,6 +182,20 @@ class GuideRuns {
             last=item.day();
             end=item.end();
         }
+    }
+
+    Summary saveTemporary(Attempt attempt, Trip trip) {
+        validate(trip);
+        var options = new LinkedHashMap<>(trip.params());
+        options.keySet().retainAll(OPTIONS);
+        var run = new Summary(attempt.id().toString(), "trip", trip.status(), trip.summary(),
+                Math.max(clock.millis(), attempt.version()+1), options);
+        boolean keep = attempt.editing() && trip.items().isEmpty();
+        var snapshot = new Temporary(run, keep ? attempt.input().previous() : trip,
+                keep && "waiting".equals(trip.status()) ? trip : null);
+        redis.opsForValue().set(guestKey(attempt.uid(), attempt.id()), json.writeValueAsString(snapshot),
+                java.time.Duration.ofHours(2));
+        return run;
     }
 
     // Called inside GuideGate.finish, after the final consent check and before quota settlement.

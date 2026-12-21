@@ -4,7 +4,9 @@
 
 ---
 
-[Try NeoCraft online](https://cr.salmon-isle.com)
+[Try NeoCraft online](https://cr.salmon-isle.com) · [v0.5.0 release and rollout notes (Chinese)](docs/v0.5.0.md)
+
+Guests can browse public posts, chat and plan trips. Their daily allowance defaults to 20,000 tokens and stays separate from account usage. On iOS, open the site in Safari and choose Share → Add to Home Screen to launch **NewCraft** from the Neo icon.
 
 **NeoCraft** is a community for exploring cultures around the world with an AI guide.
 
@@ -55,7 +57,7 @@ cp -n infra/.env.example infra/.env
 docker compose -f infra/compose.yml up -d --build --wait --wait-timeout 600
 ```
 
-The example configuration uses a mock model and requires no API key. Open the [local site](http://localhost:5280/) and register an account. The default port is 5280. Set `SITE_PORT` to change it.
+The example configuration uses a mock model and requires no API key. Open the [local site](http://localhost:5280/) to browse as a guest. Fresh installations include regions only. To load the official article fixtures, include the optional [test overlay](infra/compose.test.yml) on first startup with an empty test database. The default port is 5280. Set `SITE_PORT` to change it.
 
 ## License
 

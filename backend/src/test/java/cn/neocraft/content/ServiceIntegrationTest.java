@@ -41,7 +41,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
 
 @SpringBootTest(classes = App.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "site.content-root=${IT_CONTENT_ROOT:../.tools/v031/itest-content}", "site.timeout-ms=3500", "site.origin=http://localhost:5280",
+        "site.content-seed=../test/content-data", "site.content-root=${IT_CONTENT_ROOT:../.tools/v031/itest-content}", "site.timeout-ms=3500", "site.origin=http://localhost:5280",
         "site.demo-events=false", "site.trusted-proxy=127.0.0.1/32"
 })
 @EnabledIfEnvironmentVariable(named = "RUN_SERVICE_IT", matches = "1")
@@ -190,6 +190,40 @@ class ServiceIntegrationTest {
         var daily = (List<?>) operations.stats(7).get("tokenDaily");
         return daily.stream().map(value -> (Map<?, ?>) value).filter(row -> "chat".equals(row.get("purpose")))
                 .mapToLong(row -> (long) row.get("inputTokens") + (long) row.get("outputTokens")).sum();
+    }
+
+    @Test
+    void guestQuotaIsSeparateAndRequiresConsent() throws Exception {
+        assertEquals(200,send("/api/posts/feed","GET",null,null,null).statusCode());
+        assertEquals(200,send("/api/posts/about","GET",null,null,null).statusCode());
+        assertEquals(401,send("/api/posts/mine","GET",null,null,null).statusCode());
+        assertEquals(401,send("/api/guide/conversations","GET",null,null,null).statusCode());
+        assertEquals(401,send("/api/posts","POST",Map.of(),null,null).statusCode());
+        var visitor = send("/api/visitor","GET",null,null,null);
+        String cookie = visitor.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
+        String policy = json.readTree(visitor.body()).get("policy").asString();
+        String path = "/api/guide/chat";
+        var message = chat(UUID.randomUUID(),"你好");
+        assertEquals(403,send(path,"POST",message,cookie,null).statusCode());
+        var agreement = send("/api/visitor/agreement","POST",Map.of("agreementAccepted",true,"policy",policy),cookie,null);
+        assertEquals(200,agreement.statusCode(),agreement.body());
+        cookie += "; " + agreement.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
+        var cloud = new java.util.HashMap<>(message);
+        cloud.put("conversationId",UUID.randomUUID());
+        assertEquals(403,send(path,"POST",cloud,cookie,null).statusCode());
+        var member = register();
+        var reply = send(path,"POST",message,cookie,null);
+        assertEquals(200,reply.statusCode(),reply.body());
+        assertEquals(19900,json.readTree(reply.body()).get("remaining").asInt());
+        assertEquals(409,send(path,"POST",message,cookie,null).statusCode());
+        try {
+            db.sql("UPDATE guide_settings SET guest_daily_tokens=100 WHERE id=1").update();
+            assertEquals(429,send(path,"POST",chat(UUID.randomUUID(),"你好"),cookie,null).statusCode());
+            var balance = send("/api/guide/quota","GET",null,member.cookie+"; "+cookie,null);
+            assertEquals(20000,json.readTree(balance.body()).get("remaining").asInt());
+        } finally {
+            db.sql("UPDATE guide_settings SET guest_daily_tokens=20000 WHERE id=1").update();
+        }
     }
 
     @Test

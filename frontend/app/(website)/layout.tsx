@@ -19,6 +19,8 @@ import FocusMode from '@/components/site/focus-mode';
 
 export const metadata: Metadata = {
   title: 'NeoCraft',
+  applicationName: 'NewCraft',
+  appleWebApp: {capable: true, title: 'NewCraft', statusBarStyle: 'default'},
   description: '造就多元文化新日常 / Craft a new everyday',
 };
 

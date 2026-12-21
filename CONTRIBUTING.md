@@ -38,7 +38,7 @@ curl.exe -fsS http://localhost:5280/api/healthz
 curl.exe -fsS http://localhost:5280/api/healthz/guide
 ```
 
-Register on the [local site](http://localhost:5280/). Nginx routes pages to Next.js and `/api/` to Spring Boot. If you change ports, update `SITE_PORT` and `SITE_ORIGIN` together. Use the same scheme, hostname, and port in your browser.
+Browse the [local site](http://localhost:5280/) as a guest or register to test account features. New databases start with regional metadata only. To import the article fixtures into an isolated empty test database, start with both `-f infra/compose.yml -f infra/compose.test.yml` in the command above. Keep the test overlay off production. Nginx routes pages to Next.js and `/api/` to Spring Boot. If you change ports, update `SITE_PORT` and `SITE_ORIGIN` together. Use the same scheme, hostname, and port in your browser.
 
 - Rebuild affected services after code changes. For example, run `docker compose -f infra/compose.yml up -d --build --wait frontend backend nginx`.
 - Run `docker compose -f infra/compose.yml logs --tail 80` to inspect logs and `docker compose -f infra/compose.yml stop` to stop services.
@@ -124,7 +124,7 @@ Flyway V17 adds private trip runs. V18 adds conversations, exchanges, post visit
 | `frontend/app`, `frontend/components/site` | Main site, map, reader, and admin UI. Consult the installed Next.js documentation in `frontend/node_modules/next/dist/docs/` before editing. Close-up terrain tiles come from `terrain-v022`. Base maps and place names come from `terrain-v023`. |
 | `backend/src/main/java/cn/neocraft` | Accounts, content, community, game, guide, and quotas. Check identity and visibility on the server. Verify revisions before updating records. |
 | `agent/guide_agent` | FastAPI retrieval, navigation, and model adapters. Test timeouts, cancellation, malformed responses, and usage accounting. |
-| `content-data` | Seed articles, sources, media, and checksums for the initial import. Publish changes to existing content through the admin portal. |
+| `test/content-data` | Official test articles, sources, media, and checksums for the initial import. Publish changes to existing content through the admin portal. |
 | `infra`, `tests` | Deployment configuration and cross-service acceptance tests. |
 
 Add schema changes as the next available Flyway migration in `backend/src/main/resources/db/migration/`. Leave applied migrations intact. Verify initialization on an empty database, upgrades from the previous version, and access for existing accounts.
@@ -220,6 +220,7 @@ node tests/game.mjs
 | --- | --- |
 | Map, reader, and publishing | `browser.mjs`. Set `TEST_ADMIN_USER` and `TEST_ADMIN_PASSWORD`. Check map navigation, browser history, previews, and publication conflicts. |
 | Accounts and community | `account.mjs`, `community.mjs`, `social.mjs`. Verify visibility, comment links, and notification deduplication. Set `TEST_OFFICIAL_UID` if needed. |
+| Guest access | Run `tests/guest.mjs` with the test overlay and mock planner. Check browser consent, private endpoints, temporary trips and the app manifest. |
 | Guide | `companion.mjs`, `exploration.mjs`, `exploration-browser.mjs`, `guide-history.mjs`, `guide-retry.mjs`. Check cross-post sources, consent, history isolation, and retries. |
 | Neo | `neo.mjs`, `neo-cloud.mjs`, `neo-idle.mjs`. Check planning, cross-device history, replay, deletion, and idle sessions on a mock site. |
 | Permissions and quotas | `acceptance.mjs`. Configure the `_USER` and `_PASSWORD` variables for `TEST_EDITOR`, `TEST_PUBLISHER`, and `TEST_OPERATOR` as needed. Use `--quota-only` for quota tests alone. |
@@ -286,6 +287,6 @@ Original contributions are subject to the [project license](LICENSE). Preserve s
 
 ### Third-party materials
 
-- See the [map credits](frontend/public/data/terrain-v023/credits.txt) and [Noto Sans SC license](frontend/public/fonts/OFL-Noto-Sans-SC.txt). Seed posts include image sources and licensing details.
+- See the [map credits](frontend/public/data/terrain-v023/credits.txt) and [Noto Sans SC license](frontend/public/fonts/OFL-Noto-Sans-SC.txt). Test posts include image sources and licensing details.
 - Zundamon (ずんだもん) comes from the Tohoku Zunko and Zundamon Project. Illustration by 坂本アヒル. Modeling by Live2D Inc. See the [character guidelines](https://zunko.jp/guideline.html) for the retired character.
 - See the licenses for [Cubism Core](frontend/vendor/Cubism-Core-LICENSE.txt), [Cubism Framework](frontend/vendor/cubism-framework.LICENSE.md), and [shadcn](frontend/vendor/shadcn-tailwind-4.13.0.LICENSE.md).

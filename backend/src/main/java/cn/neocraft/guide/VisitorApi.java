@@ -8,6 +8,7 @@ import cn.neocraft.visitor.NetworkProfile.Client;
 import cn.neocraft.visitor.PrivacyStore;
 import cn.neocraft.visitor.PrivacyStore.Visitor;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +28,7 @@ import static org.springframework.http.HttpStatus.CONTENT_TOO_LARGE;
 @RestController
 public class VisitorApi {
     private final Members members;
+    private final GuestAccess guests;
     private final PrivacyStore privacy;
     private final OperationsStore operations;
     private final GuideGate gate;
@@ -42,9 +44,10 @@ public class VisitorApi {
 
     private final GuideHistory history;
 
-    public VisitorApi(GuideHistory history, Exploration exploration, Members members, PrivacyStore privacy, OperationsStore operations, GuideGate gate, GuideService guide,
+    public VisitorApi(GuestAccess guests, GuideHistory history, Exploration exploration, Members members, PrivacyStore privacy, OperationsStore operations, GuideGate gate, GuideService guide,
                       GuideRegistry registry, AgentClient agent, NetworkProfile networks, OriginPolicy origin,
                       ObjectMapper json, @Value("${site.controller}") String controller, @Value("${site.contact}") String contact) {
+        this.guests = guests;
         this.history=history;
         this.members = members;
         this.privacy = privacy;
@@ -62,8 +65,35 @@ public class VisitorApi {
     }
 
     @GetMapping("/api/visitor")
-    Preferences get(HttpServletRequest request) {
-        return view(members.current(request).map(m -> privacy.forMember(m.id())).orElse(null), networks.identify(request), agent.status());
+    Preferences get(HttpServletRequest request, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "private, no-store");
+        var status = agent.status();
+        var member = members.current(request);
+        Visitor visitor = member.isPresent() ? privacy.forMember(member.get().id())
+                : guests.resolve(request, response, privacy.policy(status.providerId()));
+        return view(visitor, networks.identify(request), status);
+    }
+
+    @PostMapping(path = "/api/visitor/agreement", consumes = MediaType.APPLICATION_JSON_VALUE)
+    Preferences agree(HttpServletRequest request, HttpServletResponse response, @RequestBody Renewal input) {
+        origin.require(request);
+        var status = agent.status();
+        if (members.current(request).isPresent() || !Boolean.TRUE.equals(input.agreementAccepted())
+                || !privacy.policy(status.providerId()).equals(input.policy())) throw bad("请确认当前版本的 AI 服务协议");
+        return view(guests.accept(request, response, input.policy()), networks.identify(request), status);
+    }
+
+    private record Caller(String id, int limit, Visitor visitor, boolean guest) {}
+
+    private Caller caller(HttpServletRequest request) {
+        var member = members.current(request);
+        if (member.isPresent()) {
+            if ("guest".equals(request.getHeader("X-Neo-Mode"))) throw bad("登录状态已变更，请刷新页面");
+            String id = member.get().id();
+            return new Caller(id, members.policy(id).dailyTokens(), privacy.forMember(id), false);
+        }
+        var guest = guests.resolve(request, null, privacy.policy(agent.status().providerId()));
+        return new Caller(guest.id(), gate.guestLimit(), guest, true);
     }
 
     @PostMapping(path = "/api/account/agreement", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -101,34 +131,35 @@ public class VisitorApi {
     ResponseEntity<?> reply(HttpServletRequest request) throws IOException {
         origin.require(request);
         Request chat = body(request, Request.class);
-        var member = members.require(request);
-        return guide.reply(member.id(), members.policy(member.id()).dailyTokens(), chat, privacy.forMember(member.id()), networks.identify(request));
+        var who = caller(request);
+        if (who.guest() && chat.conversationId() != null) throw new ResponseStatusException(FORBIDDEN, "请先登录");
+        return guide.reply(who.id(), who.limit(), chat, who.visitor(), networks.identify(request));
     }
 
     @PostMapping(path="/api/guide/visit",consumes=MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Void> visit(HttpServletRequest request) throws IOException {
         origin.require(request);
-        var member=members.require(request);
+        var member=caller(request);
         var status=agent.status();
         if(!gate.access(status,networks.identify(request)).enabled()) throw new ResponseStatusException(FORBIDDEN);
-        gate.initialConsent(privacy.forMember(member.id()),privacy.policy(status.providerId()));
+        gate.initialConsent(member.visitor(),privacy.policy(status.providerId()));
         var visit=body(request,Exploration.Visit.class);
         exploration.visit(member.id(),visit);
-        history.visit(member.id(),visit.postId());
+        if (!member.guest()) history.visit(member.id(),visit.postId());
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/api/guide/quota")
     ResponseEntity<?> balance(HttpServletRequest request) {
-        var member = members.require(request);
+        var member = caller(request);
         return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
-                .body(guide.balance(member.id(), members.policy(member.id()).dailyTokens()));
+                .body(guide.balance(member.id(), member.limit()));
     }
 
     @DeleteMapping("/api/guide/chat/{id}")
     ResponseEntity<Void> cancel(HttpServletRequest request, @PathVariable UUID id) {
         origin.require(request);
-        guide.cancelRequest(privacy.forMember(members.require(request).id()), id);
+        guide.cancelRequest(caller(request).visitor(), id);
         return ResponseEntity.noContent().build();
     }
 

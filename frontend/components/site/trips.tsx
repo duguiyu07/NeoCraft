@@ -7,7 +7,7 @@ import {useRouter} from 'next/navigation';
 
 const statuses={waiting:'待补充',running:'查询中',done:'已完成',draft:'待核实',failed:'失败',cancelled:'已取消'};
 export type Run={id:string;skill:string;status:keyof typeof statuses;summary:string;updatedAt:number;options?:Record<string,string>};
-type Trip={
+export type Trip={
   params:Record<string,string>;
   items:{day:number;start:string;end:string;title:string;cost?:number;source?:number;detail?:string;point?:[number,number]}[];
   weather?:{day:number;text:string;source:number}[];

@@ -1,4 +1,4 @@
-// Editorial prompts and photo credits from content-data/post/<slug>/seed-v1.md
+// Editorial prompts and photo credits from test/content-data/post/<slug>/seed-v1.md
 export const stories = [
   {
     "slug": "miao-batik",

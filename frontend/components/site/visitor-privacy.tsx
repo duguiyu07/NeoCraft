@@ -12,6 +12,7 @@ type Preferences=Choice&{chosen:boolean;enabled:boolean;agentNotice:string|null;
 type VisitContext={
  preferences:Preferences|null;
  refreshPreferences:()=>void;
+ acceptGuest:()=>Promise<void>;
  record:(kind:'map_action'|'ai_action',label:string)=>void;
 };
 const Context=createContext<VisitContext|null>(null);
@@ -56,7 +57,6 @@ export default function VisitorPrivacy({children}:{children:ReactNode}){
  },[apply]);
 
  useEffect(()=>{
-  if(!user)return;
   const request=new AbortController();
   refreshSignal.current=request.signal;
   refresh(request.signal);
@@ -92,7 +92,15 @@ export default function VisitorPrivacy({children}:{children:ReactNode}){
   if(latest.current?.analytics&&latest.current.analyticsAvailable)recordEvent(kind,label);
  },[]);
 
- if (preferences?.enabled && !preferences.chosen) {
+ async function acceptGuest(){
+  if(user||!preferences)throw Error('请刷新页面后重试');
+  const next=await communityRequest<Preferences>('/api/visitor/agreement',{method:'POST',
+   body:JSON.stringify({agreementAccepted:true,policy:preferences.policy})});
+  sequence.current++;
+  apply(next);
+ }
+
+ if (user && preferences?.enabled && !preferences.chosen) {
   return <main className="community-page account-entry">
     <form className="community-form-panel" onSubmit={async event=>{
       event.preventDefault();
@@ -114,5 +122,5 @@ export default function VisitorPrivacy({children}:{children:ReactNode}){
     </form>
   </main>;
  }
- return <Context.Provider value={{preferences,refreshPreferences,record}}>{children}</Context.Provider>;
+ return <Context.Provider value={{preferences,refreshPreferences,record,acceptGuest}}>{children}</Context.Provider>;
 }

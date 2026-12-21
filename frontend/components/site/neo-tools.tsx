@@ -21,7 +21,7 @@ function Panel({title,close,children}:{title:string;close:()=>void;children:Reac
   </dialog>;
 }
 
-export function PostPicker({value,apply,close}:{value:Reference[];apply:(items:Reference[])=>void;close:()=>void}){
+export function PostPicker({value,apply,close,catalog}:{catalog?:Reference[];value:Reference[];apply:(items:Reference[])=>void;close:()=>void}){
   const [source,tab]=useState<keyof typeof tabs>('bookmarked');
   const [q,search]=useState('');
   const [chosen,select]=useState(value);
@@ -33,6 +33,13 @@ export function PostPicker({value,apply,close}:{value:Reference[];apply:(items:R
   useEffect(()=>{
     const controller=new AbortController();
     const timer=setTimeout(async()=>{
+      if(catalog){
+        const matches=catalog.filter(item=>item.title.toLowerCase().includes(q.trim().toLowerCase()));
+        set(matches.slice(0,(page+1)*24));
+        next(matches.length>(page+1)*24);
+        report(matches.length?'':'没有匹配的公开贴文');
+        return;
+      }
       report('加载中…');
       const params=new URLSearchParams({source,q:q.trim(),page:String(page)});
       try{
@@ -45,7 +52,7 @@ export function PostPicker({value,apply,close}:{value:Reference[];apply:(items:R
       }catch{if(!controller.signal.aborted)report('读取失败，请重试');}
     },q?240:0);
     return ()=>{clearTimeout(timer);controller.abort();};
-  },[source,q,page,rev]);
+  },[source,q,page,rev,catalog]);
   function reset(){advance(0);set([]);next(false);report('加载中…');}
   const ids=new Set(chosen.map(item=>item.id));
   const visible=new Set(cards.map(item=>item.id));
@@ -53,9 +60,9 @@ export function PostPicker({value,apply,close}:{value:Reference[];apply:(items:R
   const some=cards.some(item=>ids.has(item.id));
   return <Panel title="贴文引用" close={close}>
     <div className="neo-picker-bar">
-      <nav>{(Object.keys(tabs) as (keyof typeof tabs)[]).map(key=><button key={key} aria-pressed={source===key}
+      <nav>{catalog?<strong>公开贴文</strong>:(Object.keys(tabs) as (keyof typeof tabs)[]).map(key=><button key={key} aria-pressed={source===key}
         onClick={()=>{if(key!==source){tab(key);search('');reset();}}}>{tabs[key]}</button>)}</nav>
-      <label><Search size={16}/><input aria-label="搜索贴文" value={q} placeholder={'搜索'+tabs[source]+'的贴文'} maxLength={100}
+      <label><Search size={16}/><input aria-label="搜索贴文" value={q} placeholder={catalog?'搜索公开贴文':'搜索'+tabs[source]+'的贴文'} maxLength={100}
         onChange={e=>{search(e.target.value);reset();}}/></label>
       {source==='history'&&<button onClick={async()=>{
         if(!confirm('清空账号的浏览历史？已发送的引用会保留。'))return;
@@ -70,7 +77,7 @@ export function PostPicker({value,apply,close}:{value:Reference[];apply:(items:R
           onClick={()=>select(checked?chosen.filter(o=>o.id!==item.id):[...chosen,item])}>
           <span className="neo-thumbnail">{src?<Image src={src} alt="" fill unoptimized/>:<NotebookTabs size={42}/>}
           <i>{checked&&<Check size={16}/>}</i></span>
-          <strong>{item.title}</strong><small>{item.author}<Heart size={13}/>{item.likes}</small>
+          <strong>{item.title}</strong>{!catalog&&<small>{item.author}<Heart size={13}/>{item.likes}</small>}
         </button>;
       })}</div>
       {status&&<p role="status">{status}{status.includes('失败')&&<button onClick={()=>reload(n=>n+1)}>重试</button>}</p>}

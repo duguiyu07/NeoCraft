@@ -79,11 +79,11 @@ public class OperationsApi {
 
     @PostMapping(path = "/admin/api/agent-settings", consumes = MediaType.APPLICATION_JSON_VALUE)
     GuideGate.Settings settings(@RequestBody Mode mode) {
-        gate.save(mode.access());
+        gate.save(mode.access(), mode.guestDailyTokens());
         guide.cancelForMode(gate.mode(false));
         return gate.settings();
     }
 
-    record Mode(String access) {}
+    record Mode(String access, Integer guestDailyTokens) {}
 }
 

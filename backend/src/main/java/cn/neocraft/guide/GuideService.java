@@ -187,7 +187,10 @@ public class GuideService {
             var saved = replyContent(plan, answer, run, skipped);
             Access finalAccess = gate.finish(visitor, agent.status(), policy, client, request, answer, reservation, () -> call.cancelled,
                 () -> {
-                    if (run != null) saved.put("run", runs.save(run, answer.trip()));
+                    if (run != null && GuestAccess.isGuest(uid)) {
+                        saved.put("run", runs.saveTemporary(run, answer.trip()));
+                        saved.put("temporaryTrip", answer.trip());
+                    } else if (run != null) saved.put("run", runs.save(run, answer.trip()));
                     history.finish(request, saved);
                 });
             if (!finalAccess.enabled()) {
@@ -201,9 +204,12 @@ public class GuideService {
             outcome = "quota";
             event(visitor, request, "quota_block", "daily", client);
             long reset = reservation.day().resetAt();
+            String notice = GuestAccess.isGuest(uid)
+                    ? (limit == 0 ? "访客 AI 额度暂未开放，请登录使用账号额度。" : "今日访客额度不足，北京时间零点恢复。登录后可使用账号独立额度。")
+                    : (limit == 0 ? "当前用户组未开放模型额度。" : "今日 Token 不足，请缩短对话或等待北京时间零点重置。");
             return ResponseEntity.status(429).header("X-Trace-Id", trace.toString())
                     .header("Retry-After", Long.toString(Math.max(1, (reset - started + 999) / 1000)))
-                    .body(Map.of("error", limit == 0 ? "当前用户组未开放模型额度。" : "今日 Token 不足，请缩短对话或等待北京时间零点重置。",
+                    .body(Map.of("error", notice,
                             "limit", limit, "remaining", quota.remaining(reservation), "resetAt", reset));
         } catch (AgentClient.ProviderChanged error) {
             outcome = "provider_changed";

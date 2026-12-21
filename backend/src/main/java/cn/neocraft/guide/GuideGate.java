@@ -46,9 +46,15 @@ public class GuideGate {
         return stored == null ? defaultAccess : stored;
     }
 
-    void save(String mode) {
+    int guestLimit() {
+        return db.queryForObject("SELECT guest_daily_tokens FROM guide_settings WHERE id=1", Integer.class);
+    }
+
+    void save(String mode, Integer guestLimit) {
         if (mode == null || !MODES.contains(mode)) throw bad("开放范围无效");
-        db.update("UPDATE guide_settings SET access_mode = ? WHERE id = 1", mode);
+        if (guestLimit != null && (guestLimit < 0 || guestLimit > 100_000_000)) throw bad("访客每日额度无效");
+        db.update("UPDATE guide_settings SET access_mode=?, guest_daily_tokens=COALESCE(?,guest_daily_tokens) WHERE id=1",
+                mode, guestLimit);
     }
 
     static Access access(String mode, boolean ready, boolean campus) {
@@ -74,7 +80,7 @@ public class GuideGate {
                          RedisQuota.Reservation reservation, java.util.function.BooleanSupplier cancelled, Runnable persist) {
         Access access = access(mode(true), status.ready(), client.campus());
         if (!access.enabled()) return access;
-        Visitor latest = privacy.lock(started.id());
+        Visitor latest = GuestAccess.isGuest(started.id()) ? started : privacy.lock(started.id());
         if (cancelled.getAsBoolean() || latest == null || latest.aiRev() != started.aiRev()
                 || !latest.permitsAi(policy) || !privacy.policy(status.providerId()).equals(policy)) {
             return new Access(false, 403, "此对话已停止，请检查当前 AI 授权");
@@ -101,9 +107,9 @@ public class GuideGate {
     }
 
     Settings settings() {
-        return new Settings(mode(false), agent.status().ready(), operations.enabled());
+        return new Settings(mode(false), agent.status().ready(), operations.enabled(), guestLimit());
     }
 
-    public record Settings(String access, boolean modelReady, boolean analyticsAvailable) {}
+    public record Settings(String access, boolean modelReady, boolean analyticsAvailable, int guestDailyTokens) {}
 }
 

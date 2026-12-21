@@ -45,8 +45,8 @@ mybatis:
     arg-name-based-constructor-auto-mapping: true
 
 site:
-  content-root: ${CONTENT_ROOT:../content-data}
-  content-seed: ${CONTENT_SEED:../content-data}
+  content-root: ${CONTENT_ROOT:../.tools/runtime-content}
+  content-seed: ${CONTENT_SEED:}
   geocoder-url: "${NEOCRAFT_GEOCODER_URL:https://photon.komoot.io}"
   origin: ${SITE_ORIGIN:http://localhost:5280}
   trusted-proxy: "${GUIDE_TRUSTED_PROXY:}"

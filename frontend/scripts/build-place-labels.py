@@ -69,7 +69,7 @@ def tile_key(longitude, latitude):
     return x, y
 
 
-provinces = json.loads((PROJECT / "content-data" / "provinces.json").read_text(encoding="utf-8"))
+provinces = json.loads((PROJECT / "test" / "content-data" / "provinces.json").read_text(encoding="utf-8"))
 world = list(country_labels())
 province_labels = [label(*item["coordinates"], 1, item["name"]) for item in provinces]
 world.extend((0, point) for point in province_labels)

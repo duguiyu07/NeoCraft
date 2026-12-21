@@ -1,4 +1,4 @@
-// Photo metadata from content-data/post/<slug>/seed-v1.md. Originals remain in the article.
+// Photo metadata from test/content-data/post/<slug>/seed-v1.md. Originals remain in the article.
 export const photos = [
   {
     "slug": "jingju",

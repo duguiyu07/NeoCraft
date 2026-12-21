@@ -72,7 +72,7 @@ try{
   }
   const {act,qa,qb,qc,path}=await setup();
   await expect(anonymous.request.get(path,{params:qa}),401);
-  await expect(anonymous.request.get('/api/cine-works'),401);
+  await expect(anonymous.request.get('/api/cine-works'));
   await act(c,qc,'generate',null,403);
   await act(c,qa,'generate',null,409);
   const x=await enter(a);
@@ -113,8 +113,8 @@ try{
   assert((await listing.json()).some(item=>item.id===id));
   assert.deepEqual(await expect(guest.request.get('/api/cine-works?page=1&q=KATAZOME')),[]);
   await expect(guest.request.get('/api/cine-works?page=-1'),400);
-  await expect(anonymous.request.get(url),401);
-  await expect(anonymous.request.get(url+'/picture/0'),401);
+  assert.deepEqual(await expect(anonymous.request.get(url)),await expect(guest.request.get(url)));
+  assert.equal((await anonymous.request.get(url+'/picture/0')).status(),200);
   const work=await expect(guest.request.get(url));
   assert.deepEqual(work.card,draft.card);
   assert.doesNotMatch(JSON.stringify(work),/私密|member|passport|projectId|feedback|goal|minutes|revision/);

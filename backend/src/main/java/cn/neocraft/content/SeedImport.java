@@ -40,7 +40,7 @@ public class SeedImport implements ApplicationRunner {
         this.content = content;
         this.json = json;
         this.clock = clock;
-        this.seed = Path.of(seed).toAbsolutePath().normalize();
+        this.seed = seed.isBlank() ? null : Path.of(seed).toAbsolutePath().normalize();
     }
 
     public boolean ready() {
@@ -50,6 +50,14 @@ public class SeedImport implements ApplicationRunner {
     @Override
     @Transactional(rollbackFor = IOException.class)
     public void run(ApplicationArguments arguments) throws IOException {
+        if (seed == null) {
+            if (Boolean.FALSE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM province)", Boolean.class))) {
+                var resource = new org.springframework.core.io.ClassPathResource("provinces.json");
+                provinces(resource.getContentAsByteArray());
+            }
+            afterCommit();
+            return;
+        }
         byte[] index = Files.readAllBytes(seed.resolve("dataset.json"));
         Dataset dataset = json.readValue(index, Dataset.class);
         String checksum = ContentStorage.hash(index);
@@ -58,6 +66,9 @@ public class SeedImport implements ApplicationRunner {
         if (!existing.isEmpty() && !checksum.equals(existing.getFirst())) {
             throw new IOException("Seed manifest changed without a new version");
         }
+        if (existing.isEmpty() && !dataset.entries().isEmpty()
+                && db.queryForObject("SELECT EXISTS(SELECT 1 FROM content_item) OR EXISTS(SELECT 1 FROM community_post)", Boolean.class))
+            throw new IOException("Use an empty test database for article fixtures");
         for (var media : dataset.media().entrySet()) {
             String filename = "media/" + ContentStorage.asset("/api/media/" + media.getKey());
             storage.put(filename, Files.readAllBytes(seed.resolve(filename)), media.getValue());
@@ -70,16 +81,7 @@ public class SeedImport implements ApplicationRunner {
         }
 
         if (!dataset.provinces().equals("provinces.json")) throw new IOException("Unknown province manifest");
-        List<SeedProvince> provinces = json.readValue(Files.readAllBytes(seed.resolve(dataset.provinces())), new TypeReference<>() {});
-        for (SeedProvince p : provinces) {
-            MarkdownFiles.coordinates(p.coordinates());
-            db.update("""
-                    INSERT INTO province(code, name, full_name, longitude, latitude, intro)
-                    VALUES (?, ?, ?, ?, ?, ?) AS incoming
-                    ON DUPLICATE KEY UPDATE name = incoming.name, full_name = incoming.full_name, longitude = incoming.longitude,
-                        latitude = incoming.latitude, intro = incoming.intro
-                    """, p.id(), p.name(), p.fullName(), p.coordinates().getFirst(), p.coordinates().getLast(), p.intro());
-        }
+        provinces(Files.readAllBytes(seed.resolve(dataset.provinces())));
         // An optional sample dataset owns its own non-interactive account on a new installation.
         if (!dataset.entries().isEmpty()) {
             db.update("INSERT INTO member_account(username, username_key, password_hash, created_at) VALUES (?, ?, ?, ?)",
@@ -98,8 +100,21 @@ public class SeedImport implements ApplicationRunner {
         db.update("INSERT INTO import_dataset (version, manifest_sha256, imported_at) VALUES (?, ?, ?)",
                 dataset.version(), checksum, clock.millis());
         afterCommit();
-        LOG.info("Imported content dataset {} with {} provinces, {} articles and {} media files",
-                dataset.version(), provinces.size(), dataset.entries().size(), dataset.media().size());
+        LOG.info("Imported content dataset {} with {} articles and {} media files",
+                dataset.version(), dataset.entries().size(), dataset.media().size());
+    }
+
+    private void provinces(byte[] data) throws IOException {
+        List<SeedProvince> provinces = json.readValue(data, new TypeReference<>() {});
+        for (SeedProvince p : provinces) {
+            MarkdownFiles.coordinates(p.coordinates());
+            db.update("""
+                    INSERT INTO province(code, name, full_name, longitude, latitude, intro)
+                    VALUES (?, ?, ?, ?, ?, ?) AS incoming
+                    ON DUPLICATE KEY UPDATE name = incoming.name, full_name = incoming.full_name, longitude = incoming.longitude,
+                        latitude = incoming.latitude, intro = incoming.intro
+                    """, p.id(), p.name(), p.fullName(), p.coordinates().getFirst(), p.coordinates().getLast(), p.intro());
+        }
     }
 
     private void afterCommit() {

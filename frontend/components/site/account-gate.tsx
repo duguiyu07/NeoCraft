@@ -6,9 +6,9 @@ import VisitorPrivacy from './visitor-privacy';
 import {Agreement} from './agreement';
 import {useMember} from './member-session';
 
-export function AccountGate({children}: {children: ReactNode}) {
+export function AccountGate({children, allowGuest = false}: {children: ReactNode; allowGuest?: boolean}) {
   const {user, checking, error, retry} = useMember();
-  if (user) return <VisitorPrivacy key={user.id}>{children}</VisitorPrivacy>;
+  if (user || (allowGuest && !checking)) return <VisitorPrivacy key={user?.id ?? "guest"}>{children}</VisitorPrivacy>;
   return <main className="community-page account-entry">
     <div><h1>NeoCraft</h1>
       {checking || error ? <AccountLoading checking={checking} error={error} retry={retry}/> : <SignIn/>}

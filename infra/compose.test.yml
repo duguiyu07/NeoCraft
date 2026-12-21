@@ -1,0 +1,7 @@
+# Opt in on an isolated, empty database only.
+services:
+  backend:
+    environment:
+      CONTENT_SEED: /seed
+    volumes:
+      - ../test/content-data:/seed:ro

@@ -42,7 +42,7 @@ services:
     networks: [services]
 
   agent:
-    image: neocraft-agent:v0.4.1
+    image: neocraft-agent:v0.5.0
     volumes:
       - ../agent/models:/app/models:ro
     logging: *local-logging
@@ -70,7 +70,7 @@ services:
     networks: [services, agent_egress]
 
   backend:
-    image: neocraft-backend:v0.4.1
+    image: neocraft-backend:v0.5.0
     logging: *local-logging
     build:
       context: ..
@@ -84,7 +84,6 @@ services:
       REDIS_HOST: redis
       CONTENT_ROOT: /content
       NEOCRAFT_GEOCODER_URL: ${NEOCRAFT_GEOCODER_URL-https://photon.komoot.io}
-      CONTENT_SEED: /seed
       AGENT_URL: http://agent:8000
       AGENT_INTERNAL_KEY: ${AGENT_INTERNAL_KEY:-local-demo-agent-change-for-use-outside-compose}
       GUIDE_HMAC_KEY: ${GUIDE_HMAC_KEY:-local-demo-only-private-visitor-key}
@@ -108,7 +107,6 @@ services:
       redis:
         condition: service_healthy
     volumes:
-      - ../content-data:/seed:ro
       - content_volume:/content
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /api/healthz HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; read -r line <&3; [[ $$line == *' 200 '* ]]"]
@@ -119,7 +117,7 @@ services:
     networks: [services]
 
   frontend:
-    image: neocraft-frontend:v0.4.1
+    image: neocraft-frontend:v0.5.0
     logging: *local-logging
     build:
       context: ..

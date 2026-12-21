@@ -11,7 +11,7 @@
   </parent>
   <groupId>cn.neocraft</groupId>
   <artifactId>neocraft</artifactId>
-  <version>1.0.0</version>
+  <version>0.5.0</version>
   <properties>
     <java.version>21</java.version>
     <mybatis.version>4.0.1</mybatis.version>

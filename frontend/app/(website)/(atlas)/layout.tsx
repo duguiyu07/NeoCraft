@@ -11,7 +11,7 @@ import CommunityHome from '@/components/site/community-home';
 export default async function AtlasLayout({children}: {children: ReactNode}) {
   await connection();
   const [catalog, initialMarkers] = await Promise.all([loadCatalog(), loadMarkers()]);
-  return <LayoutSessionProvider><MemberProvider><AccountGate><AtlasFrame catalog={catalog} initialMarkers={initialMarkers}
+  return <LayoutSessionProvider><MemberProvider><AccountGate allowGuest><AtlasFrame catalog={catalog} initialMarkers={initialMarkers}
     home={<CommunityHome/>} guide={<HomeGuide/>}>
     {children}
   </AtlasFrame></AccountGate></MemberProvider></LayoutSessionProvider>;

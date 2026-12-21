@@ -26,7 +26,7 @@ cases = {
 }
 if __name__ == "__main__":
     docs = {}
-    for file in sorted(Path("../content-data/post").glob("*/*.md")):
+    for file in sorted(Path("../test/content-data/post").glob("*/*.md")):
         raw = file.read_text(encoding="utf8")
         if file.parent.name in ("privacy", "about"):
             continue
