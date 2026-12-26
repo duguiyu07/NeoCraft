@@ -44,7 +44,9 @@ class GuideRuns {
     record Attempt(String uid, UUID id, UUID token, TripInput input, long version, boolean editing) {}
     record Summary(String id,String skill,String status,String summary,long updatedAt,Map<String,String> options) {}
     private static final Set<String> OPTIONS=Set.of("city","days","date","people","company","pace","drive");
-    record Detail(Summary run,Trip trip) {}
+    record Detail(Summary run,Trip trip,Map<String,Object> content) {
+        Detail(Summary run,Trip trip){this(run,trip,null);}
+    }
     record Marker(String id,String summary,double longitude,double latitude) {}
 
     @Scheduled(fixedDelay=3600000)
@@ -52,10 +54,12 @@ class GuideRuns {
         db.update("UPDATE guide_run SET status='failed' WHERE status='running' AND updated_at<?",clock.millis()-60000);
     }
 
-    static boolean mockPlanning(Request request,String q){
-        return request.runId()!=null || "trip".equals(request.skill()) ||
-            (!q.matches(".*(站内阅读|站内导览|主题旅行|逛逛站内).*") &&
-              q.matches("(?s).*(旅游规划|旅行规划|实地旅行|规划.{0,8}(出行|旅行|旅游|行程)|旅行计划|旅游计划|行程规划|出游计划|实地出行|安排.{0,8}(行程|旅行|旅游)|旅游攻略|机票.{0,10}酒店|酒店.{0,10}机票|从.{1,8}(飞|到|去).{1,14}[一二两三四五六七八九十0-9]天|想去.{1,12}(旅游|玩)|去.{1,10}玩.{0,4}天|[一二两三四五六七0-9]日游).*"));
+    boolean canSuggest(String q){return enabled && travelIntent(q);}
+
+    static boolean travelIntent(String q){
+        return
+            (!q.matches("(?s).*(站内阅读|站内导览|主题旅行|逛逛站内|不(?:想|用|要)?查|不(?:需要|想|要)开启).*") &&
+              q.matches("(?s).*(天气|下雨|气温|下雪|降水|带伞|航班|机票|列车|动车|火车|高铁|车次|车票|酒店|宾馆|住宿|旅行简报|旅游规划|旅行规划|实地旅行|规划.{0,8}(出行|旅行|旅游|行程)|旅行计划|旅游计划|行程规划|出游计划|实地出行|安排.{0,8}(行程|旅行|旅游)|旅游攻略|机票.{0,10}酒店|酒店.{0,10}机票|从.{1,8}(飞|到|去).{1,14}[一二两三四五六七八九十0-9]天|想去.{1,12}(旅游|玩)|去.{1,10}玩.{0,4}天|[一二两三四五六七0-9]日游).*"));
     }
 
     Attempt start(String uid,Request req){
@@ -64,6 +68,7 @@ class GuideRuns {
         var params=new HashMap<String,String>();
         if (uid == null && req.runId() != null) throw bad("访客不能读取账号行程");
         var previous=req.runId()==null?null:read(uid,id);
+        if(previous!=null&&!"trip".equals(previous.run().skill()))throw bad("简报类型不匹配");
         boolean editing=previous!=null&&previous.trip()!=null&&!previous.trip().items().isEmpty();
         long version=previous==null?0:previous.run().updatedAt();
         if(req.runVersion()!=null && req.runVersion()!=version)throw conflict("规划已更新，请重新打开后再试。");
@@ -108,26 +113,9 @@ class GuideRuns {
                 }
             }
         }
-        var attempt=new Attempt(uid,id,req.id(),new TripInput(params,base),version,editing);
-        if(uid==null)return attempt;
-        if(previous==null){
-            db.update("INSERT INTO guide_run(id,member_id,skill,attempt,status,summary,updated_at) VALUES(?,?,'trip',?,'running','旅游规划',?)",
-                id.toString(),uid,req.id().toString(),clock.millis());
-        }else if(!editing){
-            if(db.update("""
-                UPDATE guide_run SET attempt=?,status='running',updated_at=?
-                WHERE member_id=? AND id=? AND updated_at=? AND (status IN ('waiting','draft','failed','cancelled')
-                OR (status='running' AND updated_at<?))
-                """,req.id().toString(),clock.millis(),uid,id.toString(),version,clock.millis()-60000)!=1)
-                throw conflict("这份规划已更新，请从我的 Neo 重新打开。");
-        }
-        return attempt;
-    }
-
-    void fail(Attempt attempt,boolean cancelled){
-        if(attempt.editing())return;
-        db.update("UPDATE guide_run SET status=? WHERE member_id=? AND id=? AND attempt=? AND status='running'",
-            cancelled?"cancelled":"failed",attempt.uid(),attempt.id().toString(),attempt.token().toString());
+        // Preparing a tool call is read-only. Only a result with planning
+        // state is persisted, together with its accepted chat reply.
+        return new Attempt(uid,id,req.id(),new TripInput(params,base),version,editing);
     }
 
     static void validate(Trip trip){
@@ -135,6 +123,7 @@ class GuideRuns {
             ||trip.summary()==null||trip.summary().length()>256||trip.params()==null||trip.items()==null||trip.links()==null
             ||trip.items().size()>50||trip.links().size()>24
             ||("done".equals(trip.status())&&(trip.links().isEmpty()||trip.items().isEmpty()))
+            ||(!trip.items().isEmpty()&&!Set.of("draft","done").contains(trip.status()))
             || (trip.latitude()==null)!=(trip.longitude()==null)
             || trip.latitude()!=null&&(!(Math.abs(trip.latitude())<=90)||!(Math.abs(trip.longitude())<=180)))
             throw new GuideRegistry.InvalidReply();
@@ -192,26 +181,40 @@ class GuideRuns {
                 if(db.update("""
                     UPDATE guide_run SET pending_detail=NULL,updated_at=?
                     WHERE member_id=? AND id=? AND updated_at=?
-                    """,clock.millis(),attempt.uid(),attempt.id().toString(),attempt.version())!=1)
+                    """,Math.max(clock.millis(),attempt.version()+1),attempt.uid(),attempt.id().toString(),attempt.version())!=1)
                     throw conflict("规划已更新或删除，请重新打开。");
                 return;
             }
-            boolean replace=!trip.items().isEmpty();
-            if(!replace && !"waiting".equals(trip.status()))return;
-            String update=replace?"status=?,summary=?,detail=?,updated_at=?,pending_detail=NULL":"pending_detail=?,updated_at=?";
-            var args=new ArrayList<Object>();
-            if(replace)Collections.addAll(args,trip.status(),trip.summary(),json.writeValueAsString(trip),clock.millis());
-            else Collections.addAll(args,json.writeValueAsString(trip),clock.millis());
-            Collections.addAll(args,attempt.uid(),attempt.id().toString(),attempt.version());
-            if(db.update("UPDATE guide_run SET "+update+" WHERE member_id=? AND id=? AND updated_at=?",args.toArray())!=1)
-                throw conflict("规划已更新或删除，请重新打开。");
+            if(trip.items().isEmpty()){
+                if("waiting".equals(trip.status())&&db.update("""
+                    UPDATE guide_run SET pending_detail=?,updated_at=?
+                    WHERE member_id=? AND id=? AND updated_at=?
+                    """,json.writeValueAsString(trip),Math.max(clock.millis(),attempt.version()+1),attempt.uid(),
+                    attempt.id().toString(),attempt.version())!=1)
+                    throw conflict("简报已更新或删除，请重新打开。");
+                return;
+            }
+        }
+        saveBrief(attempt,"trip",trip.status(),trip.summary(),trip,!trip.items().isEmpty());
+    }
+
+    // The storage contract does not depend on the content having itinerary fields.
+    void saveBrief(Attempt attempt,String type,String status,String title,Object content,boolean saved){
+        long now=Math.max(clock.millis(),attempt.version()+1);
+        String jsonContent=json.writeValueAsString(content);
+        if(attempt.version()==0){
+            db.update("""
+                INSERT INTO guide_run(id,member_id,skill,attempt,status,summary,detail,updated_at,saved)
+                VALUES(?,?,?,?,?,?,?,?,?)
+                """,attempt.id().toString(),attempt.uid(),type,attempt.token().toString(),status,title,jsonContent,now,saved);
             return;
         }
         if(db.update("""
-            UPDATE guide_run SET status=?,summary=?,detail=?,updated_at=?
-            WHERE member_id=? AND id=? AND attempt=? AND status='running'
-            """,trip.status(),trip.summary(),json.writeValueAsString(trip),clock.millis(),attempt.uid(),
-                attempt.id().toString(),attempt.token().toString())!=1) throw conflict("规划已取消或删除");
+            UPDATE guide_run SET status=?,summary=?,detail=?,updated_at=?,saved=?,pending_detail=NULL,attempt=?
+            WHERE member_id=? AND id=? AND skill=? AND updated_at=?
+            """,status,title,jsonContent,now,saved,attempt.token().toString(),attempt.uid(),
+                attempt.id().toString(),type,attempt.version())!=1)
+            throw conflict("简报已更新或删除，请重新打开。");
     }
 
     private Summary summary(java.sql.ResultSet row)throws java.sql.SQLException{
@@ -222,7 +225,10 @@ class GuideRuns {
     private Detail read(String uid,UUID id){
         return db.query("SELECT * FROM guide_run WHERE member_id=? AND id=?",(rs,i)->{
             var data=rs.getString("detail");
-            return new Detail(summary(rs),data==null?null:json.readValue(data,Trip.class));
+            var run=summary(rs);
+            if(!"trip".equals(run.skill()))return new Detail(run,null,data==null?null:
+                json.readValue(data,new tools.jackson.core.type.TypeReference<Map<String,Object>>(){}));
+            return new Detail(run,data==null?null:json.readValue(data,Trip.class));
         },uid,id.toString()).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"记录已删除"));
     }
 
@@ -236,7 +242,7 @@ class GuideRuns {
         if(page<0||page>10000)throw bad("页码无效");
         return db.query("""
             SELECT id,skill,status,summary,updated_at FROM guide_run WHERE member_id=?
-            AND JSON_LENGTH(detail,'$.items')>0 ORDER BY updated_at DESC,id LIMIT 20 OFFSET ?
+            AND saved=TRUE ORDER BY updated_at DESC,id LIMIT 20 OFFSET ?
             """,(rs,i)->summary(rs),members.require(req).id(),page*20);
     }
 
@@ -262,7 +268,7 @@ class GuideRuns {
     List<Marker> markers(HttpServletRequest req){
         return db.query("""
             SELECT id,summary,detail->>'$.longitude' AS lng,detail->>'$.latitude' AS lat FROM guide_run
-            WHERE member_id=? AND status='done'
+            WHERE member_id=? AND saved=TRUE AND skill='trip' AND status='done'
             AND JSON_TYPE(detail->'$.longitude') IN ('INTEGER','DOUBLE') ORDER BY updated_at DESC
             """,(rs,i)->new Marker(rs.getString(1),rs.getString(2),rs.getDouble(3),rs.getDouble(4)),
                 members.require(req).id());

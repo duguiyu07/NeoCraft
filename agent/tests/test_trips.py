@@ -1,7 +1,7 @@
 import asyncio
 import json
 import time
-from datetime import date
+from datetime import date, datetime, timedelta
 from uuid import uuid4
 
 import httpx
@@ -13,7 +13,8 @@ from guide_agent.trips import plan
 from guide_agent.mock_trips import parse
 from guide_agent.itinerary import checked_order, validate, Schedule, build
 from guide_agent.travel_sources import Ride, Sights, Place, Weather, hotels, rides, open_windows, forecast
-from guide_agent.travel_tools import Result, Tools
+from guide_agent.travel_tools import Result, Tools, ZONE
+from guide_agent.travel_chat import travel_chat
 from guide_agent.contracts import TripLink, TripItem
 
 
@@ -107,6 +108,16 @@ def test_hotel_checks_dates_occupancy_and_tax_total():
             hotels(sample,*bad)
     multi=hotel_page("總額：CNY1,290\n1間 x 2晚（連稅及附加費）").replace("03-13","03-14").replace("20990313","20990314")
     assert hotels(multi,17,"2099-03-12","2099-03-14",2)[0].price==1290
+
+
+def train_page(day):
+    data = [None, {"data":2}, ["ShallowReactive",3], {"train-list":4},
+            {"trains":5, "depCityName":6, "arrCityName":7, "depDate":8}, [9], "上海", "杭州", day,
+            {"departTime":10, "arriveTime":11, "arrivalDays":12, "trainCode":13,
+             "fromStation":14, "toStation":15, "seats":16},
+            "09:00", "10:15", 0, "G123", "上海虹桥", "杭州东", [17],
+            {"seatName":18, "num":19, "price":20}, "二等座", 2, 73]
+    return '<script id="__NUXT_DATA__">'+json.dumps(data, ensure_ascii=False)+'</script>'
 
 
 def flight_page():
@@ -435,3 +446,93 @@ def test_reference_limits():
         Context(purpose="references",sources=sources)
     with pytest.raises(ValidationError):
         Context(purpose="recommend",sources=sources[:4])
+
+@pytest.mark.asyncio
+async def test_travel_chat_uses_only_requested_tool_and_no_brief(monkeypatch):
+    monkeypatch.setenv("GUIDE_TRIP_WEATHER", "true")
+    monkeypatch.setenv("GUIDE_TRIP_SEARCH_DAILY_LIMIT", "20")
+    day = (datetime.now(ZONE).date()+timedelta(days=1)).isoformat()
+    calls = []
+
+    def respond(req):
+        calls.append(req.url.path)
+        if req.url.host == "api.open-meteo.com":
+            return httpx.Response(200, json={"latitude":30.26, "longitude":120.15,
+                "daily":{"time":[day], "temperature_2m_min":[10], "temperature_2m_max":[18],
+                         "precipitation_probability_max":[70], "weather_code":[51]}})
+        if req.url.host == "hk.trip.com":
+            return httpx.Response(200, text=hotel_page("總額（連稅及附加費）：CNY202"))
+        if "/flight/" in req.url.path:
+            return httpx.Response(200, text=flight_page())
+        if "/train/" in req.url.path:
+            return httpx.Response(200, text=train_page(day))
+        return httpx.Response(404)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        for text, path, expected in [
+            ("杭州明天会下雨吗？", "/forecast", "70%"),
+            ("查2099-03-12北京到成都的机票", "/flight/", "CA1234"),
+            ("查一下明天上海到杭州的高铁", "/train/", "G123 二等座"),
+            ("查明天三人上海到杭州的火车票", "/train/", "没有查到"),
+            ("查杭州2099-03-12两人住一晚的酒店", "/hotels/", "202"),
+        ]:
+            calls.clear()
+            reply = await travel_chat(SETTINGS, client, request(text))
+            assert reply.trip is None and reply.outcome == "lookup"
+            assert expected in reply.text, reply.text
+            assert len(calls) == 1 and path in calls[0], calls
+        calls.clear()
+        reply = await travel_chat(SETTINGS, client, request("查明天的高铁"))
+        assert "出发地" in reply.text and "预算" not in reply.text and not calls
+        q = request("上海到杭州")
+        q.messages = request("查明天的高铁").messages + [q.messages[0].model_copy(
+            update={"role":"assistant","content":reply.text})] + q.messages
+        continued = await travel_chat(SETTINGS, client, q)
+        assert continued.trip is None and "G123" in continued.text
+        # The identical route/date query should be served from the shared cache.
+        assert not calls
+
+
+@pytest.mark.asyncio
+async def test_lookups_in_existing_brief_leave_it_untouched_and_allow_chat():
+    config = Settings("mock", DEEPSEEK_ENDPOINT, "mock", "", "test-key", 1, True)
+    params = {"city":"杭州", "date":"2099-03-12", "people":"2", "lastQuestion":"你喜欢什么？"}
+    query = request("查一下行程第二天的天气", params)
+    reply = await travel_chat(config, None, query)
+    assert reply.outcome == "lookup" and "2099-03-13" in reply.text
+    assert not reply.trip and query.trip.params == params
+    for ordinary in ("讲个故事吧", "解释一下 B 树的查找", "把示例改成 Python"):
+        assert not (await travel_chat(config, None, request(ordinary, params))).trip
+    missing = await travel_chat(config, None, request("查杭州2099-02-30的酒店"))
+    assert "有效日期" in missing.text and not missing.trip
+
+
+@pytest.mark.asyncio
+async def test_single_lookup_timeout_has_no_prices_or_trip():
+    def timeout(req):
+        assert "/flight/" in req.url.path
+        raise httpx.ReadTimeout("offline")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(timeout)) as client:
+        reply = await travel_chat(SETTINGS, client, request("查2099-03-12北京到成都的航班"))
+        assert not reply.trip and "没有查到" in reply.text and "¥" not in reply.text
+
+
+@pytest.mark.asyncio
+async def test_question_about_departure_preserves_direction_and_hotel_dates():
+    calls = []
+
+    def respond(req):
+        calls.append(req.url)
+        return httpx.Response(404)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        q = request("查明天去杭州的高铁")
+        prompt = await travel_chat(SETTINGS, client, q)
+        assert "出发地" in prompt.text and not calls
+        q.messages += [q.messages[0].model_copy(update={"role":"assistant", "content":prompt.text}),
+                       request("上海").messages[0]]
+        await travel_chat(SETTINGS, client, q)
+        assert calls[0].path == "/travel/train/shanghai-hangzhou"
+        await travel_chat(SETTINGS, client, request("查杭州2099-03-12至2099-03-14两人的酒店"))
+        assert calls[-1].params["checkout"] == "2099-03-14"
+        assert calls[-1].params["adult"] == "2"

@@ -23,7 +23,10 @@ try{
   await page.route('**/api/account',r=>r.fulfill({json:{user:{id:'fixture',username:'体验者'},backend:false}}));
   await page.route('**/api/visitor',r=>r.fulfill({json:{ai:true,enabled:true,chosen:true,analytics:false,policy:'test'}}));
   const exchanges=[];
-  await page.route('**/api/guide/conversations**',r=>r.fulfill({json:r.request().url().includes('/messages')?[...exchanges].reverse():[]}));
+  await page.route('**/api/guide/conversations**',r=>{
+    const list=exchanges.length?[{id:calls[0].conversationId,title:exchanges[0].question,skill:'chat',updatedAt:exchanges.at(-1).at}]:[];
+    return r.fulfill({json:r.request().url().includes('/messages')?[...exchanges].reverse():list});
+  });
   await page.route('**/api/guide/chat',async r=>{
     calls.push(r.request().postDataJSON());
     await new Promise(done=>setTimeout(done,650));

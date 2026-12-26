@@ -2,14 +2,14 @@ import type {GuideMessage} from '../../lib/guide-actions';
 import type {Run} from './trips';
 
 export type Source={id:string;revision:number;title:string};
-export type Turn=GuideMessage & {run?:Run;topics?:boolean;sources?:Source[];local?:boolean;link?:string;suggestions?:string[]};
+export type Turn=GuideMessage & {run?:Run;offerTrip?:boolean;topics?:boolean;sources?:Source[];local?:boolean;link?:string;suggestions?:string[]};
 export type Saved=Turn & {at:number;scope:string;id:string;postTitle?:string;failed?:boolean};
 export type Transcript={items:Saved[];unread:number};
 export type Exchange={seq:number;id:string;question:string;refs:string[];at:number;answer?:{
-  text:string;postId?:string;deletedRun?:boolean;run?:Run;sources?:Source[];suggestions?:string[];skipped?:string[]}};
+  text:string;answeredAt?:number;postId?:string;deletedRun?:boolean;run?:Run;sources?:Source[];suggestions?:string[];skipped?:string[]}};
 
 const MAX_BUBBLES=100;
-const DELETED_TRIP='该行程已删除。';
+const DELETED_TRIP='该简报已删除。';
 
 // A whole assistant turn stays intact for follow-ups even when displayed as several bubbles.
 export function bubbles(text:string){
@@ -66,7 +66,7 @@ function expandExchange(row:Exchange):Saved[]{
   if(!answer)return [user];
   const content=answer.deletedRun?DELETED_TRIP:prose(answer.text)+(answer.skipped?.length?'\n部分引用已不可用。':'');
   return [user,{
-    role:'assistant',id:id+'-reply',scope,at,content,
+    role:'assistant',id:id+'-reply',scope,at:answer.answeredAt??at,content,
     suggestions:answer.suggestions,sources:answer.sources,run:answer.run,
   }];
 }
@@ -74,6 +74,9 @@ function expandExchange(row:Exchange):Saved[]{
 // A poll can replace an optimistic turn, while pagination prepends an older page.
 export function mergeExchanges(previous:Transcript,rows:Exchange[],older:boolean):Transcript{
   const incoming=rows.flatMap(expandExchange);
+  // A live invitation survives polling, but never replay it from old history.
+  const last=previous.items.at(-1);
+  if(last?.offerTrip&&incoming.at(-1)?.id===last.id)incoming[incoming.length-1].offerTrip=true;
   const ids=new Set(incoming.map(m=>m.id));
   const prior=previous.items.filter(m=>!ids.has(m.id));
   const items=older?[...incoming,...prior]:[...prior,...incoming].sort((a,b)=>a.at-b.at);

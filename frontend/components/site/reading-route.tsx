@@ -242,7 +242,6 @@ export default function ReadingRoute({initial, initialFull, card}: {card?: Conte
         <div className="reading-actions">
           {desktop&&article&&!article.restricted&&<button type="button" aria-label="问Neo" title="问Neo"
             onClick={()=>{
-              if(!showGuide)window.dispatchEvent(new Event('neo-reopen'));
               showReaderGuide(true);
             }}><MessageCircle size={18}/></button>}
           {meta && <button type="button" onClick={() => void share(meta.title, meta.summary)} aria-label="分享" title="分享"><Share2 size={17}/></button>}

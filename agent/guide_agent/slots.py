@@ -1,6 +1,6 @@
 """Explicit travel conditions shared by offline parsing and live decision validation."""
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from .travel_sources import CITIES
 
@@ -355,3 +355,26 @@ def apply_explicit(params, text, last_question="", today=None):
         if mode := normalize_transport(text):
             p["transport"] = mode
     return p
+
+
+def explicit_date(query, today):
+    """Resolve an explicit date in China local time, or None if not mentioned."""
+    when = CALENDAR.search(query)
+    if when:
+        try:
+            start = date(int(when[1] or today.year), int(when[2]), int(when[3]))
+            if not when[1] and start < today:
+                start = start.replace(year=today.year+1)
+            return start.isoformat() if start >= today else ""
+        except ValueError:
+            return ""
+    elif "周末" in query:
+        return (today+timedelta(days=5-today.weekday()+(7 if "下周末" in query or today.weekday()==6 else 0))).isoformat()
+    elif weekday := re.search(r"(?<!一)(下|本|这)?(?:周|星期)([一二三四五六日天])",query):
+        target="一二三四五六日".index(weekday[2].replace("天","日"))
+        offset=target-today.weekday()
+        return (today+timedelta(days=offset+7 if weekday[1]=="下" or offset<0 else offset)).isoformat()
+    elif "后天" in query:
+        return (today+timedelta(days=3 if "大后天" in query else 2)).isoformat()
+    elif "明天" in query or "今天" in query:
+        return (today+timedelta(days=int("明天" in query))).isoformat()

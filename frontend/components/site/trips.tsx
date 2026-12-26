@@ -14,7 +14,7 @@ type Trip={
   notices?:string[];
   links:{url:string;title:string;at:number}[];
 };
-type Detail={run:Run;trip?:Trip};
+type Detail={run:Run;trip?:Trip;content?:{text?:string}};
 type Marker={id:string;summary:string;longitude:number;latitude:number};
 const path='/api/guide/runs';
 const date=(ms:number)=>new Date(ms).toLocaleString('zh-CN',{hour12:false});
@@ -56,7 +56,7 @@ export function useTripMarkers(uid:string|undefined,posts:MapMarker[]){
 
 export function RunButton({run}:{run:Run}){
   return <button type="button" className="neo-run" onClick={()=>showTrips([run.id])}>
-    <MapPin size={18}/><span><small>旅游规划 · {statuses[run.status]}</small><strong>{run.summary}</strong></span>
+    <MapPin size={18}/><span><small>{run.skill==='trip'?'旅行简报':'简报'} · {statuses[run.status]}</small><strong>{run.summary}</strong></span>
     <ChevronRight size={17}/>
   </button>;
 }
@@ -82,7 +82,7 @@ export function MyNeo(){
     return ()=>{controller.abort();window.removeEventListener('neo-runs',load);};
   },[page]);
   async function remove(id:string){
-    if(!confirm('删除这次规划及关联的行程和地图标记？'))return;
+    if(!confirm('删除这份简报及关联的地图标记？'))return;
     try{
       const response=await fetch(path+'/'+id,{method:'DELETE'});
       if(!response.ok)throw new Error();
@@ -92,10 +92,10 @@ export function MyNeo(){
   }
   return <section className="neo-history">
     <h2>我的 Neo</h2>
-    <p>旅行简报 · 仅自己可见，保留至主动删除</p>
+    <p>已保存的简报 · 仅自己可见，保留至主动删除</p>
     {error&&<p role="alert">{error}</p>}
     {!data&&!error&&'正在读取…'}
-    {data?.length===0&&'在 Neo 中点「旅游规划」，开始你的第一次探索。'}
+    {data?.length===0&&'Neo 生成的简报会自动保存在这里。'}
     {data?.map(run=><div className="neo-history-row" key={run.id}>
       <div><time>{date(run.updatedAt)}</time><RunButton run={run}/></div>
       <button aria-label={'删除'+run.summary} onClick={()=>void remove(run.id)}><Trash2 size={17}/></button>
@@ -141,26 +141,8 @@ function sourceName(url:string){
 }
 
 export function BriefCard({run}:{run:Run}){
-  const [detail,set]=useState<Detail|null>();
-  useEffect(()=>{
-    if(run.guestTrip)return;
-    let controller:AbortController;
-    function refresh(){
-      controller?.abort();
-      const next=new AbortController();controller=next;
-      communityRequest<Detail>(path+'/'+encodeURIComponent(run.id),{signal:next.signal})
-        .then(d=>{if(!next.signal.aborted)set(d);}).catch(()=>{if(!next.signal.aborted)set(null);});
-    }
-    refresh();
-    window.addEventListener('neo-runs',refresh);window.addEventListener('focus',refresh);
-    return ()=>{controller.abort();window.removeEventListener('neo-runs',refresh);window.removeEventListener('focus',refresh);};
-  },[run.id,run.guestTrip]);
-  if(run.guestTrip)return <article className="neo-brief">
-    <h2>{run.summary}</h2><Itinerary trip={run.guestTrip}/>
-  </article>;
   return <article className="neo-brief">
-    {detail?.trip?<><h2>{detail.trip.params.city} · {detail.trip.params.days} 天</h2>
-      <Itinerary trip={detail.trip}/></>:detail===null?'简报已删除或暂不可用':'正在读取简报…'}
+    {run.guestTrip?<><h2>{run.summary}</h2><Itinerary trip={run.guestTrip}/></>:<RunButton run={run}/>}
   </article>;
 }
 export function Itinerary({trip}:{trip:Trip}){
@@ -218,21 +200,21 @@ export function TripDialog(){
   },[ids]);
   const detail=details.length===1?details[0]:null;
   const trip=detail?.trip;
-  return <dialog className="neo-dialog neo-trip" aria-label="旅行计划" ref={dialog} onClose={()=>{save([]);setIds([]);}}>
+  return <dialog className="neo-dialog neo-trip" aria-label="简报" ref={dialog} onClose={()=>{save([]);setIds([]);}}>
     <section>
-      <header><strong>{ids.length>1?'选择行程':'旅行计划'}</strong>
-        <button aria-label="关闭行程" onClick={()=>dialog.current?.close()}><X size={21}/></button></header>
+      <header><strong>{ids.length>1?'选择简报':'简报'}</strong>
+        <button aria-label="关闭简报" onClick={()=>dialog.current?.close()}><X size={21}/></button></header>
       {!details.length?'读取中…':!details.some(Boolean)?'记录已删除或暂时不可用。':null}
       {details.length>1&&details.map(d=>d&&<RunButton run={d.run} key={d.run.id}/>)}
       {detail&&<>
         <h2>{detail.run.summary}</h2>
         <p>{date(detail.run.updatedAt)}</p>
-        {trip&&<Itinerary trip={trip}/>}
-        {['waiting','failed','draft','cancelled','done'].includes(detail.run.status)&&
+        {trip?<Itinerary trip={trip}/>:<p>{detail.content?.text}</p>}
+        {trip&&['waiting','failed','draft','cancelled','done'].includes(detail.run.status)&&
           <button className="neo-resume" onClick={()=>{
             dialog.current?.close();
             router.push('/guide/?run='+detail.run.id);
-          }}>{trip?.items.length?'调整行程':'继续规划'}</button>}
+          }}>回到对话</button>}
       </>}
     </section>
   </dialog>;

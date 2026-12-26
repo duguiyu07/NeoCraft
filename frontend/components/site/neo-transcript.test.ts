@@ -56,6 +56,6 @@ it('shows the same deletion notice locally and on another device',()=>{
   const row:Exchange={seq:1,id:'a',at:1,question:'去杭州',refs:[],answer:{text:'已完成',run,suggestions:['继续']}};
   const local=removeTrip(mergeExchanges(empty,[row],false),run.id);
   const cloud=mergeExchanges(empty,[{...row,answer:{text:'',deletedRun:true}}],false);
-  expect(local.items[1]).toMatchObject({run:undefined,suggestions:[],content:'该行程已删除。'});
+  expect(local.items[1]).toMatchObject({run:undefined,suggestions:[],content:'该简报已删除。'});
   expect(local.items[1].content).toBe(cloud.items[1].content);
 });

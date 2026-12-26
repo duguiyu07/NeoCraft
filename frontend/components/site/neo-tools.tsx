@@ -1,11 +1,10 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import Image from 'next/image';
-import {Check,Heart,NotebookTabs,Plane,Search,X,Plus,Minus} from 'lucide-react';
+import {Check,Heart,NotebookTabs,Search,X,Minus} from 'lucide-react';
 import {MemberAvatar} from './member-avatar';
 import {pictureAddress} from './reading-media';
 
 export type Reference={id:string;title:string;cover?:string;author?:string;avatar?:string;likes?:number};
-export type Options=Record<string,string>;
 const tabs={bookmarked:'收藏',liked:'赞过',published:'我的贴文',history:'浏览历史'};
 
 function Panel({title,close,children}:{title:string;close:()=>void;children:ReactNode}){
@@ -91,54 +90,4 @@ export function PostPicker({value,apply,close,catalog}:{catalog?:Reference[];val
       <button className="neo-primary" onClick={()=>{apply(chosen);close();}}>导入</button>
     </footer>
   </Panel>;
-}
-
-function dateText(d:Date){
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-}
-function offset(start:string,n:number){
-  const date=new Date(start+'T12:00:00');
-  date.setDate(date.getDate()+n);return dateText(date);
-}
-const groups=[['company','同行伙伴','一个人','情侣','朋友','带小孩','带老人','带宠物'],
-  ['pace','行程节奏','轻松','适中','紧凑','特种兵'],['drive','是否自驾','是','否']];
-export function TripTools({value,apply,exit,disabled}:{value:Options;apply:(value:Options)=>void;exit:()=>void;disabled:boolean}){
-  const [panel,open]=useState('');
-  const [draft,set]=useState<Options>({});
-  const [end,setEnd]=useState('');
-  const today=dateText(new Date());
-  const flexible=draft.date==='待定';
-  const keys=panel==='时间'?['date','days']:panel==='地点'?['city']:['company','people','pace','drive'];
-  const choose=(key:string,v:string)=>set({...draft,[key]:v});
-  const rangeValid=draft.date>=today&&end>=draft.date&&end<=offset(draft.date,9);
-  return <div className="neo-mode">
-    <button className="neo-tag" disabled={disabled} onClick={exit} aria-label="退出旅游规划"><Plane size={16}/>旅游规划<X size={14}/></button>
-    {['地点','时间','偏好'].map((label,i)=><button key={label} disabled={disabled} title={label}
-      onClick={()=>{open(label);set(value);setEnd(value.date&&value.date!=='待定'?offset(value.date,Number(value.days||1)-1):'');}}>
-      {[value.city,value.days&&(!value.date||value.date==='待定'?value.days+' 天':value.date.slice(5)+' 起'),[value.people&&value.people+' 人',value.pace].filter(Boolean).join(' · ')][i]||label}
-    </button>)}
-    {panel&&<Panel title={'旅行'+panel} close={()=>open('')}>
-      <div className="neo-options">
-        {panel==='地点'?<label>目的地<input placeholder="输入城市" maxLength={32} value={draft.city||''} onChange={e=>choose('city',e.target.value)}/></label>:
-        panel==='时间'?<>
-          <nav><button aria-pressed={!flexible} onClick={()=>choose('date','')}>日期</button>
-          <button aria-pressed={flexible} onClick={()=>set({...draft,date:'待定',days:draft.days||'3'})}>灵活时间</button></nav>
-          {flexible?<div>{Array.from({length:10},(_,i)=><button key={i} aria-pressed={draft.days===String(i+1)} onClick={()=>choose('days',String(i+1))}>{i+1} 天</button>)}</div>:
-           <><label>出发日期<input type="date" min={today} value={draft.date||''} onChange={e=>{choose('date',e.target.value);setEnd(e.target.value);}}/></label>
-           <label>结束日期<input type="date" min={draft.date||today} max={draft.date?offset(draft.date,9):undefined} value={end} onChange={e=>setEnd(e.target.value)}/></label>
-           <small>含出发日和结束日，支持 1 至 10 天</small></>}
-        </>:<>
-          <label>同行人数<button aria-label="减少人数" onClick={()=>choose('people',String(Math.max(1,Number(draft.people||1)-1)))}><Minus size={16}/></button>
-          <input type="number" min={1} max={99} value={draft.people||''} placeholder="人数" onChange={e=>choose('people',e.target.value)}/>
-          <button aria-label="增加人数" onClick={()=>choose('people',String(Math.min(99,Number(draft.people||0)+1)))}><Plus size={16}/></button></label>
-          {groups.map(([key,title,...options])=><div key={key}><strong>{title}</strong>{options.map(v=>
-            <button key={v} aria-pressed={draft[key]===v} onClick={()=>{const selected=draft[key]===v?'':v;
-              set({...draft,[key]:selected,...(selected==='一个人'?{people:'1'}:selected==='情侣'?{people:'2'}:{})});}}>{v}</button>)}</div>)}
-        </>}
-      </div>
-      <footer><button onClick={()=>{apply({...value,...Object.fromEntries(keys.map(k=>[k,'']))});open('');}}>清空</button>
-        <button className="neo-primary" disabled={panel==='时间'&&!flexible&&!rangeValid||!!draft.people&&!/^([1-9]|[1-9][0-9])$/.test(draft.people)}
-          onClick={()=>{apply(panel==='时间'&&!flexible?{...draft,days:String(1+(Date.parse(end)-Date.parse(draft.date))/86400000)}:draft);open('');}}>确认</button></footer>
-    </Panel>}
-  </div>;
 }

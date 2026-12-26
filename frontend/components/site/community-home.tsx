@@ -119,7 +119,7 @@ export function PostFeed({query}: {query?: string}) {
 }
 
 export default function CommunityHome() {
-  const {setCraftSlot, map, province, provinces, navigate, worldView, entries, openDetail, expanded, setExpanded} = useAtlas();
+  const { map, province, provinces, navigate, worldView, entries, openDetail, expanded, setExpanded} = useAtlas();
   const [showReturn, setShowReturn] = useState(false);
   const returning = useRef(false);
   useEffect(() => {
@@ -186,7 +186,6 @@ export default function CommunityHome() {
         </div>
       </div>
     </section>
-    <div id="craft-inline" ref={setCraftSlot}/>
     <PostFeed/>
     <button type="button" className="community-quiet community-return-top" data-visible={returnVisible}
       aria-label="返回顶部" inert={!returnVisible} onClick={() => {

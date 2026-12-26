@@ -14,7 +14,7 @@ import static cn.neocraft.guide.GuideContract.*;
 
 @Component
 public class GuideRegistry {
-    private static final Set<String> OUTCOMES = Set.of("matched", "ambiguous", "unmatched", "conversation");
+    private static final Set<String> OUTCOMES = Set.of("lookup", "matched", "ambiguous", "unmatched", "conversation");
     private static final Pattern ARTICLE = Pattern.compile("^/content/(post)/([a-z0-9-]{1,96})/?$");
     private static final Pattern LEGACY = Pattern.compile("^/(province)/([a-z0-9-]{1,96})/?$");
     private final ContentService content;

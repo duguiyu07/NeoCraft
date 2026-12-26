@@ -92,6 +92,10 @@ try{
     const next=await send('生成旅行简报');
     assert.equal(next.run.guestTrip.params.city,'杭州');
     await shot('trip');
+    const revised=await send('把第二天改成海边');
+    assert(revised.run.guestTrip.items.some(i=>i.day===2&&i.title.includes('海边')));
+    await page.locator('.neo-brief').filter({hasText:'海边'}).waitFor();
+    assert.equal(await page.locator('.neo-brief').count(),1);
     assert.deepEqual(await page.evaluate(()=>[Object.keys(localStorage),Object.keys(sessionStorage)]),[[],[]]);
     await page.reload();await cards.first().waitFor();
     assert.equal(await page.locator('.chat-bubble').count(),0);

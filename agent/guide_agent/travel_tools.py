@@ -123,6 +123,37 @@ class Tools:
         results = await asyncio.gather(*(lookup(place) for place in selected))
         return dict(zip(selected, results))
 
+    async def ride(self, origin, city, day, adults, air):
+        if origin not in DESTINATIONS or city not in DESTINATIONS or (
+                air and not all(DESTINATIONS[c][1] for c in (origin, city))):
+            return Result(state="unsupported")
+        mode = "机票" if air else "高铁"
+        return await self.call("flight" if air else "rail", ride_url(origin, city, day, air),
+                               f"同程 · {day} {origin} → {city} {mode}",
+                               partial(rides, a=origin, b=city, when=day, air=air, people=adults), variant=adults)
+
+    async def room(self, city, start, end, adults, cid=None):
+        cid = cid or HOTEL_IDS.get(city)
+        if not cid:
+            if city not in DESTINATIONS:
+                return Result(state="unsupported")
+            slug = DESTINATIONS[city][0]
+            places = await self.call("sights", f"https://you.ctrip.com/sight/{slug}.html",
+                                     f"携程攻略 · {city}景点", partial(sights, city=city), 3600)
+            if not places.data:
+                return places
+            cid = places.data.city_id
+        return await self.call("hotel", hotel_url(cid, start, end, adults),
+                               f"Trip.com · {city} {start} 至 {end} · {adults} 位成人",
+                               partial(hotels, city_id=cid, start=start, end=end, adults=adults))
+
+    async def weather(self, city, start):
+        if (city not in DESTINATIONS or os.getenv("GUIDE_TRIP_WEATHER", "true").lower() != "true"
+                or start > (datetime.now(ZONE).date()+timedelta(days=15)).isoformat()):
+            return Result(state="unsupported")
+        return await self.call("forecast", forecast_url(city),
+                               "Open-Meteo · " + city + "天气 · CC BY 4.0", partial(forecast, city=city), 1800)
+
     async def collect(self, params, dates, timeout=11.5):
         city, origin, adults = params["city"], params["origin"], int(params["people"])
         transport = params.get("transport", "自动")
@@ -137,13 +168,7 @@ class Tools:
             air = (all(DESTINATIONS[c][1] for c in (a, b)) and transport != "高铁"
                    and (transport == "飞机" or distance(CITIES[a][::-1], CITIES[b][::-1]) > 550))
             for flight in ([True, False] if air and transport == "自动" else [air]):
-                mode = "机票" if flight else "高铁"
-                if not flight and transport == "飞机":
-                    results[key] = Result(state="unsupported")
-                    break
-                result = await self.call("flight" if flight else "rail", ride_url(a, b, day, flight),
-                                         f"同程 · {day} {a} → {b} {mode}",
-                                         partial(rides, a=a, b=b, when=day, air=flight, people=adults), variant=adults)
+                result = await self.ride(a, b, day, adults, flight)
                 results[key] = result
                 if result.data or result.state in ("quota", "cooldown"):
                     break
@@ -160,15 +185,12 @@ class Tools:
                 await accommodation(places.data.city_id)
 
         async def accommodation(cid):
-            results["hotel"] = await self.call("hotel", hotel_url(cid, start, end, adults),
-                f"Trip.com · {city} {start} 至 {end} · {adults} 位成人",
-                partial(hotels, city_id=cid, start=start, end=end, adults=adults))
+            results["hotel"] = await self.room(city, start, end, adults, cid)
 
         async def weather():
-            if (city in DESTINATIONS and os.getenv("GUIDE_TRIP_WEATHER", "true").lower() == "true"
-                    and start <= (datetime.now(ZONE).date()+timedelta(days=15)).isoformat()):
-                results["weather"] = await self.call("forecast", forecast_url(city),
-                    "Open-Meteo · " + city + "天气 · CC BY 4.0", partial(forecast, city=city), 1800)
+            result = await self.weather(city, start)
+            if result.state != "unsupported":
+                results["weather"] = result
 
         try:
             async with asyncio.timeout(min(timeout,11.5)):

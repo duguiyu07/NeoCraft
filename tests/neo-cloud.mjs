@@ -82,6 +82,7 @@ try{
   await ok(await post('conversations',{id:tripId,skill:'trip'}));
   const tripData={...ask('从上海出发去杭州，三天，两个人，预算3000元，日期待定，直接生成旅行简报'),conversationId:tripId,skill:'trip'};
   const made=await ok(await post('chat',tripData));
+  assert.equal((await ok(await post('chat',tripData))).run.id,made.run.id);
   const path=base+'runs/'+made.run.id;
   const details=await ok(await api.get(path));
   assert.equal(details.trip.items.at(-1).day,3);
@@ -93,9 +94,20 @@ try{
   const newer=await ok(await second.get(path));
   assert.deepEqual(newer.trip.items.filter(i=>i.day!==2),details.trip.items.filter(i=>i.day!==2));
   assert.equal((await ok(await second.get(threads+'/for-run/'+made.run.id))).id,tripId);
+  const lookup=await ok(await post('chat',{...stale,id:randomUUID(),runVersion:change.run.updatedAt,
+    messages:[{role:'user',content:'明天杭州天气怎么样？'}]}));
+  assert.equal(lookup.outcome,'lookup');
+  assert(!lookup.run);
+  assert.deepEqual(await ok(await second.get(path)),newer);
+  const cancel=await ok(await post('chat',{...stale,id:randomUUID(),runVersion:change.run.updatedAt,
+    messages:[{role:'user',content:'取消规划'}]}));
+  assert.equal(cancel.run.status,'cancelled');
+  assert.deepEqual((await ok(await second.get(path))).trip,newer.trip);
+  assert.deepEqual((await ok(await second.get(base+'runs'))).map(r=>r.id),[made.run.id]);
   await ok(await api.delete(path));
   const detached=await ok(await second.get(threads+'/'+tripId+'/messages'));
-  assert(detached.length===2&&detached.every(row=>!row.answer.run&&row.answer.deletedRun));
+  assert(detached.length===4&&detached.every(row=>!row.answer.run));
+  assert.equal(detached.filter(row=>row.answer.deletedRun).length,2);
   await second.dispose();
   console.log('PASS: 10 distinct sources, replay, visits, cross-device follow-up, isolation and deletion');
 }finally{

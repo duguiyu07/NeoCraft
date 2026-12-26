@@ -3,10 +3,10 @@ import * as z from 'zod/mini';
 import {History,PanelLeft,SquarePen,Trash2,X} from 'lucide-react';
 import {NeoQuota} from './community-account';
 import type {Exchange} from './neo-transcript';
-import type {Options,Reference} from './neo-tools';
+import type {Reference} from './neo-tools';
 
 export type Conversation={id:string;title:string;skill:'chat'|'trip';updatedAt:number;parentId?:string};
-type Draft={text:string;refs:Reference[];options:Options;dirty?:boolean};
+type Draft={text:string;refs:Reference[]};
 const base='/api/guide/conversations';
 const conversationSchema=z.object({
   id:z.uuid(),title:z.string(),skill:z.enum(['chat','trip']),updatedAt:z.number(),
@@ -15,29 +15,27 @@ const conversationSchema=z.object({
 const draftSchema=z.object({
   text:z.string(),
   refs:z.array(z.object({id:z.string(),title:z.string()})).check(z.maxLength(10)),
-  options:z.record(z.string(),z.string()),
-  dirty:z.optional(z.boolean()),
 });
 export function readDraft(uid:string,id:string):Draft{
   try{
     const raw=uid&&localStorage.getItem('neo:draft:'+uid+':'+id);
     if(raw)return draftSchema.parse(JSON.parse(raw));
   }catch{/* Treat unavailable, outdated or malformed storage as an empty draft. */}
-  return {text:'',refs:[],options:{}};
+  return {text:'',refs:[]};
 }
 export function storeDraft(uid:string,id:string,draft:Draft){
   if(!uid)return;
   try{
     const key='neo:draft:'+uid+':'+id;
-    if(draft.text||draft.refs.length||Object.keys(draft.options).length)localStorage.setItem(key,JSON.stringify(draft));
+    if(draft.text||draft.refs.length)localStorage.setItem(key,JSON.stringify(draft));
     else localStorage.removeItem(key);
   }catch{}
 }
-function blank(skill:Conversation['skill']='chat',parentId?:string):Conversation{
-  return {id:crypto.randomUUID(),skill,title:'',updatedAt:Date.now(),parentId};
+function blank():Conversation{
+  return {id:crypto.randomUUID(),skill:'chat',title:'',updatedAt:0};
 }
-export function shouldRenew(at:number,now:number,mode:boolean,protectedInput:boolean){
-  return !mode&&!protectedInput&&now-at>=2*60*60*1000;
+export function shouldRenew(at:number,now:number){
+  return now-at>5*60_000;
 }
 export function useCloud(uid:string,restore:(rows:Exchange[],older:boolean)=>void,clear:()=>void){
   const key='neo:current:'+uid;
@@ -51,6 +49,9 @@ export function useCloud(uid:string,restore:(rows:Exchange[],older:boolean)=>voi
     }catch{/* Start a new conversation if this device has no usable selection. */}
     return blank();
   });
+  const [checking,checkOpening]=useState(Boolean(uid));
+  const opening=useRef(0);
+  const [linkedBrief,link]=useState<string|null>(null);
   const [list,update]=useState<Conversation[]>([]);
   const [more,hasMore]=useState(false);
   const [cursor,older]=useState<number>();
@@ -85,7 +86,7 @@ export function useCloud(uid:string,restore:(rows:Exchange[],older:boolean)=>voi
           marker.current='';
           const next=blank();
           storeDraft(uid,next.id,readDraft(uid,id));
-          storeDraft(uid,id,{text:'',refs:[],options:{}});
+          storeDraft(uid,id,{text:'',refs:[]});
           clearRef.current();set(next);lock(false);older(undefined);warn('这段对话已在其他设备删除。');return;
         }
         throw Error();
@@ -112,61 +113,89 @@ export function useCloud(uid:string,restore:(rows:Exchange[],older:boolean)=>voi
     window.addEventListener('focus',check);
     return ()=>{clearTimeout(timer);if(poll)clearInterval(poll);marker.current='';window.removeEventListener('online',check);window.removeEventListener('focus',check);};
   },[current.id,load,pending,refresh,sending,uid]);
-  const open=useCallback((c:Conversation)=>{
+  const open=useCallback((c:Conversation,brief:string|null=null)=>{
     if(sending)return;
+    opening.current++;
+    checkOpening(false);
+    link(brief);
     if(new URLSearchParams(location.search).has('run'))window.history.replaceState(null,'','/guide/');
     show(false);
     if(c.id===current.id){void load();return;}
     marker.current='';clearRef.current();set(c);warn('');lock(!!c.title);older(undefined);
   },[current.id,load,sending]);
 
-  function start(trip=false){
-    const c=blank(trip?'trip':'chat',trip&&current.title?current.id:undefined);
-    if(trip)storeDraft(uid,c.id,readDraft(uid,current.id));
-    open(c);
+  function start(){open(blank());}
+
+  // Only an actual opening may select a recent conversation. A late response
+  // must never override a manual selection, a new chat, or a just-sent turn.
+  async function reopen(latestAt:number){
+    const ticket=++opening.current;
+    const now=Date.now();
+    if(!uid){
+      if(latestAt&&shouldRenew(latestAt,now))start();
+      return;
+    }
+    checkOpening(true);
+    try{
+      const response=await fetch(base+'?page=0',{cache:'no-store'});
+      if(!response.ok)throw Error();
+      const records:Conversation[]=await response.json();
+      if(ticket!==opening.current)return;
+      update(records);hasMore(records.length===30);
+      const recent=records[0];
+      const at=Math.max(latestAt,recent?.updatedAt??0);
+      if(!at||shouldRenew(at,now)){
+        if(latestAt||current.title)start();
+      }else if(recent&&recent.updatedAt>=latestAt){
+        open(recent);
+      }
+    }catch{
+      if(ticket===opening.current)warn('暂时无法同步最近对话，已保留本机输入。');
+    }finally{
+      if(ticket===opening.current)checkOpening(false);
+    }
+  }
+  function cancelOpening(){
+    opening.current++;
+    checkOpening(false);
   }
   async function resumeTrip(id:string,signal:AbortSignal){
+    const ticket=++opening.current;
+    checkOpening(true);
     try{
       const response=await fetch(base+'/for-run/'+encodeURIComponent(id),{signal,cache:'no-store'});
       if(!response.ok)throw Error();
       const dest:Conversation|null=await response.json();
-      if(signal.aborted)return;
-      if(dest){open(dest);return;}
-      // No linked thread survives. The report itself is still the starting point.
-      if(current.skill==='trip'&&!current.title)return;
-      marker.current='';clearRef.current();set(blank('trip'));lock(false);older(undefined);
-    }catch{if(!signal.aborted)warn('无法读取原对话，请重试。');}
-  }
-  async function stillIdle(){
-    const id=current.id;
-    try{
-      const res=await fetch(base+'/'+id+'/messages',{cache:'no-store'});
-      if(!res.ok)return false;
-      const rows:Exchange[]=await res.json();
-      return marker.current===id&&rows.length>0&&!!rows[0].answer&&
-        shouldRenew(rows[0].at,Date.now(),current.skill!=='chat',false);
-    }catch{return false;}
+      if(signal.aborted||ticket!==opening.current)return;
+      // The brief outlives its original thread. Only explicit mode selection enables editing.
+      open(dest??blank(),id);
+    }catch{
+      if(!signal.aborted&&ticket===opening.current){
+        checkOpening(false);
+        warn('无法读取原对话，请重试。');
+      }
+    }
   }
   async function prepare(signal:AbortSignal){
     if(current.title)return;
     const result=await fetch(base,{method:'POST',signal,headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({id:current.id,skill:current.skill,parentId:current.parentId})});
+      body:JSON.stringify({id:current.id,skill:'chat'})});
     if(!result.ok)throw Error();
   }
   function accepted(title:string){
     set(c=>({...c,title:c.title||title.slice(0,60),updatedAt:Date.now()}));
   }
   async function remove(c:Conversation){
-    if(!confirm('删除这段云端对话？「我的 Neo」中的旅行简报会保留。'))return;
+    if(!confirm('删除这段云端对话？「我的 Neo」中已保存的简报会保留。'))return;
     try{
       const res=await fetch(base+'/'+c.id,{method:'DELETE'});
       if(!res.ok)throw Error();
-      storeDraft(uid,c.id,{text:'',refs:[],options:{}});
+      storeDraft(uid,c.id,{text:'',refs:[]});
       if(c.id===current.id)start();
       void refresh();
     }catch{warn('删除失败，请重试');}
   }
-  return {current,list,more,cursor,error,pending,sending,busy,collapsed,fold,drawer,show,refresh,load,open,resumeTrip,stillIdle,start,prepare,accepted,remove};
+  return {current,linkedBrief,unlink:()=>link(null),list,more,cursor,error,pending,sending,busy,collapsed,fold,drawer,show,refresh,load,open,resumeTrip,checking,reopen,cancelOpening,start,prepare,accepted,remove};
 }
 export type Cloud=ReturnType<typeof useCloud>;
 
