@@ -1,12 +1,14 @@
-<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">Simplified Chinese</a></p>
 
 <p align="center"><img src="logo_tempt.png" width="750" alt="NeoCraft — Craft a new everyday"></p>
 
 ---
 
-[Try NeoCraft online](https://cr.salmon-isle.com) · [v0.5.0 release and rollout notes (Chinese)](docs/v0.5.0.md)
+[Try NeoCraft online](https://cr.salmon-isle.com) · [Changelog](CHANGELOG.md) · [v0.5.1 release notes](docs/v0.5.1.md)
 
-Guests can browse public posts, chat and plan trips. Their daily allowance defaults to 20,000 tokens and stays separate from account usage. On iOS, open the site in Safari and choose Share → Add to Home Screen to launch **NewCraft** from the Neo icon.
+Guests can browse public posts, chat with Neo, plan trips, and play in Baiyi Town. Reloading clears guest progress. Sign in to save new activity, publish, comment, like, or bookmark posts.
+
+The guest allowance defaults to 20,000 tokens per day and stays separate from account usage. On iOS, open the site in Safari and choose Share → Add to Home Screen to launch **NewCraft** from the Neo icon.
 
 **NeoCraft** is a community for exploring cultures around the world with an AI guide.
 

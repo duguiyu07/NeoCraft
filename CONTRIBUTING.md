@@ -4,6 +4,8 @@
 
 ## Contribution workflow
 
+For each product version bump, add a short entry at the top of [the changelog](CHANGELOG.md) covering features, fixes, and related refactoring.
+
 Start by describing what you want to change. If you use a coding agent, you can give it this instruction followed by your idea.
 
 > Follow CONTRIBUTING.md to implement and verify my idea. Commit the changes on a separate branch, push it, and open a pull request against the upstream repository for maintainer review.
@@ -57,7 +59,7 @@ UPDATE member_account SET group_id = @group_id
 WHERE id = @uid AND username = @username AND @group_id IS NOT NULL;
 ```
 
-Confirm that exactly one row changed. Sign in again at the [admin portal](http://localhost:5280/admin/login/). Use the group permissions page (用户组权限) to manage editing, publishing, moderation, and model quotas.
+Confirm that exactly one row changed. Sign in again at the [admin portal](http://localhost:5280/admin/login/). Use the group permissions page to manage editing, publishing, moderation, and model quotas.
 
 ### Guide and model settings
 
@@ -109,6 +111,12 @@ Set-Location $nginxDir
 .\nginx.exe -c conf/neocraft.conf
 ```
 
+### Guest sessions and uploads
+
+Keep guest chats, trip drafts, and game progress in page memory. The signed, HTTP-only guest cookie identifies an anonymous quota bucket. Redis enforces the daily allowance, which defaults to 20,000 tokens and resets at midnight in Beijing. The guest cookie grants no access to member data. Each server accepts up to 30 guest chat requests per client address in five minutes per instance. Keep provider spending limits in place when enabling live requests. Guest requests must never create account history, saves, or analytics copies.
+
+The upload API accepts JPEG, PNG (including APNG), GIF, and WebP up to 32 MiB per file. It converts still images to WebP with a 1 MiB output target. The longest edge is at most 1920 px, or 1440 px above 2 MiB. Animated images use a 1080 px limit, reduced to 720 px above 2 MiB. They are limited to 400 frames, 60 million output pixels across all frames, and 8 MiB of encoded animation. Reject an oversized animation with a clear error to preserve motion.
+
 ### Neo and travel planning
 
 The web app uses the original Neo portrait in `frontend/public/neo.webp`. Existing checkouts may have local Cubism files under `frontend/public/guide`. Move those outside the public root before running Next.js directly. Docker excludes that directory.
@@ -131,7 +139,7 @@ Add schema changes as the next available Flyway migration in `backend/src/main/r
 
 ## Baiyi Town
 
-Sign in and select 游历 to enter [Baiyi Town](http://localhost:5280/game/). The main site and game have separate root layouts. Load Phaser only when entering the game. Reuse `MemberProvider`, `AccountGate`, and the site’s agreement flow. Keep the home and discovery pages lightweight. Keep the link back home accessible during loading, in dialogs, and on error screens.
+Open [Baiyi Town](http://localhost:5280/game/). The main site and game have separate root layouts. Load Phaser only when entering the game. Keep guest progress in memory and use the save API only for signed-in players. Keep the home and discovery pages lightweight. Keep the link back home accessible during loading, in dialogs, and on error screens.
 
 ### Scenes and interactions
 
@@ -158,6 +166,7 @@ Paths in this section are relative to [frontend/game](frontend/game).
 
 | Endpoint | Purpose |
 | --- | --- |
+| `GET /levels` | Load the public levels for a guest session |
 | `GET /bootstrap` | Load the account’s save, levels, and creations |
 | `PUT /location` | Update the scene and coordinates using `location.version` |
 | `POST /quests/indigo/{action}` | Accept the quest, collect cloth, learn, or deliver using `accept`, `collect`, `learn`, or `complete` |
@@ -220,7 +229,7 @@ node tests/game.mjs
 | --- | --- |
 | Map, reader, and publishing | `browser.mjs`. Set `TEST_ADMIN_USER` and `TEST_ADMIN_PASSWORD`. Check map navigation, browser history, previews, and publication conflicts. |
 | Accounts and community | `account.mjs`, `community.mjs`, `social.mjs`. Verify visibility, comment links, and notification deduplication. Set `TEST_OFFICIAL_UID` if needed. |
-| Guest access | Run `tests/guest.mjs` with the test overlay and mock planner. Check browser consent, private endpoints, temporary trips and the app manifest. |
+| Guest access | Run `tests/guest.mjs` with the test overlay and mock planner. Check prompt-free chat, quota isolation, private endpoints, the app manifest, Discover navigation, sidebar resizing, and unsaved trips and game progress. |
 | Guide | `companion.mjs`, `exploration.mjs`, `exploration-browser.mjs`, `guide-history.mjs`, `guide-retry.mjs`. Check cross-post sources, consent, history isolation, and retries. |
 | Neo | `neo.mjs`, `neo-cloud.mjs`, `neo-idle.mjs`. Check planning, cross-device history, replay, deletion, and idle sessions on a mock site. |
 | Permissions and quotas | `acceptance.mjs`. Configure the `_USER` and `_PASSWORD` variables for `TEST_EDITOR`, `TEST_PUBLISHER`, and `TEST_OPERATOR` as needed. Use `--quota-only` for quota tests alone. |
