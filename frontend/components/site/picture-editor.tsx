@@ -59,7 +59,7 @@ export default function PictureEditor({pictures, onChange, upload, library, onBu
     </div>)}
     <div className="post-picture-actions">
       <label className="admin-file-button"><Upload size={16}/>{busy ? '正在上传…' : '上传图片'}
-        <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" disabled={pictures.length >= limit}
+        <input type="file" accept="image/apng,image/jpeg,image/png,image/gif,image/webp" disabled={pictures.length >= limit}
           onChange={event => {
             const file = event.target.files?.[0];
             event.target.value = '';

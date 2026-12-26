@@ -111,7 +111,7 @@ export default function PostPictures({pictures, onChange, upload, busy, onBusy}:
         <Trash2 size={23}/>{drag.target === 'trash' ? '松开删除' : '拖到此处删除'}
       </div> : pictures.length < 12 && <label className="compose-add" data-drop="trash">
         <ImagePlus size={23}/>{busy ? '上传中…' : '添加配图'}
-        <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple disabled={busy} onChange={event => {
+        <input type="file" accept="image/apng,image/jpeg,image/png,image/gif,image/webp" multiple disabled={busy} onChange={event => {
           void add(Array.from(event.target.files ?? []));
           event.target.value = '';
         }}/>

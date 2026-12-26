@@ -10,7 +10,7 @@ server:
         http-only: true
         same-site: strict
   tomcat:
-    max-swallow-size: 10MB
+    max-swallow-size: 34MB
 spring:
   threads:
     virtual:
@@ -30,8 +30,8 @@ spring:
       timeout: 2s
   servlet:
     multipart:
-      max-file-size: 8MB
-      max-request-size: 9MB
+      max-file-size: 32MB
+      max-request-size: 33MB
   flyway:
     enabled: true
 management:

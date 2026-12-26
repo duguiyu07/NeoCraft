@@ -1,5 +1,6 @@
 "use client";
 
+import {prepareImage} from './upload-image';
 import Link from 'next/link';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {useRouter} from 'next/navigation';
@@ -69,7 +70,7 @@ export default function PostComposer({editId}: {editId?: string}) {
 
   async function upload(file: File) {
     const form = new FormData();
-    form.append('file', file);
+    form.append('file', await prepareImage(file));
     const {src} = await communityRequest<{src: string}>('/api/posts/media', {method: 'POST', body: form});
     return src;
   }
