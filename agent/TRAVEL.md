@@ -1,40 +1,40 @@
-# Neo 旅行规划的运行与回归
+# Running and testing Neo trip planning
 
-[设计参考](https://blog.csdn.net/2401_85133351/article/details/161324066)中的职责分工在这里由模型决策、状态记录、查询工具和程序校验共同承担。所有外部操作均为只读。系统不会登录第三方、代订、支付或自动发送消息。
+Neo separates model decisions, state, read-only lookups, and validation. See the [design reference](https://blog.csdn.net/2401_85133351/article/details/161324066). Neo does not sign in to travel sites, book tickets, make payments, or send messages on the user's behalf.
 
-## 一次规划
+## How a trip takes shape
 
-1. Java 根据登录账号和会话授权创建或恢复 `guide_run`。每次请求使用独立的 attempt，撤销授权、删除或取消后，迟到的结果不能覆盖记录。进行中可补充条件，明确要求修改时原地更新简报，保留之前有效的结果直到新版本通过校验。简报独立保留到用户主动删除。
-2. [模型决策](guide_agent/decisions.py)结合近期对话分辨实地出行和站内阅读。用户可选最多 10 篇公开贴文。服务端逐篇校验可见性、提取相关片段并核对版本。进入规划后，模型根据已有条件和最近对话决定追问、代选目的地、生成方案或结束，允许修改和撤回条件。预算目标与硬上限分别处理。交互模式下先确认需求。日期待定时可按同等天数的可比报价提供参考区间。只处理一个目的地、1–10 天，出发日按 UTC+8 计算。模拟模式全程离线，真实模式决策失败不会回退到关键词解析。
-3. [工具调度](guide_agent/travel_tools.py)只用受控的城市编码、日期、人数、景点数字 ID 或城市代表点构建查询。独立获取去程、返程、住宿、景点、天气。模型可根据用户要求指定交通方式，跳过自理的交通或住宿。部分城市从景点页解析住宿城市 ID。查询不会附带聊天、账号、预算或引用原文。
-4. [数据适配器](guide_agent/travel_sources.py)只读取 JSON 数据块，不执行网页脚本。验证城市、日期、班次、人数、币种和价格含义。景点排序模型只收到约束、当轮补充、逐篇提取的引用片段、候选景点和天气。模型必须返回全部候选编号的一种排列，格式错误允许一次纠正，累计两轮计费。无有效结果或额度不足时继续按规则排序。
-5. [编排与验证](guide_agent/itinerary.py)留出到站、进城和返程缓冲，结合天气、直线距离、开放规则和预算安排活动。对排序靠前的最多三个景点核对详细开放时间，识别季节、星期、部分节假日和停止入场时间。未取得明确规则时标注建议时段。超预算、缺少必需交通或住宿、无可安排活动等会留下具体缺口。Java 再检查时序、金额、坐标和来源下标。
-6. 费用用人民币整数。机票按单人起价乘人数，车票按二等座人数计算，分数向上取整。按所填人数均为成人、同住一间查询酒店，只接受住宿全程含税总价。门票采用来源列出的参考价，免费预约不代表预约成功。备选、未知费用、餐饮及市内交通均不计入小计。票价、房价、开放和库存可能变化，最终以供应商为准。
+1. **Choose the storage boundary.** A guest's browser holds the current trip in memory and sends the draft back with subsequent requests. The server validates it and rejects account run IDs, history IDs, and exploration IDs from guests. A signed cookie tracks the anonymous quota. Reloading clears the draft. For members, Java creates or resumes a private `guide_run`. Each attempt is independent. Late results cannot overwrite a cancelled or deleted run. A valid revision replaces the earlier brief only after validation. Deleting a conversation leaves its brief available.
+2. **Establish the request.** The [decision layer](guide_agent/decisions.py) distinguishes a physical trip from a reading tour. Neo can ask questions, suggest a destination, draft an itinerary, or stop. Users can revise or withdraw conditions. A target budget differs from a strict ceiling. Interactive planning requests confirmation first. The planner supports one destination for 1–10 days and uses UTC+8 for departure dates. Comparable dates may supply a range when dates are flexible. Mock mode stays offline. A failed live decision does not trigger keyword parsing.
+3. **Select evidence.** The server checks visibility and revisions for up to ten public posts and extracts relevant passages. Guests can select public posts. Account bookmarks, likes, and visit history require sign-in. The [tool dispatcher](guide_agent/travel_tools.py) sends only controlled city codes, dates, party size, numeric attraction IDs, or representative coordinates. Travel queries omit chat, account details, budgets, and quoted posts. Outbound travel, return travel, accommodation, attractions, and weather are independent. Users can specify transport or arrange their own transport or accommodation. Some hotel city IDs come from attraction pages.
+4. **Rank candidates.** [Source adapters](guide_agent/travel_sources.py) read JSON without executing page scripts. They check cities, dates, services, party size, currency, and price meaning. The ranking model receives constraints, current changes, selected extracts, candidates, and weather. It must return each candidate ID exactly once. One correction is allowed and both attempts count toward usage. Invalid or unaffordable model ranking falls back to rule-based ordering.
+5. **Validate the brief.** The [itinerary builder](guide_agent/itinerary.py) reserves transfer time and considers weather, straight-line distance, opening rules, and budget. The top three candidates may receive detailed checks for seasons, weekdays, some holidays, and last entry. Unverified times are suggestions. The brief identifies budget overruns, missing transport or accommodation, and unscheduled activities. Java rechecks chronology, amounts, coordinates, and source indexes.
 
-## 覆盖和使用边界
+Amounts use whole CNY. Flights use the starting fare per person and rail uses second-class fares, rounded up for the party. Hotel searches assume adults sharing one room and require a tax-inclusive total for the stay. Ticket prices are indicative. Free reservations still need confirmation. Subtotals exclude alternatives, unknown costs, meals, and local transport. Check prices, availability, and opening times with providers.
 
-| 数据 | 接入方式 | 限制 |
-| --- | --- | --- |
-| 交通 | [同程机票](https://m.ly.com/travel/flight/BJS-CTU)与[同程火车票](https://m.ly.com/travel/train/shanghai-hangzhou)的带日期页面 | 同日直飞、同日 G/D/C 二等座。跨夜、转机及儿童票不自动拼接。默认约 550 公里以内优先动车，较远且两地有航空编码时先查飞机，找不到时尝试高铁。明确指定交通方式时遵循用户选择 |
-| 住宿 | [Trip.com](https://hk.trip.com/hotels/list?city=28) 带入住、退房、人数、币种的结果页 | 拒绝错城、日期不符、未含税或隐藏价格的结果。多人合住无合适房源时显示缺口 |
-| 景点 | [携程攻略](https://you.ctrip.com/sight/chengdu104.html)列表及景点详情 | 仅取有位置的非广告候选。建议时段不保证开放，临时闭馆和预约须向场馆复核 |
-| 天气 | [Open-Meteo](https://open-meteo.com/en/docs) 每日预报，署名 CC BY 4.0 | 最长 16 天，按可用日期显示。免费接口限[非商业用途](https://open-meteo.com/en/pricing) |
-| 地图 | [百度地图 URI](https://lbsyun.baidu.com/docs/webapi/mapadjustment/uri/web) | 使用 BD09 纬度、经度，点击后查看位置和连续地点的公交路线。编排使用直线距离，未获取实时路况 |
+## Coverage and limits
 
-[城市映射](guide_agent/destinations.json)有 91 个地区条目，53 个配置航空编码。映射数量不代表实测覆盖或每条路线都有库存。公开网页可在没有搜索密钥时查询，未签订供应商数据服务协议。公开页面结构、访问策略随时可能变化。商业上线前核实自动访问、再展示、缓存及服务条款，按需将适配器换成获授权的供应商 API。禁止绕过验证或限流。
+| Source | What the adapter accepts |
+| --- | --- |
+| [Tongcheng flights](https://m.ly.com/travel/flight/BJS-CTU) and [rail](https://m.ly.com/travel/train/shanghai-hangzhou) | Same-day direct flights or G/D/C second-class trains. No overnight connections or child fares. The default favors rail within roughly 550 km and tries flights first on longer routes with airport codes, then rail. Explicit preferences take precedence. |
+| [Trip.com hotels](https://hk.trip.com/hotels/list?city=28) | City, dates, occupancy, tax, and currency must match. Hidden prices or unavailable shared rooms leave a gap. |
+| [Ctrip attractions](https://you.ctrip.com/sight/chengdu104.html) | Located, non-sponsored candidates. Confirm closures and reservations with the venue. |
+| [Open-Meteo](https://open-meteo.com/en/docs) | Daily forecasts for up to 16 days where available. Attribute under CC BY 4.0 and review [noncommercial usage limits](https://open-meteo.com/en/pricing). |
+| [Baidu Maps](https://lbsyun.baidu.com/docs/webapi/mapadjustment/uri/web) | BD09 latitude and longitude open places and transit between stops. Scheduling uses straight-line distances without live traffic. |
 
-## 运维
+The [destination map](guide_agent/destinations.json) contains 91 entries, including 53 with airport codes. Mapping does not guarantee inventory. Public pages can change and require no search key. There is no provider data agreement. Review automated access, redistribution, caching, and service terms before commercial use. Use licensed APIs where required and respect access controls and rate limits.
 
-- `GUIDE_TRIP_ENABLED=false` 关闭新规划，保留已有记录。真实模型使用 `GUIDE_MODEL_MODE=deepseek` 且由环境提供 `DEEPSEEK_API_KEY`。不要将密钥放入浏览器或版本库。
-- `GUIDE_TRIP_SEARCH_DAILY_LIMIT` 默认每个工作进程每天 100 次出网查询，包含失败重试。0 关闭旅行查询。进程重启会清空计数，多副本需另设统一出口限额。`GUIDE_TRIP_WEATHER=false` 单独关闭免费天气查询。可选 `TAVILY_API_KEY` 只在缺少证据时补充限定域名的参考链接，摘要不能作为报价。
-- 每个工作进程最多并发 8 个查询，单次响应上限 4 MB，拒绝重定向。单个工具最多 5.5 秒，网络错误和 502/503/504 可重试一次。403、429 或连续三次请求失败后该主机冷却 90 秒。主查询组上限 11.5 秒，模型排序最多 7 秒，开放时段组最多 3.5 秒，选文和意图识别最多 5 秒，行程决策最多 11 秒，同一轮各阶段共享上游截止时间与 Token 余额，单次 Agent 请求最多 25 秒。
-- 最多缓存 96 份公开的结构化结果。车票、机票、房费缓存 3 分钟，天气 30 分钟，景点与开放规则 1 小时。保留原查询时间，不缓存原始页面。日志可按 trace 对照工具、耗时、失败分类、排序轮数、校验状态和模型用量。若连续出现 schema，检查日期、字段及来源页面变更，维持拒绝错误价格的规则。
+## Operations
 
-## 验证
+- Set `GUIDE_TRIP_ENABLED=false` to pause new plans while retaining saved records. Live mode uses `GUIDE_MODEL_MODE=deepseek` and a server-side `DEEPSEEK_API_KEY`. Keep secrets out of browsers and source control.
+- `GUIDE_TRIP_SEARCH_DAILY_LIMIT` defaults to 100 outbound queries per worker, including retries. Zero disables lookups. Restarts reset the count. Set a shared cap for multiple replicas. Set `GUIDE_TRIP_WEATHER=false` to disable weather. An optional `TAVILY_API_KEY` supplies links from allowed domains when evidence is missing. Snippets cannot establish a price.
+- A worker allows eight concurrent requests and 4 MB per response. Redirects are rejected. A tool has 5.5 seconds and one retry for network errors or HTTP 502–504. A 403, 429, or three consecutive failures pauses the host for 90 seconds.
+- Main lookups have 11.5 seconds, ranking 7 seconds, hours checks 3.5 seconds, passage and intent selection 5 seconds, and itinerary decisions 11 seconds. Stages share a deadline and token budget within a 25-second agent request.
+- Cache up to 96 structured public results. Fares and hotels expire after three minutes, weather after 30 minutes, and sights and hours after one hour. Keep lookup timestamps and exclude raw pages. Use trace IDs to correlate tools, latency, failures, ranking attempts, validation, and usage. For repeated schema errors, inspect dates, fields, and upstream changes before accepting prices.
 
-使用模拟数据查看[桌面简报](../docs/neo/desktop.png)和[移动端行程](../docs/neo/mobile.png)。截图中的路线仅用于界面验收。
+## Verification
 
-从仓库根目录运行。Python 测试使用 Agent 的虚拟环境。后端按 [Contributing](../CONTRIBUTING.md) 配置 JDK 和 Maven。
+The [desktop brief](../docs/neo/desktop.png) and [mobile itinerary](../docs/neo/mobile.png) use mock data. From the repository root, follow the [environment setup](../CONTRIBUTING.md#development-environment) and run the focused checks.
 
 ```powershell
 Set-Location agent
@@ -45,9 +45,11 @@ Set-Location ../frontend
 node node_modules/vitest/vitest.mjs run components/site/trips.test.tsx components/site/neo-history.test.ts
 ```
 
-Java 和 React 使用[同一份脱敏样例](../tests/fixtures/neo-trip.json)，可用 `TEST_NEO_REPLY` 指向本机合成请求的真实 Agent 响应文件回放。不要使用真实用户的私人行程。
+Java and React share a [sanitized fixture](../tests/fixtures/neo-trip.json). To replay a synthetic agent response, point `TEST_NEO_REPLY` at a local file. Never use a member's private itinerary.
 
-在隔离的本地测试站点设置 `TEST_BASE_URL` 和 `BROWSER_EXECUTABLE`。模拟模式运行 `node tests/neo.mjs`、`node tests/neo-cloud.mjs` 和 `node tests/neo-idle.mjs`，验证跨设备恢复、贴文引用、幂等重试、版本冲突和两种独立删除路径。使用真实模型的测试会创建临时账号、查询未来第七天的北京至成都行程、核对来源和人数、从历史进入、改为两天、检查原简报编号和其他条件保持不变后删除该简报。它会实际调用模型和外部数据源。
+Set `TEST_BASE_URL` and `BROWSER_EXECUTABLE` for an isolated local instance. Run `node tests/guest.mjs` with the official test overlay and mock provider. Verify the guest can plan across turns and that a reload discards the draft. Use `tests/neo.mjs`, `tests/neo-cloud.mjs`, and `tests/neo-idle.mjs` for account history, references, replay, version conflicts, and independent deletion.
+
+The optional live check creates a temporary account and calls paid model and external travel services. It requests a Beijing-to-Chengdu trip seven days ahead, checks sources and party size, resumes from history, revises the duration to two days, verifies the original ID and remaining constraints, and deletes the brief.
 
 ```powershell
 $env:TEST_LIVE_GUIDE='1'

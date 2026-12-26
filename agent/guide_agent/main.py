@@ -10,7 +10,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from .contracts import GuideRequest, Reply
-from .model import BudgetExceeded, GatewayError, Settings, generate, text_card
+from .gateway import BudgetExceeded, GatewayError, Settings
+from .model import generate, text_card
 from .navigation import navigate
 from .trips import plan
 from .decisions import classify_trip
@@ -76,7 +77,7 @@ def build_app(settings: Settings | None = None, transport=None):
                     call.cancel()
                 await asyncio.gather(*pending, return_exceptions=True)
 
-    app = FastAPI(version="0.5.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(version="0.5.1", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
     def authenticated(authorization: str = Header(default="")):
         expected = ("Bearer " + config.internal_key).encode()
@@ -168,4 +169,3 @@ def build_app(settings: Settings | None = None, transport=None):
 
 
 app = build_app()
-

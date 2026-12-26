@@ -67,7 +67,7 @@ public class Posts {
 
     private Feed browse(Long before, int size, String keyword) {
         return page(before, size, PUBLIC_SQL + """
-                 AND (:keyword = '' OR LOCATE(:keyword, p.title) > 0 OR LOCATE(:keyword, p.markdown) > 0)
+                 AND p.id <> 'privacy' AND (:keyword = '' OR LOCATE(:keyword, p.title) > 0 OR LOCATE(:keyword, p.markdown) > 0)
                 """, Map.of("keyword", keyword));
     }
 

@@ -29,6 +29,11 @@ class GameApi {
         return member;
     }
 
+    @GetMapping("/levels")
+    List<Paper.Level> levels() {
+        return Paper.LEVELS;
+    }
+
     @GetMapping("/bootstrap")
     GameStore.Save bootstrap(HttpServletRequest request) {
         return store.read(members.require(request).id());

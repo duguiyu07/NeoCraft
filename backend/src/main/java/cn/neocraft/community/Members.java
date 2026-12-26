@@ -1,7 +1,6 @@
 package cn.neocraft.community;
 
 import cn.neocraft.security.LegacyPasswords;
-import cn.neocraft.visitor.PrivacyStore;
 import cn.neocraft.security.OriginPolicy;
 import cn.neocraft.visitor.NetworkProfile;
 import jakarta.servlet.http.Cookie;
@@ -41,7 +40,6 @@ public class Members {
     private static final long ATTEMPT_WINDOW = Duration.ofMinutes(5).toMillis();
     private final JdbcClient db;
     private final Clock clock;
-    private final PrivacyStore privacy;
     private final OriginPolicy origin;
     private final NetworkProfile network;
     private final LegacyPasswords passwords = new LegacyPasswords();
@@ -49,8 +47,7 @@ public class Members {
     private final String dummyHash = passwords.encode(UUID.randomUUID().toString());
     private final ConcurrentHashMap<String, Attempts> attempts = new ConcurrentHashMap<>();
 
-    public Members(JdbcClient db, Clock clock, OriginPolicy origin, NetworkProfile network, PrivacyStore privacy) {
-        this.privacy = privacy;
+    public Members(JdbcClient db, Clock clock, OriginPolicy origin, NetworkProfile network) {
         this.db = db;
         this.clock = clock;
         this.origin = origin;
@@ -69,11 +66,11 @@ public class Members {
                 SELECT a.id, a.username FROM member_session s
                 JOIN member_account a ON a.id = s.member_id
                 JOIN member_group g ON g.id = a.group_id
-                JOIN visitor_preference v ON v.member_id=a.id AND v.stats_policy=:version
+
                 WHERE s.token_hash = :token AND s.expires_at > :now
                   AND IF(:admin, g.can_admin, g.can_login)
                   AND IF(s.admin_login, g.can_admin, g.can_login)
-                """).param("version", privacy.statsPolicy()).param("admin", admin).param("token", hash(value)).param("now", clock.millis())
+                """).param("admin", admin).param("token", hash(value)).param("now", clock.millis())
                 .query(Member.class).optional());
     }
 
@@ -106,14 +103,13 @@ public class Members {
     }
 
     @Transactional
-    public SignedIn register(AccountApi.Credentials input, String provider, HttpServletRequest request) {
+    public SignedIn register(AccountApi.Credentials input, HttpServletRequest request) {
         String username = input.username(), password = input.password();
         String name = Normalizer.normalize(username == null ? "" : username.strip(), Normalizer.Form.NFKC);
         if (!name.matches("[\\p{L}\\p{N}_-]{3,30}")) {
             throw bad("用户名需为 3 至 30 个字母、汉字、数字、下划线或短横线");
         }
         validatePassword(password);
-        if (!input.accepted()) throw bad("请先阅读并同意用户协议和隐私政策");
         confirm(password, input.confirmPassword());
         Member member;
         try {
@@ -127,12 +123,11 @@ public class Members {
             throw conflict("该用户名已被使用");
         }
         logout(request);
-        privacy.accept(member.id, provider);
         return start(member, false);
     }
 
     @Transactional
-    public SignedIn login(AccountApi.Credentials input, HttpServletRequest request, boolean backendOnly, String provider) {
+    public SignedIn login(AccountApi.Credentials input, HttpServletRequest request, boolean backendOnly) {
         String username = input.username(), password = input.password();
         String name = username == null ? "" : username.strip();
         if (name.length() > 90 || password == null || password.length() > 128) throw denied();
@@ -150,14 +145,6 @@ public class Members {
         String currentHash = db.sql("SELECT password_hash FROM member_account WHERE id=? FOR SHARE")
                 .param(row.id).query(String.class).single();
         if (!currentHash.equals(row.passwordHash)) throw denied();
-        var previous = privacy.forMember(row.id);
-        if (previous == null || !previous.permitsStats(privacy.statsPolicy())
-                || (!provider.equals("unavailable") && !previous.permitsAi(privacy.policy(provider)))) {
-            if (!input.accepted())
-                throw new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED, "请阅读并同意当前协议后继续登录");
-            privacy.accept(row.id, provider);
-            db.sql("DELETE FROM member_session WHERE member_id=?").param(row.id).update();
-        }
         logout(request);
         return start(new Member(row.id, row.username), backendOnly);
     }

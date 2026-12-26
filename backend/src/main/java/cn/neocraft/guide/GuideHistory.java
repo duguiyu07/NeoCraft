@@ -238,10 +238,10 @@ class GuideHistory {
             FROM community_post p JOIN member_account m ON m.id=p.author_id
             LEFT JOIN member_profile u ON u.member_id=m.id
             """+from+" "+"""
-             WHERE p.hidden_at IS NULL AND p.withdrawn_at IS NULL AND p.deleted_at IS NULL AND p.private_at IS NULL
+             WHERE p.id <> 'privacy' AND p.hidden_at IS NULL AND p.withdrawn_at IS NULL AND p.deleted_at IS NULL AND p.private_at IS NULL
              AND (LOCATE(?,p.title)>0 OR LOCATE(?,p.summary)>0 OR LOCATE(?,COALESCE(u.nickname,m.username))>0)
              ORDER BY """+" "+sort+" DESC,p.id DESC LIMIT 24 OFFSET ?",
-            (r,i)->new Card(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5),r.getInt(6)),
+            (r,i)->new Card(r.getString(1),r.getString(2),r.getString(3),r.getString(4),cn.neocraft.community.Profiles.avatar(r.getString(5)),r.getInt(6)),
             uid,q,q,q,page*24);
     }
 }

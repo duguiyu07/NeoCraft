@@ -39,7 +39,16 @@ public final class UploadImage {
             throw new IOException(interrupted);
         }
         try {
-            return webp(decode(file));
+            if (file.getSize() > 32L * 1024 * 1024) throw bad("原图不能超过 32 MB");
+            byte[] animation = AnimatedWebp.convert(file);
+            if (animation != null) return animation;
+            BufferedImage image = decode(file);
+            // Bound storage even for small, high-entropy images with a large encoded size.
+            while (true) {
+                byte[] bytes = webp(image);
+                if (bytes.length <= 1024 * 1024) return bytes;
+                image = resize(image, Math.max(1, image.getWidth()*4/5), Math.max(1, image.getHeight()*4/5), 1);
+            }
         } finally {
             SLOT.release();
         }
@@ -56,7 +65,8 @@ public final class UploadImage {
                 int w = reader.getWidth(0), h = reader.getHeight(0);
                 if (!Set.of("jpeg", "png", "gif", "webp").contains(format) || w < 1 || h < 1
                         || Math.max(w, h) > 32768 || (long) w * h > 30_000_000) throw bad("图片格式或尺寸无效");
-                double scale = Math.min(1, (double) MAX_EDGE / Math.max(w, h));
+                int limit = file.getSize() > 2 * 1024 * 1024 ? 1440 : MAX_EDGE;
+                double scale = Math.min(1, (double) limit / Math.max(w, h));
                 int width = Math.max(1, (int) Math.round(w * scale));
                 int height = Math.max(1, (int) Math.round(h * scale));
                 var param = reader.getDefaultReadParam();
@@ -68,7 +78,7 @@ public final class UploadImage {
                     int step = Math.max(1, Math.max(w, h) / MAX_EDGE);
                     param.setSourceSubsampling(step, step, 0, 0);
                 }
-                // Static output uses the first frame. Re-encoding drops embedded metadata.
+                // Animated inputs were handled before this static path.
                 var image = reader.read(0, param);
                 return resize(image, width, height, format.equals("jpeg") ? orientation(file) : 1);
             } finally {
@@ -113,7 +123,7 @@ public final class UploadImage {
         return target;
     }
 
-    private static byte[] webp(BufferedImage image) throws IOException {
+    static byte[] webp(BufferedImage image) throws IOException {
         var writer = ImageIO.getImageWritersByFormatName("webp").next();
         var bytes = new ByteArrayOutputStream();
         try (var output = new MemoryCacheImageOutputStream(bytes)) {
@@ -125,7 +135,7 @@ public final class UploadImage {
             writer.write(null, new IIOImage(image, null, null), param);
         } finally {
             writer.dispose();
-            image.flush();
+
         }
         return bytes.toByteArray();
     }

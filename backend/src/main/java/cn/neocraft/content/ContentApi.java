@@ -53,7 +53,7 @@ public class ContentApi {
     List<ObjectNode> list(@RequestParam(required = false) String type, @RequestParam(required = false) String province,
                           @RequestParam(required = false) String tag, @RequestParam(required = false) String q) {
         var authors = profiles.articleAuthors();
-        return content.list(type, province, tag, q).stream()
+        return content.list(type, province, tag, q).stream().filter(entry -> !"privacy".equals(entry.slug()))
                 .map(entry -> withAuthor(json.valueToTree(entry), authors.get(entry.type() + "/" + entry.slug())))
                 .toList();
     }

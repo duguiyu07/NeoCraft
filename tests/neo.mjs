@@ -12,7 +12,7 @@ page.on('pageerror',e=>errors.push(e.message));
 const headers={Origin:baseURL};
 async function register(api){
   const password=randomUUID();
-  const res=await api.post('/api/account/register',{headers,data:{username:'neo'+password.slice(0,8),password,confirmPassword:password,agreementAccepted:true}});
+  const res=await api.post('/api/account/register',{headers,data:{username:'neo'+password.slice(0,8),password,confirmPassword:password}});
   assert(res.ok(),await res.text());
 }
 try{
@@ -30,8 +30,8 @@ try{
     const next=others.find(c=>Math.abs(c.x-left.x)<1);
     return {gapX:right.left-left.right,gapY:next.top-left.bottom,radius:getComputedStyle(cards[0]).borderRadius};
   });
-  assert.equal(layout.radius,'6px');
-  assert(Math.abs(layout.gapX-6)<1&&Math.abs(layout.gapY-6)<1,JSON.stringify(layout));
+  assert.equal(layout.radius,'3px');
+  assert(Math.abs(layout.gapX-4)<1&&Math.abs(layout.gapY-4)<1,JSON.stringify(layout));
   const publishColors=()=>nav.locator('.mobile-publish > span').evaluate(el=>{
     const {backgroundColor,color}=getComputedStyle(el);
     return [backgroundColor,color];
@@ -39,7 +39,7 @@ try{
   assert.deepEqual(await publishColors(),['rgb(59, 107, 96)','rgb(255, 255, 255)']);
   await snap('feed-day');
   await page.evaluate(()=>document.documentElement.dataset.neocraftTheme='night');
-  assert.deepEqual(await publishColors(),['rgb(169, 205, 187)','rgb(30, 42, 45)']);
+  assert.deepEqual(await publishColors(),['rgb(169, 205, 187)','rgb(34, 34, 34)']);
   await snap('feed-night');
   await page.evaluate(()=>document.documentElement.dataset.neocraftTheme='day');
   await page.locator('.guide-orb').click();

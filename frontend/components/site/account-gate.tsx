@@ -1,23 +1,17 @@
 'use client';
 
 import {useState, type FormEvent, type ReactNode} from 'react';
-import {CommunityError, communityRequest, type MemberSession} from '@/lib/community';
+import {communityRequest, type MemberSession} from '@/lib/community';
 import VisitorPrivacy from './visitor-privacy';
-import {Agreement} from './agreement';
 import {useMember} from './member-session';
 
-export function AccountGate({children, allowGuest = false}: {children: ReactNode; allowGuest?: boolean}) {
+export function AccountGate({children}: {children: ReactNode}) {
   const {user, checking, error, retry} = useMember();
-  if (user || (allowGuest && !checking)) return <VisitorPrivacy key={user?.id ?? "guest"}>{children}</VisitorPrivacy>;
-  return <main className="community-page account-entry">
-    <div><h1>NeoCraft</h1>
-      {checking || error ? <AccountLoading checking={checking} error={error} retry={retry}/> : <SignIn/>}
-    </div>
-  </main>;
+  if (checking || error) return <AccountLoading checking={checking} error={error} retry={retry}/>;
+  return <VisitorPrivacy key={user?.id ?? 'guest'}>{children}</VisitorPrivacy>;
 }
 
 export function SignIn() {
-  const [renew, setRenew] = useState(false);
   const [register, setRegister] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
@@ -35,11 +29,10 @@ export function SignIn() {
     try {
       await communityRequest<MemberSession>('/api/account/' + (register ? 'register' : 'login'), {
         method: 'POST', body: JSON.stringify({username: form.get('username'), password: form.get('password'),
-          confirmPassword: form.get('confirmPassword'), agreementAccepted: form.has('agreementAccepted')}),
+          confirmPassword: form.get('confirmPassword')}),
       });
       window.location.reload();
     } catch (error) {
-      if (error instanceof CommunityError && error.status === 428) setRenew(true);
       setError(error instanceof Error ? error.message : '账号操作失败');
     } finally {
       setWorking(false);
@@ -57,7 +50,6 @@ export function SignIn() {
         autoComplete={register ? 'new-password' : 'current-password'}/></label>
       {register && <label>确认密码<input type="password" name="confirmPassword" autoComplete="new-password" required minLength={8} maxLength={128}/></label>}
       {register && <p className="community-hint">使用 3–30 个字母、汉字、数字、下划线或短横线。密码至少 8 个字符。</p>}
-      {(register || renew) && <Agreement/>}
       {error && <p className="community-error" role="alert">{error}</p>}
       <button type="submit" className="community-primary" disabled={working}>{working ? '正在提交…' : register ? '创建账号' : '登录'}</button>
     </form>

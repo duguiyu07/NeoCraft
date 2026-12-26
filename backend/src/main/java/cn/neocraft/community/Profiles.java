@@ -158,7 +158,7 @@ public class Profiles {
         return new Author(rs.getString("id"), rs.getString("nickname"), avatar(rs.getString("avatar_path")), rs.getBoolean("official"));
     }
 
-    static String avatar(String path) {
+    public static String avatar(String path) {
         return path == null ? null : "/api/media/" + path;
     }
 

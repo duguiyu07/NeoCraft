@@ -2,9 +2,6 @@
 
 import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {usePathname} from 'next/navigation';
-import {useMember} from './member-session';
-import {Agreement} from './agreement';
-import {communityRequest} from '@/lib/community';
 import {visitorPage} from '@/lib/guide-actions';
 
 type Choice={ai:boolean;analytics:boolean};
@@ -12,7 +9,6 @@ type Preferences=Choice&{chosen:boolean;enabled:boolean;agentNotice:string|null;
 type VisitContext={
  preferences:Preferences|null;
  refreshPreferences:()=>void;
- acceptGuest:()=>Promise<void>;
  record:(kind:'map_action'|'ai_action',label:string)=>void;
 };
 const Context=createContext<VisitContext|null>(null);
@@ -32,8 +28,6 @@ function recordEvent(kind:'page_view'|'map_action'|'ai_action',label:string){
 
 export default function VisitorPrivacy({children}:{children:ReactNode}){
  const pathname=usePathname();
- const {user,retry}=useMember();
- const [error,setError]=useState('');
  const [preferences,setPreferences]=useState<Preferences|null>(null);
  const latest=useRef<Preferences|null>(null);
  const sequence=useRef(0);
@@ -71,7 +65,7 @@ export default function VisitorPrivacy({children}:{children:ReactNode}){
    window.removeEventListener('online',recheckNetwork);
    document.removeEventListener('visibilitychange',recheckNetwork);
   };
- },[user,refresh]);
+ },[refresh]);
 
  const refreshPreferences=useCallback(()=>{
   if(refreshSignal.current)refresh(refreshSignal.current);
@@ -92,35 +86,5 @@ export default function VisitorPrivacy({children}:{children:ReactNode}){
   if(latest.current?.analytics&&latest.current.analyticsAvailable)recordEvent(kind,label);
  },[]);
 
- async function acceptGuest(){
-  if(user||!preferences)throw Error('请刷新页面后重试');
-  const next=await communityRequest<Preferences>('/api/visitor/agreement',{method:'POST',
-   body:JSON.stringify({agreementAccepted:true,policy:preferences.policy})});
-  sequence.current++;
-  apply(next);
- }
-
- if (user && preferences?.enabled && !preferences.chosen) {
-  return <main className="community-page account-entry">
-    <form className="community-form-panel" onSubmit={async event=>{
-      event.preventDefault();
-      try {
-        const updated=await communityRequest<Preferences>('/api/account/agreement',{method:'POST',body:JSON.stringify({
-          agreementAccepted:new FormData(event.currentTarget).has('agreementAccepted'),policy:preferences.policy,
-        })});
-        apply(updated);
-      } catch(e) {setError((e as Error).message);retry();}
-    }}>
-      <h2>请确认更新后的协议</h2>
-      <p>当前模型服务为{preferences.provider}。</p>
-      <Agreement/>
-      {error && <p className="community-error" role="alert">{error}</p>}
-      <button className="community-primary">同意并继续</button>
-      <button type="button" className="community-quiet" onClick={async ()=>{
-        await communityRequest('/api/account/logout',{method:'POST'});retry();
-      }}>退出登录</button>
-    </form>
-  </main>;
- }
- return <Context.Provider value={{preferences,refreshPreferences,record,acceptGuest}}>{children}</Context.Provider>;
+ return <Context.Provider value={{preferences,refreshPreferences,record}}>{children}</Context.Provider>;
 }

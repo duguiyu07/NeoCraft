@@ -27,20 +27,15 @@
 .add { margin-bottom:12px; }
 .passport {
   container-type:inline-size; color:var(--nc-ink);
-  --page:#faf4e6; --print:#233849; --caption:#756344; --stamp:#af4b35;
-  --rule:#a484524d; --foil:#efd298; --binding:#132d49;
-  --serif:"Songti SC","STSong","SimSun",serif;
-}
-:global([data-neocraft-theme="night"]) .passport {
-  --page:#322e29; --print:#f6ecd8; --caption:#d4b887; --stamp:#f39276;
-  --rule:#c9ac7366; --foil:#e4c690; --binding:#0c1b30;
+  --page:var(--nc-paper); --print:var(--nc-ink); --caption:var(--nc-muted); --stamp:var(--nc-accent);
+  --rule:var(--nc-line); --foil:#eee; --binding:#242424;
 }
 .passport header,.passport footer,.folio,.imprint,.identity,.card dt,.passport header p,.library,.turn,.back {
   display:flex; align-items:center; gap:7px;
 }
 .passport header,.passport footer,.folio,.imprint {justify-content:space-between;flex-wrap:wrap}
 .passport header {margin-bottom:22px}
-.passport header h2 {font:600 27px/1.25 var(--serif);letter-spacing:.08em;margin:0 0 7px}
+.passport header h2 {font:600 27px/1.25 var(--font-body);letter-spacing:.08em;margin:0 0 7px}
 .passport header p,.library {font-size:13px;color:var(--nc-muted);margin:0}
 .library {color:var(--nc-accent);padding-block:9px}
 .library:hover {text-decoration:underline}
@@ -69,30 +64,30 @@
   background:radial-gradient(ellipse at 32% 20%,#38679266,transparent 70%),
     repeating-linear-gradient(45deg,#fff04a05 0 1px,transparent 1px 3px),
     repeating-linear-gradient(-45deg,#0001 0 1px,transparent 1px 3px),var(--binding);
-  font:14px Georgia,serif;letter-spacing:.23em;text-shadow:0 2px 2px #0007;cursor:pointer;
+  font:14px var(--font-body);letter-spacing:.23em;text-shadow:0 2px 2px #0007;cursor:pointer;
   box-shadow:inset 0 0 30px #0003;
 }
 .cover::before,.cover::after {content:"";position:absolute;inset:14px;border:1px solid #dcb778aa;border-radius:6px}
 .cover::after {inset:19px;border:1px solid #ddbe8344;border-radius:3px}
 .cover svg {width:59%;max-width:205px;margin:9% 0;filter:drop-shadow(0 2px 1px #0004);transition:transform .6s}
 .cover:hover svg {transform:rotate(7.5deg)}
-.cover strong {font:600 clamp(25px,4.5cqw,36px) var(--serif);letter-spacing:.26em;padding-left:.26em}
+.cover strong {font:600 clamp(25px,4.5cqw,36px) var(--font-body);letter-spacing:.26em;padding-left:.26em}
 .cover strong + span {font-size:clamp(10px,1.5cqw,13px);margin-top:10px}
-.cover i {font:12px Georgia,serif;letter-spacing:.2em;margin-top:13%}
+.cover i {font:12px var(--font-body);letter-spacing:.2em;margin-top:13%}
 .card {display:flex;flex-direction:column}
-.folio {font:600 17px var(--serif);letter-spacing:.1em;padding-bottom:13px;border-bottom:1px solid var(--rule)}
+.folio {font:600 17px var(--font-body);letter-spacing:.1em;padding-bottom:13px;border-bottom:1px solid var(--rule)}
 .folio span,.imprint span,.identity small {font:11px ui-monospace,monospace;color:var(--caption);letter-spacing:.07em}
 .identity {gap:16px;margin:24px 0 12px}
 .identity .photo {width:64px;height:76px;flex:none;border-radius:5px;background:#324f65;color:#f6e7c4;
-  box-shadow:0 0 0 3px var(--page),0 0 0 4px var(--rule);font:28px var(--serif)}
-.identity h3 {font:600 23px var(--serif);margin:6px 0 0;overflow-wrap:anywhere}
+  box-shadow:0 0 0 3px var(--page),0 0 0 4px var(--rule);font:28px var(--font-body)}
+.identity h3 {font:600 23px var(--font-body);margin:6px 0 0;overflow-wrap:anywhere}
 .card dl {margin:0 0 12px}
 .card dl div {padding:12px 0;border-bottom:1px dashed var(--rule);display:grid;gap:9px;grid-template-columns:83px 1fr}
 .card dt {color:var(--caption);font-size:13px}
 .card dd {margin:0;overflow-wrap:anywhere;font-size:15px}
 .imprint {margin:auto 0 12px}
 .imprint b {width:62px;aspect-ratio:1;border:3px double currentColor;border-radius:50%;color:var(--stamp);opacity:.85;
-  display:grid;place-content:center;text-align:center;font:600 13px/1.4 var(--serif);letter-spacing:.1em;transform:rotate(-14deg)}
+  display:grid;place-content:center;text-align:center;font:600 13px/1.4 var(--font-body);letter-spacing:.1em;transform:rotate(-14deg)}
 .turn {align-self:flex-start;background:var(--print);color:var(--page);font-size:14px;padding:11px 19px;border-radius:30px;cursor:pointer}
 .turn:hover {filter:brightness(1.2)}
 .passport footer {margin-top:18px;min-height:44px}
@@ -157,14 +152,14 @@
 .gallery button {position:relative;border:1px solid var(--rule);padding:4px;border-radius:4px;cursor:pointer;
   background:color-mix(in srgb,var(--page) 92%,white);color:var(--print);box-shadow:0 3px 5px #271c0714}
 .gallery span {display:block;background-size:cover;background-position:center;aspect-ratio:1.63;border-radius:2px}
-.gallery b {display:block;padding:6px 0 3px;font:600 14px var(--serif);letter-spacing:.06em}
+.gallery b {display:block;padding:6px 0 3px;font:600 14px var(--font-body);letter-spacing:.06em}
 .gallery button:hover {border-color:var(--caption)}
 .gallery button[aria-pressed=true] {border-color:var(--stamp);box-shadow:0 0 0 1px var(--stamp);color:var(--stamp)}
 .gallery i {position:absolute;top:8px;right:8px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#a23e2b;color:white;border:1px solid #ffedd5}
 .skills {margin-top:14px}
 .abilities {margin:5px 0 18px;font-size:15px;overflow-wrap:anywhere}
 .portrait {margin-top:15px;padding:18px;border:3px double var(--rule);border-radius:6px;background:linear-gradient(130deg,#b79d5f12,transparent)}
-.portrait h3 {font:600 23px var(--serif);letter-spacing:.09em;margin:12px 0;color:var(--stamp)}
+.portrait h3 {font:600 23px var(--font-body);letter-spacing:.09em;margin:12px 0;color:var(--stamp)}
 .portrait p {font-size:15px;line-height:1.9;margin:8px 0;overflow-wrap:anywhere}
 .portrait textarea {width:100%;resize:vertical;min-height:150px;background:var(--page);border:1px solid var(--rule);font:inherit;line-height:1.65;padding:8px;color:inherit}
 .portrait small {font-size:12px}

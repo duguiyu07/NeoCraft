@@ -1,6 +1,6 @@
 .space { margin:16px 0; font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
 .space .heading { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-top:20px; }
-.space .heading h3 { margin:0; font:600 21px/1.5 "Songti SC",SimSun,serif; }
+.space .heading h3 { margin:0; font:600 21px/1.5 var(--font-body); }
 .space progress { width:100%; height:7px; margin:12px 0; accent-color:var(--nc-accent); }
 .columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .task { border:1px solid var(--nc-line); padding:14px; border-radius:10px; }

@@ -1,3 +1,4 @@
+import {guestQuest,guestPaper} from '../bridge/guest';
 import {describe,expect,it} from 'vitest';
 import {scenes,walkable} from '../config/scenes';
 import {objective,save,toggleKnot} from './model';
@@ -65,4 +66,19 @@ it('supports undoing a knot without changing the other positions',()=>{
   expect(toggleKnot(previous,8)).toEqual([4,12]);
   expect(toggleKnot(previous,24)).toEqual([4,8,12,24]);
   expect(previous).toEqual([4,8,12]);
+});
+
+it('keeps visitor crafts in memory without duplicating rewards or touching the original save',()=>{
+  const guest={...initial,member:'guest'};
+  const taught=guestQuest(guestQuest(guestQuest(guest,'accept'),'collect'),'learn');
+  const crafted=guestQuest(taught,'craft',{pattern:'flower',dips:1,knots:[3]});
+  const done=guestQuest(crafted,'complete');
+  expect(done.xp).toBe(100);
+  expect(done.creations).toHaveLength(1);
+  expect(()=>guestQuest(done,'complete')).toThrow();
+  const cut=guestPaper(done,{level:1,moves:[0,3],palette:'jade'});
+  const replayed=guestPaper(cut,{level:1,moves:[0,3],palette:'plum'});
+  expect(replayed.xp).toBe(120);
+  expect(replayed.paper).toEqual([{level:1,best:2,palette:'plum'}]);
+  expect(guest).toMatchObject({stage:'new',xp:0,paper:[],creations:[]});
 });

@@ -74,15 +74,6 @@ public class VisitorApi {
         return view(visitor, networks.identify(request), status);
     }
 
-    @PostMapping(path = "/api/visitor/agreement", consumes = MediaType.APPLICATION_JSON_VALUE)
-    Preferences agree(HttpServletRequest request, HttpServletResponse response, @RequestBody Renewal input) {
-        origin.require(request);
-        var status = agent.status();
-        if (members.current(request).isPresent() || !Boolean.TRUE.equals(input.agreementAccepted())
-                || !privacy.policy(status.providerId()).equals(input.policy())) throw bad("请确认当前版本的 AI 服务协议");
-        return view(guests.accept(request, response, input.policy()), networks.identify(request), status);
-    }
-
     private record Caller(String id, int limit, Visitor visitor, boolean guest) {}
 
     private Caller caller(HttpServletRequest request) {
@@ -96,19 +87,6 @@ public class VisitorApi {
         return new Caller(guest.id(), gate.guestLimit(), guest, true);
     }
 
-    @PostMapping(path = "/api/account/agreement", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Preferences renew(HttpServletRequest request, @RequestBody Renewal input) {
-        origin.require(request);
-        var member = members.require(request);
-        var status = agent.status();
-        if (!Boolean.TRUE.equals(input.agreementAccepted()) || !privacy.policy(status.providerId()).equals(input.policy()))
-            throw bad("请确认当前版本的用户协议和隐私政策");
-        if (!privacy.forMember(member.id()).permitsAi(input.policy()))
-            privacy.accept(member.id(), status.providerId());
-        return view(privacy.forMember(member.id()), networks.identify(request), status);
-    }
-
-    record Renewal(Object agreementAccepted, String policy) {}
 
     @PostMapping(path = "/api/visitor/events", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Void> event(HttpServletRequest request) throws IOException {
@@ -132,20 +110,19 @@ public class VisitorApi {
         origin.require(request);
         Request chat = body(request, Request.class);
         var who = caller(request);
-        if (who.guest() && chat.conversationId() != null) throw new ResponseStatusException(FORBIDDEN, "请先登录");
+        if (who.guest()) members.limit(request, "guest-chat", 30);
         return guide.reply(who.id(), who.limit(), chat, who.visitor(), networks.identify(request));
     }
 
     @PostMapping(path="/api/guide/visit",consumes=MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Void> visit(HttpServletRequest request) throws IOException {
         origin.require(request);
-        var member=caller(request);
+        var member=members.require(request);
         var status=agent.status();
         if(!gate.access(status,networks.identify(request)).enabled()) throw new ResponseStatusException(FORBIDDEN);
-        gate.initialConsent(member.visitor(),privacy.policy(status.providerId()));
         var visit=body(request,Exploration.Visit.class);
         exploration.visit(member.id(),visit);
-        if (!member.guest()) history.visit(member.id(),visit.postId());
+        history.visit(member.id(),visit.postId());
         return ResponseEntity.noContent().build();
     }
 
@@ -159,17 +136,15 @@ public class VisitorApi {
     @DeleteMapping("/api/guide/chat/{id}")
     ResponseEntity<Void> cancel(HttpServletRequest request, @PathVariable UUID id) {
         origin.require(request);
-        guide.cancelRequest(caller(request).visitor(), id);
+        guide.cancelRequest(caller(request).id(), networks.identify(request), id);
         return ResponseEntity.noContent().build();
     }
 
     private Preferences view(Visitor visitor, Client client, Status status) {
         Access access = gate.access(status, client);
         String aiPolicy = privacy.policy(status.providerId());
-        boolean chosen = visitor != null && visitor.statsPolicy().equals(privacy.statsPolicy())
-                && (visitor.aiPolicy().equals(aiPolicy) || !visitor.ai());
-        return new Preferences(visitor != null && visitor.permitsAi(aiPolicy),
-                visitor != null && visitor.permitsStats(privacy.statsPolicy()), chosen, access.enabled(), access.notice(),
+        return new Preferences(access.enabled(),
+                visitor != null && visitor.permitsStats(privacy.statsPolicy()), true, access.enabled(), access.notice(),
                 operations.enabled(), client.campus(), aiPolicy, controller, contact, status.provider());
     }
 

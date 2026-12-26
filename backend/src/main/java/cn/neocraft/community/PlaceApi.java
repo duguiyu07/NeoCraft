@@ -20,14 +20,12 @@ public class PlaceApi {
 
     @GetMapping
     ResponseEntity<Places.Search> find(@RequestParam String q, HttpServletRequest request) {
-        members.require(request);
         members.limit(request, "places", 100);
         return PostApi.fresh(places.find(q));
     }
 
     @GetMapping("/reverse")
     ResponseEntity<PostData.Location> reverse(@RequestParam double lon, @RequestParam double lat, HttpServletRequest request) {
-        members.require(request);
         members.limit(request, "places", 100);
         return PostApi.fresh(places.reverse(lon, lat));
     }

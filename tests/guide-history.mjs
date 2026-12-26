@@ -18,7 +18,7 @@ try{
   const password=randomUUID();
   assert((await (await page.request.get('/api/visitor')).json()).policy.endsWith('|mock'));
   assert((await page.request.post('/api/account/register',{headers:{Origin:baseURL},data:{
-    username:'history'+password.slice(0,8),password,confirmPassword:password,agreementAccepted:true,
+    username:'history'+password.slice(0,8),password,confirmPassword:password,
   }})).ok());
   await page.route('**/api/account',r=>r.fulfill({json:{user:{id:'fixture',username:'体验者'},backend:false}}));
   await page.route('**/api/visitor',r=>r.fulfill({json:{ai:true,enabled:true,chosen:true,analytics:false,policy:'test'}}));

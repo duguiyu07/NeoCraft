@@ -38,7 +38,7 @@ async function call(path, {method = 'GET', body, cookie, status = 200} = {}) {
 
 async function register(name) {
   const username = name + suffix;
-  const {data, response} = await call('/api/account/register', {method: 'POST', body: {username, password, confirmPassword: password, agreementAccepted: true}});
+  const {data, response} = await call('/api/account/register', {method: 'POST', body: {username, password, confirmPassword: password}});
   assert.equal(data.user.username, username);
   const cookie = response.headers.get('set-cookie');
   assert.match(cookie, /HttpOnly/i);
@@ -48,7 +48,8 @@ async function register(name) {
 
 const viewer = await register('浏览测试');
 const catalog = (await call('/api/content')).data;
-assert(catalog.length >= 118);
+assert(catalog.length >= 117);
+assert(!catalog.some(item=>item.slug==='privacy'));
 assert(catalog.every(item => item.author === (item.authorProfile?.nickname ?? '官方') && item.type === 'post'));
 const {data: article} = await call('/api/content/post/longquan-celadon');
 assert.equal(article.metadata.author, article.metadata.authorProfile?.nickname ?? '官方');

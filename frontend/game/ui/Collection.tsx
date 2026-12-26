@@ -56,6 +56,7 @@ export function Bag({state,nickname,avatar,inspect,replay}:{state:Save;nickname:
   return <section>
     <small>行囊　/　{title(state)} · {state.xp} 经验</small>
     <h2>{avatar&&<span className="avatar" style={{backgroundImage:'url("'+encodeURI(avatar)+'")'}}/>}{nickname}</h2>
+    {state.member==='guest'&&<p>访客进度仅本次有效，刷新或离开后清空。</p>}
     <p>白棉布 × {state.cotton}　　染布作品 × {state.count}</p>
     <p>窗花 {state.paper.length} / {state.levels.length}　·　点击作品可重新挑战</p>
     {!items.length&&!state.paper.length&&<p><PackageOpen/> 做好的作品会收在这里。</p>}

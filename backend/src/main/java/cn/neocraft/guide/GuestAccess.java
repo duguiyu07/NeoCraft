@@ -58,18 +58,6 @@ final class GuestAccess {
             set(response, name(), nonce + "." + signature);
             id = "guest:" + signature;
         }
-        var consent = WebUtils.getCookie(request, name() + "-ai");
-        boolean accepted = consent != null && matches(consent.getValue(), privacy.digest(id + "|" + policy));
-        return visitor(id, policy, accepted);
-    }
-
-    Visitor accept(HttpServletRequest request, HttpServletResponse response, String policy) {
-        var guest = resolve(request, null, policy);
-        set(response, name() + "-ai", privacy.digest(guest.id() + "|" + policy));
-        return visitor(guest.id(), policy, true);
-    }
-
-    private Visitor visitor(String id, String policy, boolean accepted) {
-        return new Visitor(id, accepted, false, policy, privacy.statsPolicy(), 0, 0);
+        return new Visitor(id, false, false, policy, privacy.statsPolicy(), 0, 0);
     }
 }

@@ -12,7 +12,6 @@ import CommunityCards from './community-cards';
 import s from './cine-publication.module.css';
 
 const sections=['精选','最新','共创'] as const;
-const sitePages=['about','privacy'];
 const initialFeed: Feed = {items: [], nextCursor: null};
 const scrollBehavior = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 
@@ -25,7 +24,7 @@ export function PostFeed({query}: {query?: string}) {
   const endpoint = discover ? '/api/posts/discover?q=' + encodeURIComponent(query) : '/api/posts/feed?';
   const {postsChanged} = useMember();
   const [feed, setFeed] = useState(initialFeed);
-  const items=discover?feed.items:feed.items.filter(post=>!sitePages.includes(post.id));
+  const items=discover?feed.items:feed.items.filter(post=>post.id!=='about'&&post.id!=='privacy');
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -106,7 +105,7 @@ export function PostFeed({query}: {query?: string}) {
     <CommunityCards items={items.map(post => {
       const cover=discover?post.images?.[0]:post.images?.find(img=>!img.src.endsWith('.svg'))??post.images?.[0];
       return {
-      type: 'post', id: post.id, title: post.title, summary: post.summary, author: post.author,
+      type: 'post', id: post.id, title: post.title, summary: post.summary, author: post.author, authorProfile: post.authorProfile,
       coverUrl: cover?.src ?? null, coverAlt: cover?.alt ?? null,
       publishedAt: post.publishedAt, privateAt: post.privateAt,
       };
@@ -198,7 +197,7 @@ export default function CommunityHome() {
     }}><ArrowUp size={20} aria-hidden="true"/></button>
     <footer className="community-site-footer">
       <nav aria-label="站点信息">
-      {entries.filter(item => sitePages.includes(item.slug)).sort((a,b)=>sitePages.indexOf(a.slug)-sitePages.indexOf(b.slug)).map(item => {
+      {entries.filter(item => item.slug === 'about').map(item => {
         const selection = {kind: item.type, id: item.slug};
         return <a href={articleHref(selection)} key={item.slug} onClick={event => {
           if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
@@ -206,6 +205,7 @@ export default function CommunityHome() {
           }
         }}>{item.title}</a>;
       })}
+      <Link href="/agreement/#privacy">隐私政策</Link>
       </nav>
       <FieldCredits/>
     </footer>

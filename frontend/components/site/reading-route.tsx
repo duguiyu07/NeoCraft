@@ -3,8 +3,10 @@
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {usePathname, useSearchParams} from 'next/navigation';
 import {MessageCircle, Maximize2, Minimize2, Share2, X} from 'lucide-react';
-import {publicPath, selectionOf, type ContentDetail} from '@/lib/content';
-import {asContentDetail} from '@/lib/community';
+import {selectionOf, type ContentDetail} from '@/lib/content';
+import type {ContentCard} from '@/lib/community';
+import {pictureAddress} from './reading-media';
+import {readDetail} from './reading-request';
 import {useAtlas} from './atlas-frame';
 import {useLayoutSession} from './layout-session';
 import ReadingArticle from './reading-article';
@@ -32,7 +34,7 @@ function animateReading(layer: HTMLElement, origin: DOMRectReadOnly | null, clos
     const dy = origin.top + origin.height / 2 - frame.top - frame.height / 2;
     near.transform = 'translate(' + dx + 'px, ' + dy + 'px) scale(' + scale + ')';
   }
-  const timing: KeyframeAnimationOptions = {duration: closing ? 210 : 260, easing: 'cubic-bezier(.22,.62,.27,1)', fill: closing ? 'forwards' : 'none'};
+  const timing: KeyframeAnimationOptions = {duration: closing ? 140 : 175, easing: 'cubic-bezier(.22,.62,.27,1)', fill: closing ? 'forwards' : 'none'};
   backdrop?.animate(closing ? [{opacity: backdropOpacity}, {opacity: 0}] : [{opacity: 0}, {opacity: 1}], timing);
   return pane.animate(closing ? [start, near] : [near, far], timing);
 }
@@ -57,7 +59,7 @@ function exitOnHistory(layer: HTMLElement, origin: DOMRectReadOnly | null) {
   else copy.remove();
 }
 
-export default function ReadingRoute({initial, initialFull}: {initial: ContentDetail; initialFull: boolean}) {
+export default function ReadingRoute({initial, initialFull, card}: {card?: ContentCard; initial: ContentDetail | null; initialFull: boolean}) {
   const selected = selectionOf(usePathname());
   const params = useSearchParams();
   const id = selected ? selected.kind + '/' + selected.id : '';
@@ -68,7 +70,7 @@ export default function ReadingRoute({initial, initialFull}: {initial: ContentDe
   const {closeDetail, openDetail, readingOrigin, entries, setArticle, showReaderGuide, showGuide, setQuote} = useAtlas();
   const [loaded, setLoaded] = useState<ContentDetail | null>(null);
   const [failure, setFailure] = useState('');
-  const article = loaded?.metadata.id === id ? loaded : initial.metadata.id === id ? initial : null;
+  const article = loaded?.metadata.id === id ? loaded : initial?.metadata.id === id ? initial : null;
   const {metadata: meta} = article ?? {};
   const slug = meta?.slug ?? '';
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -142,9 +144,7 @@ export default function ReadingRoute({initial, initialFull}: {initial: ContentDe
     let attempts = 0;
     const load = async () => {
       try {
-        const response = await fetch(publicPath(selected), {cache: 'no-store', signal: request.signal});
-        if (!response.ok) throw Error('内容暂不可用');
-        const result = asContentDetail(selected, await response.json());
+        const result = await readDetail(selected, request.signal);
         if (request.signal.aborted) return;
         setLoaded(result);
         setFailure('');
@@ -226,6 +226,8 @@ export default function ReadingRoute({initial, initialFull}: {initial: ContentDe
   }
 
   if (!selected) return null;
+  const cover = card?.id===selected.id && card.coverUrl ? pictureAddress(card.coverUrl) : '';
+  const title = card?.id===selected.id ? card.title : entries.find(item=>item.slug===selected.id)?.title;
   return <div ref={layer} className="reading-layer" data-mode={full ? 'full' : 'popup'} data-parallel={parallel} data-post={Boolean(postId)}>
     {!full && <div className="reading-backdrop" aria-hidden="true" onClick={requestClose}/>}
     <section className="reading-window" role="dialog" aria-modal={(!parallel && !showGuide) || undefined} aria-label={meta?.title ?? '贴文阅读'}>
@@ -249,7 +251,10 @@ export default function ReadingRoute({initial, initialFull}: {initial: ContentDe
       <div className="reading-dialog" data-mode={full ? 'full' : 'popup'}>
         {article ? <ReadingArticle key={id} data={article} entries={entries} scrollRef={scroll} spreadRef={spread}
           onSection={goTo} onArticle={openDetail}/> : <div className="reading-placeholder" role="status">
-          {failure === id ? '暂时无法打开这篇文章' : '正在读取文章…'}
+          {failure === id ? '暂时无法打开这篇文章' : <>
+            {cover && <img src={cover} alt="" referrerPolicy="no-referrer"/>}
+            <strong>{title ?? '正在读取文章…'}</strong>
+          </>}
         </div>}
       </div>
       {passage&&!article?.restricted&&<button className="companion-quote" onPointerDown={e=>e.preventDefault()}

@@ -69,7 +69,7 @@ class GuideRunsTest {
         var json = new tools.jackson.databind.ObjectMapper();
         var clock = java.time.Clock.fixed(java.time.Instant.parse("2026-12-19T10:00:00Z"), java.time.ZoneOffset.UTC);
         var runs = new GuideRuns(db, org.mockito.Mockito.mock(cn.neocraft.community.Members.class),
-                org.mockito.Mockito.mock(cn.neocraft.security.OriginPolicy.class), json, clock, true, null);
+                org.mockito.Mockito.mock(cn.neocraft.security.OriginPolicy.class), json, clock, true);
 
         UUID runId = UUID.randomUUID();
         UUID reqId = UUID.randomUUID();

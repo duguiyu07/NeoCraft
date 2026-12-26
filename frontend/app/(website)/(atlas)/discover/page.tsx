@@ -9,7 +9,7 @@ export default function Discover() {
   const params = useSearchParams();
   const query = params.get('q')?.trim() ?? '';
   return <main className="community-page discover-page">
-    <form action="/discover/" role="search" key={params.toString()}>
+    <form action="/discover/" role="search" key={query}>
       <input name="q" type="search" aria-label="搜索贴文" placeholder="搜索标题、正文或话题"
         maxLength={160} defaultValue={query} autoFocus={params.has('search')}/>
       <button className="community-primary" type="submit"><Search size={18}/>搜索</button>

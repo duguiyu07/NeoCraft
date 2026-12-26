@@ -69,28 +69,27 @@ public class GuideGate {
         return access(mode(false), status.ready(), client.campus());
     }
 
-    void initialConsent(Visitor visitor, String policy) {
-        if (visitor == null || !visitor.permitsAi(policy)) {
-            throw new ResponseStatusException(FORBIDDEN, "请先同意 AI 对话所需的数据处理");
-        }
-    }
-
     @Transactional
     public Access finish(Visitor started, Status status, String policy, Client client, Request request, Result result,
                          RedisQuota.Reservation reservation, java.util.function.BooleanSupplier cancelled, Runnable persist) {
         Access access = access(mode(true), status.ready(), client.campus());
         if (!access.enabled()) return access;
-        Visitor latest = GuestAccess.isGuest(started.id()) ? started : privacy.lock(started.id());
-        if (cancelled.getAsBoolean() || latest == null || latest.aiRev() != started.aiRev()
-                || !latest.permitsAi(policy) || !privacy.policy(status.providerId()).equals(policy)) {
-            return new Access(false, 403, "此对话已停止，请检查当前 AI 授权");
+        if (cancelled.getAsBoolean() || !privacy.policy(status.providerId()).equals(policy)) {
+            return new Access(false, 403, "此对话已停止，请重试");
         }
+        // Guests settle only the anonymous daily allowance. Never persist their inputs or replies.
+        if (started != null && GuestAccess.isGuest(started.id())) {
+            if (!quota.settle(reservation, result.usage() == null ? 0 : result.usage().total(), clock.millis()))
+                throw new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "请求预占已失效，请重试");
+            return access;
+        }
+        Visitor latest = started == null ? null : privacy.lock(started.id());
         String action = result.action() != null ? result.action().label() : switch (result.outcome()) {
             case "ambiguous" -> "待访客选择";
             case "unmatched" -> "未匹配到站内目标";
             default -> null;
         };
-        operations.writeReply(started, latest, request.session().toString(), request.id().toString(),
+        if (latest != null && latest.permitsAi(policy)) operations.writeReply(started, latest, request.session().toString(), request.id().toString(),
                 Redaction.clean(request.messages().getLast().content(), 1100),
                 Redaction.clean(result.text(), 3500), result.outcome(), action, client);
         if (cancelled.getAsBoolean()) {

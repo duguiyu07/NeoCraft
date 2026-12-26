@@ -7,7 +7,6 @@ import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -23,7 +22,7 @@ class QuotaRedisTest {
         connections.afterPropertiesSet();
         try {
             var redis = new StringRedisTemplate(connections);
-            var privacy = new PrivacyStore(null, Clock.systemUTC(), "isolated-unit-test-placeholder-signing-key", "2026-12-09");
+            var privacy = new PrivacyStore(null, "isolated-unit-test-placeholder-signing-key", "2026-12-09");
             var quota = new RedisQuota(redis, privacy);
             String uid = UUID.randomUUID().toString();
             long midnight = Instant.parse("2026-12-09T16:00:00Z").toEpochMilli();

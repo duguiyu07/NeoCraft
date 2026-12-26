@@ -24,7 +24,7 @@ async function student(width,interest) {
   await expect(api.get(base),401);
   const password = randomUUID();
   const r = await api.post('/api/account/register',{headers,data:{
-    username:'同学'+randomUUID().slice(0,7),password,confirmPassword:password,agreementAccepted:true,
+    username:'同学'+randomUUID().slice(0,7),password,confirmPassword:password,
   }});
   assert.equal(r.status(),200);
   const member = (await r.json()).user.id;

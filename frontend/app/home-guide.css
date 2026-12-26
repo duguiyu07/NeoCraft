@@ -75,7 +75,7 @@ html:has(.atlas-loading) { overflow: hidden; }
 
 .guide-brand h1 span {
   display: inline-block;
-  font-family: "Segoe UI", sans-serif;
+  font-family: var(--font-body);
   font-size: .9em;
   font-weight: 800;
   letter-spacing: .02em;

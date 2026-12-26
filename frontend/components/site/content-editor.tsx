@@ -1,5 +1,6 @@
 "use client";
 
+import {prepareImage} from './upload-image';
 import {useCallback, useEffect, useRef, useState, type FormEvent} from 'react';
 import {ArrowLeft, Bold, Link2, List, Quote, Upload, X} from 'lucide-react';
 import {AdminError, adminData, adminJson, type AdminPermissions} from '@/lib/admin-client';
@@ -121,7 +122,7 @@ export default function ContentEditor({target, permissions, provinces, onBack, o
     let uploaded: string | undefined;
     await run(async () => {
       const form = new FormData();
-      form.append('file', file);
+      form.append('file', await prepareImage(file));
       const {src} = await adminData<{src: string}>('content/media', {method: 'POST', body: form});
       setLibrary(current => current.includes(src) ? current : [...current, src].sort());
       uploaded = src;

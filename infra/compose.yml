@@ -42,7 +42,7 @@ services:
     networks: [services]
 
   agent:
-    image: neocraft-agent:v0.5.0
+    image: neocraft-agent:v0.5.1
     volumes:
       - ../agent/models:/app/models:ro
     logging: *local-logging
@@ -70,7 +70,7 @@ services:
     networks: [services, agent_egress]
 
   backend:
-    image: neocraft-backend:v0.5.0
+    image: neocraft-backend:v0.5.1
     logging: *local-logging
     build:
       context: ..
@@ -117,7 +117,7 @@ services:
     networks: [services]
 
   frontend:
-    image: neocraft-frontend:v0.5.0
+    image: neocraft-frontend:v0.5.1
     logging: *local-logging
     build:
       context: ..

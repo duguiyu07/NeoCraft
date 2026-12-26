@@ -21,9 +21,7 @@ try {
   await field('password').fill(password);
   await field('confirmPassword').fill(password+'1');
   await button('创建账号').click();
-  assert.equal(await field('agreementAccepted').evaluate(input=>input.validity.valueMissing),true);
-  await field('agreementAccepted').check();
-  await button('创建账号').click();
+  assert.equal(await field('agreementAccepted').count(),0);
   await page.getByText('两次输入的密码不一致').waitFor();
   await shot('signup');
   await field('confirmPassword').fill(password);
@@ -38,7 +36,7 @@ try {
   await page.locator('.avatar-crop input').fill('1.5');
   await shot('crop');
   await button('确认裁剪').click();
-  await page.getByText('裁剪完成，保存设置后生效').waitFor();
+  await page.getByText('头像已上传，保存设置后生效').waitFor();
   await button('保存设置').click();
   await page.getByText('设置已保存').waitFor();
   const profile=await (await page.request.get('/api/account/profile')).json();
@@ -49,6 +47,33 @@ try {
   await page.reload();
   await page.locator('.profile-upload img').waitFor();
   await shot('settings');
+  // A cropped bitmap would discard the second frame. Verify what a browser can actually play.
+  const animation = Buffer.from('R0lGODlhCAAGAIAAAExpcf8AACH/C05FVFNDQVBFMi4wAwECAAAh+QQFCwAAACwAAAAACAAGAAACCgSCaanHsV5kMxUAIfkEBRcAAAAsAgAAAAYABgCATGlxAAD/AgWMj6nLBQA7','base64');
+  await page.getByLabel('更换头像').setInputFiles({name:'avatar.gif',mimeType:'image/gif',buffer:animation});
+  await page.getByText('头像已上传，保存设置后生效').waitFor();
+  assert.equal(await page.locator('.avatar-crop').count(),0);
+  await button('保存设置').click();
+  await page.getByText('设置已保存').waitFor();
+  const animatedProfile=await (await page.request.get('/api/account/profile')).json();
+  assert.match(animatedProfile.avatarUrl,/\.webp$/);
+  const frames=await page.evaluate(async url=>{
+    const response=await fetch(url);
+    const decoder=new ImageDecoder({data:await response.arrayBuffer(),type:'image/webp'});
+    await decoder.tracks.ready;
+    const count=decoder.tracks.selectedTrack.frameCount;
+    const canvas=new OffscreenCanvas(8,6).getContext('2d');
+    const colors=[];
+    for(let i=0;i<count;i++){
+      const {image}=await decoder.decode({frameIndex:i});
+      canvas.drawImage(image,0,0);
+      const [r,,,a]=canvas.getImageData(5,3,1,1).data;
+      colors.push([r>120,a>120]);
+      image.close();
+    }
+    decoder.close();
+    return colors;
+  },animatedProfile.avatarUrl);
+  assert.deepEqual(frames,[[true,true],[false,true]]);
   await page.setViewportSize({width:390,height:844});
   await page.getByRole('progressbar').waitFor();
   await shot('settings-mobile');
@@ -67,9 +92,8 @@ try {
     assert.equal(login.status(),200);
     await admin.goto('/admin/chats/');
     const row=admin.locator('.guide-admin-conversations li button').filter({hasText:username});
-    await row.click();
-    assert.match(await row.innerText(),/2 轮/);
-    await admin.locator('.guide-admin-turns li').nth(1).waitFor();
+    await admin.locator('.guide-admin-conversations ul').or(admin.getByText('暂无脱敏会话。')).first().waitFor();
+    assert.equal(await row.count(),0);
     await admin.goto('/admin/members/');
     await admin.locator('tr').filter({hasText:username}).getByText('重置密码').click();
     const next=randomUUID();
@@ -80,9 +104,9 @@ try {
     assert.equal((await page.request.get('/api/account/profile')).status(),401);
     const relog=await page.request.post('/api/account/login',{headers:{Origin:baseURL},data:{username,password:next}});
     assert.equal(relog.status(),200);
-    console.log('PASS admin grouped history and password reset');
+    console.log('PASS admin transcript defaults and password reset');
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS account, avatar, agreement, quota, responsive layout');
+  console.log('PASS account, avatar, no agreement prompt, quota, responsive layout');
 } catch(e){await shot('failed');throw e;}
 finally {await browser.close();}

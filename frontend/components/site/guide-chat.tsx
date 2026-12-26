@@ -1,30 +1,30 @@
 "use client";
 
-import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {PostPicker,TripTools,type Reference} from './neo-tools';
 import {HistoryNav,shouldRenew,readDraft,storeDraft,useCloud,type Cloud} from './neo-history';
-import {BriefCard,refreshTrips,Itinerary,type Trip,type Run} from './trips';
+import {refreshTrips,type Run} from './trips';
+import {
+  appendMessage,bubbles,mergeExchanges,parseTranscript,prose,removeTrip,unavailable,
+  type Saved,type Source,type Transcript,type Turn,
+} from './neo-transcript';
 import {createPortal} from 'react-dom';
 import {useLayoutSession} from './layout-session';
 import PaperDeck from './paper-deck';
 import CraftFeature, {PhotoCredit, type Feature} from './craft-feature';
 import {stories} from './craft-stories';
 import GuideOrb from './guide-orb';
-import Link from 'next/link';
-import {Images,Paperclip,Plane,Route,CalendarDays,Wallet,NotebookTabs,ArrowUp,BookOpen,Compass,MessagesSquare,RotateCw,Square,X} from 'lucide-react';
-import {registeredGuideAction,type GuideAction,type GuideMessage} from '@/lib/guide-actions';
-import {articleHref,isSlug,type Entry} from '@/lib/content';
+import {GuideMessages} from './guide-messages';
+import {Images,Paperclip,Plane,Route,CalendarDays,Wallet,NotebookTabs,ArrowUp,BookOpen,Compass,MessagesSquare,Square,X} from 'lucide-react';
+import {registeredGuideAction,type GuideAction} from '@/lib/guide-actions';
+import {isSlug,type Entry} from '@/lib/content';
 import {useAtlas} from './atlas-frame';
 import {useVisitorPrivacy} from './visitor-privacy';
 import {useMember} from './member-session';
 import Companion,{CompanionMemory,type Hint} from './companion';
 
-type Source={id:string;revision:number;title:string};
-type Turn=GuideMessage & {temporaryTrip?:Trip;run?:Run;topics?:boolean;sources?:Source[];local?:boolean;link?:string;suggestions?:string[]};
-type Saved=Turn & {at:number;scope:string;id:string;postTitle?:string;failed?:boolean};
-type Transcript={items:Saved[];unread:number};
-type Reply={temporaryTrip?:Trip;run?:Run;skipped?:string[];local?:boolean;highlight?:string[];sources?:Source[];suggestions?:string[];text?:string;action?:GuideAction;choices?:GuideAction[];error?:string;agentUnavailable?:boolean};
+type Reply={run?:Run;skipped?:string[];local?:boolean;highlight?:string[];sources?:Source[];suggestions?:string[];text?:string;action?:GuideAction;choices?:GuideAction[];error?:string;agentUnavailable?:boolean};
 const topicIcons=[BookOpen,Compass,MessagesSquare];
 const postAction=(item:Entry):GuideAction=>({kind:'post',id:item.slug,label:item.title});
 const normalize=(s:string)=>s.replace(/[《》「」，。！？\s]/g,'').toLowerCase();
@@ -35,74 +35,10 @@ function cancel(call:{id:string;controller:AbortController}|null){
   void fetch('/api/guide/chat/'+call.id,{method:'DELETE',keepalive:true}).catch(()=>{});
 }
 
-// A whole assistant turn stays intact for follow-ups even when displayed as several bubbles.
-function bubbles(text:string){
-  const parts=text.split(/\n{2,}/).map(t=>t.trim()).filter(Boolean);
-  return parts.length>4?[...parts.slice(0,3),parts.slice(3).join('\n\n')]:parts;
-}
-function count(turn:Turn){return turn.role==='assistant'?bubbles(turn.content).length:1;}
-function recent(items:Saved[]){
-  let remaining=100;
-  let start=items.length;
-  while(start&&(remaining-=count(items[start-1]))>=0)start--;
-  return items.slice(start);
-}
-function storage(account:string){return account?localStorage:sessionStorage;}
-// Clean up old responses too, without rewriting anything the member typed.
-function prose(value:string){
-  return value.replace(/(?:^|\s+|\[\[NEXT\]\]|(?<=[。！？!?]))(?:```(?:json)?\s*)?\{?\s*["']?suggest(?:ion)?s?["']?\s*(?:[:：=]|(?=\[))[\s\S]*$/i,'')
-    .replace(/(?:^|\n+|\[\[NEXT\]\])\s*\[\s*["'“][\s\S]*$/,'').trim();
-}
-const unavailable=/^((?:Neo|俊达萌)暂时无法回复，请稍后重试。?|暂时连不上，稍后再试试吧。?)$/;
-function cleanHistory(saved:Saved[]){
-  const items:Saved[]=[];
-  for(const m of saved){
-    if(m.role==='assistant'){
-      m.content=prose(m.content);
-      if(!m.content||unavailable.test(m.content)){
-        const previous=items.at(-1);
-        if(previous?.role==='user'&&previous.scope===m.scope)previous.failed=true;
-        continue;
-      }
-    }
-    items.push(m);
-  }
-  return recent(items);
-}
 function restore(account:string,key:string):Transcript{
-  try{
-    const data=JSON.parse(storage(account).getItem(key)??'null');
-    if(Array.isArray(data?.items)){
-      const items=cleanHistory(data.items.filter((m:Saved)=>m&&['user','assistant'].includes(m.role)&&
-        typeof m.content==='string'&&m.content.trim()&&Number.isFinite(m.at)&&typeof m.scope==='string'&&
-        typeof m.id==='string'&&(!m.link||m.link==='/mine/')&&
-        (!m.suggestions||(Array.isArray(m.suggestions)&&m.suggestions.every(v=>typeof v==='string')))));
-      return {items,unread:Number.isInteger(data.unread)?Math.max(0,Math.min(data.unread,100)):0};
-    }
-  }catch{/* Corrupt or disabled browser storage should not block chat. */}
-  return {items:[],unread:0};
+  try{return parseTranscript(account ? localStorage.getItem(key) : null);}
+  catch{return {items:[],unread:0};}
 }
-// Only label a continuous stretch of post messages once it includes a user turn.
-// Older local transcripts stored just the slug and revision, without a title.
-function postDividers(items:Saved[],entries:Entry[]){
-  const dividers=new Map<string,{slug:string;title:string}>();
-  for(let i=0;i<items.length;){
-    const start=items[i];
-    const slug=start.scope.split(':')[0];
-    let title='',sent=false;
-    do{
-      const item=items[i++];
-      if(typeof item.postTitle==='string')title=item.postTitle;
-      if(item.role==='user')sent=true;
-    }while(i<items.length&&items[i].scope.split(':')[0]===slug);
-    if(!sent||!start.scope.includes(':')||!isSlug(slug))continue;
-    dividers.set(start.id,{slug,title:title||entries.find(e=>e.slug===slug)?.title||'历史贴文'});
-  }
-  return dividers;
-}
-
-const date=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'long',day:'numeric'});
-const time=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
 
 export default function GuideChat(){
   const {preferences}=useVisitorPrivacy();
@@ -123,14 +59,13 @@ function explorationKey(uid:string){
 }
 
 function History({account,enabled}:{account:string;enabled:boolean}){
-  const {article,selection,setQuote,showGuide}=useAtlas();
+  const {article,selection,setQuote,showGuide,neoFull}=useAtlas();
   const key='neocraft:chat:v1:'+(account||'guest');
   const [legacy,forget]=useState(()=>restore(account,key));
   const [history,save]=useState<Transcript>(()=>account?{items:[],unread:0}:legacy);
-  const {neoFull}=useAtlas();
   const [generation,reset]=useState(0);
   const [memory]=useState(()=>new CompanionMemory());
-  const [explorationId,setExploration]=useState(()=>account?(enabled?explorationKey(account):''):explorationKey('guest'));
+  const [explorationId,setExploration]=useState(()=>account&&enabled?explorationKey(account):'');
   const uid=enabled?account:'';
   useEffect(()=>{
     if(!uid&&account){
@@ -138,20 +73,7 @@ function History({account,enabled}:{account:string;enabled:boolean}){
     }
   },[account,uid]);
   const cloud=useCloud(uid,(rows,older)=>{
-    const incoming:Saved[]=rows.flatMap(row=>{
-      const scope=row.answer?.postId?row.answer.postId+':saved':'cloud';
-      const pair:Saved[]=[{role:'user',content:row.question,id:row.id,at:row.at,scope}];
-      if(row.answer)pair.push({role:'assistant',id:row.id+'-reply',scope,at:row.at,
-        content:row.answer.deletedRun?'该行程已删除。':prose(row.answer.text)+(row.answer.skipped?.length?'\n部分引用已不可用。':''),
-        suggestions:row.answer.suggestions,sources:row.answer.sources,run:row.answer.run});
-      return pair;
-    });
-    save(prev=>{
-      const ids=new Set(incoming.map(m=>m.id));
-      const prior=prev.items.filter(m=>!ids.has(m.id));
-      const items=older?[...incoming,...prior]:[...prior,...incoming].sort((a,b)=>a.at-b.at);
-      return JSON.stringify(items)===JSON.stringify(prev.items)?prev:{items,unread:prev.unread};
-    });
+    save(prev=>mergeExchanges(prev,rows,older));
   },()=>{
     save({items:[],unread:0});reset(v=>v+1);setQuote('');
     if(uid){try{sessionStorage.removeItem('neocraft:explore:'+uid);}catch{}setExploration(explorationKey(uid));}
@@ -161,32 +83,20 @@ function History({account,enabled}:{account:string;enabled:boolean}){
   const scene=[generation,uid,cloud.current.id].join(':');
   if(showGuide&&history.unread)save({...history,unread:0});
   useEffect(()=>{
-    if(account)return;
-    try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}
-  },[account,key,history]);
-  useEffect(()=>{
     const clear=()=>{
-      try{storage(account).removeItem(key);}catch{}
+      try{if(account)localStorage.removeItem(key);}catch{}
       forget({items:[],unread:0});
       if(!account)save({items:[],unread:0});
     };
     window.addEventListener('guide-clear',clear);
-    const remove=(e:Event)=>save(prev=>({...prev,items:prev.items.map(m=>m.run?.id===(e as CustomEvent).detail?{...m,run:undefined,suggestions:[],content:'该行程已删除。'}:m)}));
+    const remove=(e:Event)=>save(prev=>removeTrip(prev,(e as CustomEvent<string>).detail));
     window.addEventListener('neo-removed',remove);
     return ()=>{window.removeEventListener('guide-clear',clear);window.removeEventListener('neo-removed',remove);};
   },[key,account]);
   function append(turn:Turn,replyTo?:string){
     const item={...turn,scope,at:Date.now(),id:replyTo?replyTo+'-reply':crypto.randomUUID(),
       ...(!trip&&article&&!article.restricted?{postTitle:article.metadata.title}:{})};
-    save(prev=>{
-      const items=[...prev.items];
-      const index=replyTo?items.findIndex(m=>m.id===replyTo):-1;
-      if(index>=0){
-        items[index]={...items[index],failed:false};
-        items.splice(index+1,0,item);
-      }else items.push(item);
-      return {items:uid?items:recent(items),unread:Math.min(100,prev.unread+(turn.role==='assistant'?count(turn):0))};
-    });
+    save(prev=>appendMessage(prev,item,Boolean(uid),replyTo));
     return item.id;
   }
   function fail(id:string){
@@ -202,13 +112,9 @@ function History({account,enabled}:{account:string;enabled:boolean}){
 function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}:{
   cloud:Cloud;explorationId:string;uid:string;memory:CompanionMemory;messages:Saved[];scope:string;append:(turn:Turn,replyTo?:string)=>string;fail:(id:string)=>void;
 }){
- const {preferences,record,refreshPreferences,acceptGuest}=useVisitorPrivacy();
+ const {preferences,record,refreshPreferences}=useVisitorPrivacy();
  const {user}=useMember();
  const guest=!user;
- const consent=useRef<HTMLDialogElement>(null);
- const [consentError,setConsentError]=useState('');
- const [consenting,setConsenting]=useState(false);
- const resumeAfterConsent=useRef<()=>void>(()=>{});
  const {navigate,zoomMap,markPosts,openDetail,setWorldView,article,quote,setQuote,showGuide,showReaderGuide,selection,entries,provinces,province}=useAtlas();
  const {neoFull}=useAtlas();
  const publicRefs=useMemo(()=>guest?entries.map(e=>({id:e.slug,title:e.title})):undefined,[guest,entries]);
@@ -225,7 +131,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  const {expanded,craftSlot}=useAtlas();
  const home=path==='/'&&!selection&&!expanded;
  const [slug,selectStory]=useState(()=>{
-   try{return sessionStorage.getItem('nc19-story');}catch{return null;}
+   try{return uid?sessionStorage.getItem('nc19-story'):null;}catch{return null;}
  });
  const [talk,setTalk]=useState(Boolean(cloud.current.title||draft.refs.length||messages.length));
  const features:Feature[]=home?stories.flatMap(story=>{
@@ -247,11 +153,10 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  const current=provinces.find(p=>p.id===province);
  const locked=Boolean(selection&&(!article||article.restricted));
  const latest=messages.at(-1);
- const last=latest;
  const busy=pending||cloud.pending||queued>0;
 
- const queryRun=useSearchParams().get('run');
- const resume=guest?null:queryRun;
+ const params=useSearchParams();
+ const resume=uid?params.get('run'):null;
  const resumeRef=useRef(cloud.resumeTrip);
  useEffect(()=>{resumeRef.current=cloud.resumeTrip;},[cloud.resumeTrip]);
  useEffect(()=>{
@@ -278,7 +183,6 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  const offset=starts[position]??0;
  const visible=paged?messages.slice(offset,starts[position+1]):messages;
  const photo=paged&&visible[0]?.local?stories.find(s=>s.question===visible[0].content):undefined;
- const dividers=planningMode?null:postDividers(messages,entries);
  useEffect(()=>{
    const reopen=async()=>{
      if(!uid||!cloud.current.title)return;
@@ -296,7 +200,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
    const timer=setTimeout(()=>setIdle(latest.id),Math.max(0,latest.at+900000-Date.now()));
    return ()=>clearTimeout(timer);
  },[latest,showGuide]);
- const topics=!quote&&!planningMode&&!last?.failed&&(last?.topics||(!article&&!latest)||idle===latest?.id);
+ const topics=!quote&&!planningMode&&!latest?.failed&&(latest?.topics||(!article&&!latest)||idle===latest?.id);
  const postId=article&&!article.restricted?article.metadata.slug:null;
  const revision=article?.postRevision;
  useEffect(()=>{
@@ -329,14 +233,6 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
    const timer=setTimeout(()=>setQueued(n=>Math.max(0,n-1)),480);
    return ()=>clearTimeout(timer);
  },[queued]);
-
- // Keep native links for new tabs. In-tab navigation shares the map's history and focus handling.
- function openSource(id:string){
-   return (event:{preventDefault:()=>void})=>{
-     event.preventDefault();
-     openDetail({kind:'post',id});
-   };
- }
 
  function execute(action:GuideAction){
   const target=registeredGuideAction(action);
@@ -391,26 +287,20 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
    const matches=key?entries.filter(e=>[e.title,e.city,...e.tags,...e.aliases].some(s=>s&&normalize(s).includes(key))):[];
    if(/^(搜索|找找)/.test(content)||(matches.length&&!article)){offer(matches);return;}
    if(!preferences?.enabled){say(preferences?.agentNotice||'暂时只能帮你找地点和贴文。');return;}
-   say('请重新登录并确认最新协议后继续对话。','/mine/');
+   say('暂时只能帮你找地点和贴文。');
  }
 
- async function send(value=text,retry?:Saved,agreed=false){
+ async function send(value=text,retry?:Saved){
    const content=value.trim()||(planningMode&&dirty&&Object.values(options).some(Boolean)?'按这些条件规划旅行':'');
    if(!content||busy||active.current||locked)return;
    if(home)setTalk(true);
-   if((uid||guest)&&!planningMode&&['旅游规划','实地旅行'].includes(content)){cloud.start(true);return;}
+   if(preferences?.enabled&&!planningMode&&['旅游规划','实地旅行'].includes(content)){cloud.start(true);return;}
    const turn:Turn={role:'user',content};
    const yes=/^(好|好的|继续|可以|好呀|想听)[！。]?$/.test(content);
    const chosen=retry?undefined:actions.find(a=>a.label===content)??(yes&&actions.length===1?actions[0]:undefined);
    const quickFind=!uid&&/^(搜索|找找).+/.test(content);
    const browse=!uid&&/^(?:请|帮我|给我)*推荐(?:几篇|几个|些|一些|点)?(?:我可能感兴趣的)?(?:帖[子文]|贴[子文]|文章)?(?:吧|吗)?$/.test(normalize(content));
-   const localList=!retry&&(browse||content==='看看本地贴文'||(yes&&current&&!article&&(!last||last.content.endsWith('这里的贴文吗？'))));
-   if(guest&&preferences?.enabled&&!preferences.ai&&!agreed&&!chosen&&!quickFind&&!localList){
-     resumeAfterConsent.current=()=>void send(value,retry,true);
-     setConsentError('');
-     consent.current?.showModal();
-     return;
-   }
+   const localList=!retry&&(browse||content==='看看本地贴文'||(yes&&current&&!article&&(!latest||latest.content.endsWith('这里的贴文吗？'))));
    turn.local=Boolean(chosen||quickFind||localList||!preferences?.enabled);
    const userId=retry?.id??append(turn);
    const focus=retry?(failedQuotes.current.get(userId)??''):quote;
@@ -426,20 +316,21 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
      setResume({query:resume,id:null});
      receive({role:'assistant',content:'换个方向吧，想从哪里开始？',topics:true,local:true});return;
    }
-   if(content==='结束规划'&&last?.run?.status==='draft'){
+   if(content==='结束规划'&&latest?.run?.status==='draft'){
      setResume({query:resume,id:null});
-     receive({role:'assistant',content:guest?'草案仅保留在当前会话中。':'草案已留在「我的 Neo」，稍后可以继续。',local:true});return;
+     if(!uid){cloud.start();return;}
+     receive({role:'assistant',content:'草案已留在「我的 Neo」，稍后可以继续。',local:true});return;
    }
    if(chosen){execute(chosen);return;}
    if(localList){offer(province&&local.length?local:entries.filter(e=>e.coordinates.length===2&&e.slug!==postId));return;}
-   if(quickFind||(!uid&&(!guest||!preferences?.enabled))){localReply(content);return;}
-   const history=guest?messages.filter(m=>m.scope===scope&&!m.failed&&!m.local&&m.id!==retry?.id)
-     .slice(-12).map(m=>({role:m.role,content:m.content.slice(0,3500)})):[];
-   const context=[...history,{role:'user',content}];
+   if(quickFind||!preferences?.enabled){localReply(content);return;}
+   const context=uid?[]:messages.filter(m=>!m.failed&&m.id!==retry?.id&&m.content.trim())
+     .slice(-12).map(m=>({role:m.role,content:m.content.slice(0,900)}));
+   context.push({role:'user',content});
    const controller=new AbortController();
    const id=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(userId)?userId:crypto.randomUUID();
    active.current={id,controller};
-   session.current||=guest?explorationId:crypto.randomUUID();
+   session.current||=crypto.randomUUID();
    function failed(){
      if(focus)failedQuotes.current.set(userId,focus);
      fail(userId);
@@ -451,8 +342,9 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
        method:'POST',headers:{'Content-Type':'application/json',...(guest?{'X-Neo-Mode':'guest'}:{})},signal:controller.signal,
        body:JSON.stringify({id,session:session.current,messages:context,
          conversationId:uid?cloud.current.id:undefined,references:refs.map(x=>x.id),skill:planningMode?'trip':undefined,
-         options:planningMode&&dirty?options:undefined,runId:runId||undefined,
-         runVersion:runId===previousRun?.id?previousRun.updatedAt:undefined,explorationId:explorationId||undefined,
+         options:planningMode&&dirty?options:undefined,runId:uid&&runId||undefined,
+         guestTrip:!uid&&runId?previousRun?.guestTrip:undefined,
+         runVersion:uid&&runId===previousRun?.id?previousRun.updatedAt:undefined,explorationId:explorationId||undefined,
          ...(!planningMode&&article?{postId:article.metadata.slug,revision:article.postRevision,focus}:{}),
        }),
      });
@@ -480,14 +372,14 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
      change(false);configure({});
      if(result.run){
        setResume({query:resume,id:null});
-       refreshTrips();
+       if(uid)refreshTrips();
        if(resume)window.history.replaceState(null,'','/guide/');
      }
      const choices=(result.choices??[]).filter(item=>registeredGuideAction(item));
      const sources=result.sources?.filter(s=>isSlug(s.id));
-     receive({role:'assistant',content:body,sources,run:result.run,temporaryTrip:result.temporaryTrip,local:Boolean(result.local||sources?.length||result.action||choices.length),suggestions:result.suggestions},choices,userId);
+     receive({role:'assistant',content:body,sources,run:result.run,local:Boolean(result.local||sources?.length||result.action||choices.length),suggestions:result.suggestions},choices,userId);
      if(result.highlight)markPosts(result.highlight.filter(isSlug));
-     window.dispatchEvent(new Event('guide-balance'));
+     if(uid)window.dispatchEvent(new Event('guide-balance'));
      if(result.action){
        if(result.action.kind==='post'&&sources?.length)markPosts([result.action.id],false);
        execute(result.action);
@@ -503,22 +395,22 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
    if(resumeState.id)return ['继续规划','重新核实'];
    if(topics)return neoFull?[]:['推荐贴文','旅游规划','随便聊聊'];
    if(actions.length)return actions.map(a=>a.label);
-   if(last?.link||last?.failed)return [];
+   if(latest?.link||latest?.failed)return [];
    if(quote)return ['解释一下这段','吐槽一下这段'];
-   if(last?.role==='assistant'&&last.suggestions?.length){
-     if(planningMode&&dirty&&last.suggestions.includes('生成旅行简报'))return [];
-     return last.suggestions;
+   if(latest?.role==='assistant'&&latest.suggestions?.length){
+     if(planningMode&&dirty&&latest.suggestions.includes('生成旅行简报'))return [];
+     return latest.suggestions;
    }
-   if(latest?.role==='assistant'&&latest.sources?.some(s=>s.id===postId)&&latest.suggestions?.includes('结束旅行'))return latest.suggestions;
    if(planningMode)return [];
-   if(last?.run||last?.role==='assistant'&&!last.local)return [];
+   if(latest?.run||latest?.role==='assistant'&&!latest.local)return [];
    if(article)return ['讲讲这篇','吐槽一下'];
    if(current)return ['看看本地贴文','回到首页'];
-   return last?['推荐几篇','打开世界地图']:['带我去四川','推荐几篇'];
+   return latest?['推荐几篇','打开世界地图']:['带我去四川','推荐几篇'];
  }
 
- const replies=!readingBack&&!locked&&!busy&&!text&&suggestions().length>0&&<div className="bubble-suggestions" data-topics={!!topics} aria-label="回复建议">
-      {suggestions().map((label,i)=>{
+ const labels=readingBack||locked||busy||text?[]:suggestions();
+ const replies=labels.length>0&&<div className="bubble-suggestions" data-topics={!!topics} aria-label="回复建议">
+      {labels.map((label,i)=>{
         const Icon=topics?topicIcons[i]:null;
         return <button key={label} type="button" onClick={()=>void send(label)}>
           {Icon&&<Icon aria-hidden="true" strokeWidth={1.7}/>}{label}
@@ -541,7 +433,7 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
  function move(offset:number){
    const next=features[(index+offset+features.length)%features.length].slug;
    selectStory(next);
-   try{sessionStorage.setItem('nc19-story',next);}catch{/* The current view still works. */}
+   try{if(uid)sessionStorage.setItem('nc19-story',next);}catch{/* The current view still works. */}
  }
  const feature=story&&<CraftFeature story={story} position={index} total={features.length}
     move={move} inline={!desktop} busy={busy} ask={askStory} open={openChat} plan={uid||guest?()=>cloud.start(true):undefined}/>;
@@ -554,44 +446,12 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
     {!offset&&cloud.cursor&&<button className="neo-more" onClick={()=>void cloud.load(cloud.cursor)}>加载更早的消息</button>}
     {!messages.length&&(!article||neoFull||planningMode)&&<div className="neo-welcome">
       <strong>{planningMode?'想去哪？一起规划旅程':neoFull?'你好，我是 Neo':welcome}</strong>
+      {!uid&&<small className="neo-guest-note">访客对话和行程仅本次有效，登录后可保存</small>}
       {planningMode&&<div className="neo-preview"><span><Route/>路线概览</span><span><CalendarDays/>每日行程</span><span><Wallet/>费用参考</span></div>}
     </div>}
-    {visible.map((item,index)=>{
-      const i=offset+index;
-      const canRetry=item.role==='user'&&item.failed&&item.scope===scope&&Boolean(uid||guest)&&!locked;
-      const parts=item.role==='user'?[item.content]:bubbles(item.content);
-      const post=dividers?.get(item.id);
-      const prev=messages[i-1];
-      const isBrief=(m:Saved)=>m.run?.id===item.run?.id&&['done','draft'].includes(m.run?.status??'');
-      const currentCard=item.run&&isBrief(item)&&(guest||!messages.slice(0,i).some(isBrief))?item.run:null;
-      const newDay=!prev||date.format(prev.at)!==date.format(item.at);
-      return <Fragment key={item.id}>
-        {!paged&&(newDay||item.at-prev.at>=300000)&&<time className="bubble-date" dateTime={new Date(item.at).toISOString()}>
-          {newDay?date.format(item.at)+'  ':''}{time.format(item.at)}
-        </time>}
-        {post&&<div className="bubble-post">
-          <span title={post.title}>《{post.title}》</span>
-          <Link href={articleHref({kind:'post',id:post.slug})} prefetch={false}
-            aria-label={'查看原帖：'+post.title}
-            onNavigate={openSource(post.slug)}>
-            查看原帖
-          </Link>
-        </div>}
-        {parts.slice(0,parts.length-(item===latest?queued:0)).map((part,j)=>
-         <div className="chat-bubble" key={j} data-role={item.role} data-failed={canRetry||undefined} title={date.format(item.at)+' '+time.format(item.at)}>
-           {canRetry&&<button className="bubble-retry" type="button" title="重试发送" aria-label="重试发送"
-             disabled={busy} onClick={()=>void send(item.content,item)}><RotateCw size={17} aria-hidden="true"/></button>}
-           <span className="sr-only">{item.role==='user'?'你说':'Neo说'} </span>{part}
-           {j===parts.length-1&&Array.isArray(item.sources)&&item.sources.filter(s=>s&&isSlug(s.id)&&typeof s.title==='string').map((s,k)=>
-             <Link key={s.id} href={articleHref({kind:'post',id:s.id})} prefetch={false} title={s.title} onNavigate={openSource(s.id)}
-               aria-label={'查看原文：'+s.title}>{' 原文'+(k+1)}</Link>)}
-
-           {item.link&&<Link href={item.link}>{guest?'登录 / 注册':'前往我的'}</Link>}
-         </div>)}
-        {currentCard&&(guest?item.temporaryTrip&&<article className="neo-brief"><h2>{currentCard.summary}</h2>
-          <Itinerary trip={item.temporaryTrip}/></article>:<BriefCard run={currentCard}/>)}
-      </Fragment>;
-    })}
+    <GuideMessages messages={visible} entries={entries} planningMode={planningMode} queued={queued}
+      retryScope={preferences?.enabled&&!locked?scope:null} busy={busy} retry={item=>void send(item.content,item)}
+      openPost={id=>openDetail({kind:'post',id})}/>
     {cloud.error&&<div role="alert">{cloud.error}</div>}
     {locked&&article&&<div className="chat-bubble">我只能陪读公开贴文。</div>}
     {busy&&!readingBack&&<div className="bubble-typing" role="status" aria-label="Neo正在输入"><i/><i/><i/></div>}
@@ -624,26 +484,12 @@ function ChatSession({cloud,explorationId,uid,memory,messages,scope,append,fail}
      {pending?<button type="button" aria-label="停止回复" onClick={stop}><Square size={14} fill="currentColor"/></button>:
        <button type="submit" aria-label="发送消息" disabled={locked||busy||(!text.trim()&&!(planningMode&&dirty&&Object.values(options).some(Boolean)))}><ArrowUp size={20}/></button>}
     </form></div>
-    {(uid||guest)&&planningMode&&<TripTools value={options} apply={v=>{configure(v);change(true);}} disabled={busy} exit={()=>{
+    {preferences?.enabled&&planningMode&&<TripTools value={options} apply={v=>{configure(v);change(true);}} disabled={busy} exit={()=>{
       const parent=cloud.list.find(c=>c.id===cloud.current.parentId);
       if(resume)window.history.replaceState(null,'','/guide/');
       if(parent)cloud.open(parent);else cloud.start();
     }}/>}
     {planningMode&&(uid||guest)&&!messages.length&&<button className="neo-import" onClick={()=>{setTalk(true);pick(true);}}><NotebookTabs size={20}/>导入贴文</button>}
-    {guest&&<dialog className="neo-panel" ref={consent} aria-label="访客 AI 服务">
-      <section><header><strong>和 Neo 聊聊</strong><button aria-label="关闭" onClick={()=>consent.current?.close()}><X size={20}/></button></header>
-        <p>Neo 会把近期对话、选文和相关公开贴文交给{preferences?.provider}处理。请勿发送敏感信息。</p>
-        <p>访客对话和行程仅在本次会话中使用。我们通过匿名 Cookie 计算每日用量。<a href="/agreement/#privacy" target="_blank" rel="noreferrer">查看协议和隐私政策</a></p>
-        {consentError&&<p role="alert">{consentError}</p>}
-        <footer><button onClick={()=>consent.current?.close()}>继续浏览</button>
-          <button className="neo-primary" disabled={consenting} onClick={async()=>{
-            setConsenting(true);
-            try{await acceptGuest();if(consent.current?.open){consent.current.close();resumeAfterConsent.current();}}
-            catch{setConsentError('请允许本站 Cookie 并重试。');refreshPreferences();}
-            finally{setConsenting(false);}
-          }}>同意并发送</button></footer>
-      </section>
-    </dialog>}
     {picker&&<PostPicker catalog={publicRefs} value={refs} apply={select} close={()=>pick(false)}/>}
    </div>
  </section>

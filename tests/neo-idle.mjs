@@ -12,7 +12,7 @@ page.on('pageerror',e=>errors.push(e.message));
 const headers={Origin:baseURL};
 async function register(api){
   const password=randomUUID();
-  const res=await api.post('/api/account/register',{headers,data:{username:'neo'+password.slice(0,8),password,confirmPassword:password,agreementAccepted:true}});
+  const res=await api.post('/api/account/register',{headers,data:{username:'neo'+password.slice(0,8),password,confirmPassword:password}});
   assert(res.ok(),await res.text());
 }
 try{

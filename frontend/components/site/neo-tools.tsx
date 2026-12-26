@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import Image from 'next/image';
 import {Check,Heart,NotebookTabs,Plane,Search,X,Plus,Minus} from 'lucide-react';
+import {MemberAvatar} from './member-avatar';
 import {pictureAddress} from './reading-media';
 
-export type Reference={id:string;title:string;cover?:string;author?:string;likes?:number};
+export type Reference={id:string;title:string;cover?:string;author?:string;avatar?:string;likes?:number};
 export type Options=Record<string,string>;
 const tabs={bookmarked:'收藏',liked:'赞过',published:'我的贴文',history:'浏览历史'};
 
@@ -77,7 +78,7 @@ export function PostPicker({value,apply,close,catalog}:{catalog?:Reference[];val
           onClick={()=>select(checked?chosen.filter(o=>o.id!==item.id):[...chosen,item])}>
           <span className="neo-thumbnail">{src?<Image src={src} alt="" fill unoptimized/>:<NotebookTabs size={42}/>}
           <i>{checked&&<Check size={16}/>}</i></span>
-          <strong>{item.title}</strong>{!catalog&&<small>{item.author}<Heart size={13}/>{item.likes}</small>}
+          <strong>{item.title}</strong>{!catalog&&<small>{item.author&&<MemberAvatar author={{nickname:item.author,avatarUrl:item.avatar??null,official:false}}/>}{item.author}<Heart size={13}/>{item.likes}</small>}
         </button>;
       })}</div>
       {status&&<p role="status">{status}{status.includes('失败')&&<button onClick={()=>reload(n=>n+1)}>重试</button>}</p>}

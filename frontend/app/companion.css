@@ -3,7 +3,7 @@
 .community-guide-toggle[aria-expanded="true"],.neo-sheet-header .companion-close {
   top:10px;bottom:auto;right:12px;width:34px;height:34px;min-height:0;padding:0;
   border-radius:var(--nc-radius-md);background:var(--nc-paper);border:1px solid var(--nc-line);
-  box-shadow:0 2px 8px #18372b12;color:var(--nc-muted);justify-content:center;
+  box-shadow:0 2px 8px #29292912;color:var(--nc-muted);justify-content:center;
 }
 .bubble-chat {
   grid-area:1/1;display:flex;flex-direction:column;align-self:stretch;justify-content:end;
@@ -17,7 +17,7 @@
 .chat-bubble,.bubble-typing,.companion-float {
   flex:none;width:fit-content;max-width:91%;padding:11px 15px;
   line-height:1.65;font-size:15px;border-radius:var(--nc-radius-xl) var(--nc-radius-xl) var(--nc-radius-xl) var(--nc-radius-sm);
-  background:var(--nc-paper);box-shadow:0 2px 8px #18372b0a;
+  background:var(--nc-paper);box-shadow:0 2px 8px #2929290a;
   overflow-wrap:anywhere;white-space:pre-wrap;
 }
 .chat-bubble[data-role=user] {
@@ -48,7 +48,7 @@
 .bubble-quote svg {flex:none}
 .bubble-compose form {
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
-  border-radius:var(--nc-radius-2xl);box-shadow:0 2px 12px #092d2110;padding:6px 7px 6px 17px;
+  border-radius:var(--nc-radius-2xl);box-shadow:0 2px 12px #1d1d1d10;padding:6px 7px 6px 17px;
   background:var(--nc-paper);border:1px solid var(--nc-line);
 }
 .bubble-compose form:focus-within {border-color:var(--nc-accent)}
@@ -81,7 +81,7 @@
 .community-agent[data-sheet="true"]:not([hidden]) {
   display:grid; grid-template-rows:minmax(0,1fr); align-content:end;
   z-index:55;inset:auto 0 0 auto; width:min(100%,390px);height:min(78dvh,720px);
-  padding:10px 14px 12px; background:var(--nc-bg);border-radius:var(--nc-radius-2xl) var(--nc-radius-2xl) 0 0;box-shadow:0 -8px 38px #132d2424;
+  padding:10px 14px 12px; background:var(--nc-bg);border-radius:var(--nc-radius-2xl) var(--nc-radius-2xl) 0 0;box-shadow:0 -8px 38px #21212124;
   pointer-events:auto;overflow:hidden;
 }
 .companion-close {display:flex;align-items:center;gap:6px;padding:4px 8px;color:var(--nc-strong);font-size:14px;justify-self:start}
@@ -98,15 +98,15 @@
 .bubble-compose form:focus-within {box-shadow:0 0 0 2px color-mix(in srgb,var(--nc-accent) 24%,transparent)}
 .guide-orb {
   position:fixed;z-index:52;width:56px;height:56px;padding:0;touch-action:none;user-select:none;
-  border-radius:50%;border:2px solid white;box-shadow:0 4px 18px #0b311f35,0 1px 3px #0b311f28;
-  background:#d9f6d6 url('/neo.webp') center / 96% auto no-repeat;
+  border-radius:50%;border:2px solid white;box-shadow:0 4px 18px #1e1e1e35,0 1px 3px #1e1e1e28;
+  background:#e2e2e2 url('/neo.webp') center / 96% auto no-repeat;
   cursor:grab;-webkit-tap-highlight-color:transparent;
 }
 .guide-orb:active {cursor:grabbing}
 .guide-orb span {
   position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;
   border-radius:var(--nc-radius-xl);border:2px solid white;min-width:22px;height:22px;padding:0 4px;
-  color:white;background:#d82940;font:700 12px/1 system-ui;font-variant-numeric:tabular-nums;
+  color:white;background:#d82940;font:700 12px/1 var(--font-body);font-variant-numeric:tabular-nums;
 }
 @media(prefers-reduced-motion:no-preference){
   .guide-orb span {animation:bubble-rise .22s ease-out both}

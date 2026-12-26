@@ -12,7 +12,7 @@ async function write(ctx,path,data,method='POST') {
 async function member(name){
   const ctx=await browser.newContext({baseURL});
   const signupPassword=randomUUID();
-  const {user}=await write(ctx,'/api/account/register',{username:name+randomUUID().slice(0,8),password:signupPassword,confirmPassword:signupPassword,agreementAccepted:true});
+  const {user}=await write(ctx,'/api/account/register',{username:name+randomUUID().slice(0,8),password:signupPassword,confirmPassword:signupPassword});
   return {ctx,...user};
 }
 let page;

@@ -6,6 +6,7 @@ import {articleHref} from '@/lib/content';
 import type {ContentCard} from '@/lib/community';
 import {useAtlas} from './atlas-frame';
 import {pictureAddress} from './reading-media';
+import {MemberAvatar} from './member-avatar';
 import DisplayTime from './display-time';
 
 export default function CommunityCards({items}: {items: ContentCard[]}) {
@@ -40,7 +41,7 @@ export default function CommunityCards({items}: {items: ContentCard[]}) {
         <a href={articleHref(selection)} onClick={event => {
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return;
           event.preventDefault();
-          openDetail(selection, event.currentTarget);
+          openDetail(selection, event.currentTarget, card);
         }}>
           {src && <img className="community-card-image" src={src} alt={card.coverAlt ?? ''}
             loading="lazy" referrerPolicy="no-referrer"/>}
@@ -48,7 +49,10 @@ export default function CommunityCards({items}: {items: ContentCard[]}) {
             <h3>{card.title}</h3>
             {card.summary && <p>{card.summary}</p>}
             <footer>
-              {card.author && <span>{card.author}</span>}
+              {card.author && <span className="card-byline">
+                <MemberAvatar author={card.authorProfile??{nickname:card.author,avatarUrl:null,official:false}}/>
+                <span>{card.author}</span>
+              </span>}
               {card.privateAt && <span className="community-card-private"><LockKeyhole size={13}/> 私密</span>}
               {card.publishedAt > 0 && <DisplayTime timestamp={card.publishedAt}/>}
             </footer>

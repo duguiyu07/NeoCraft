@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator
 
 from .contracts import Reply, Usage
-from .model import BudgetExceeded, GatewayError, completion
+from .gateway import BudgetExceeded, GatewayError, completion
 from .brief import checkpoint, destination_prompt
 from .slots import (CALENDAR, CITY, NON_TOTAL, QUESTIONS, apply_explicit, asked, extract_locations,
                     has_days_evidence, is_field_withdraw, normalize_budget_value, normalize_city,
