@@ -6,8 +6,8 @@ import {communityRequest,type MapMarker} from '../../lib/community';
 import {useRouter} from 'next/navigation';
 
 const statuses={waiting:'待补充',running:'查询中',done:'已完成',draft:'待核实',failed:'失败',cancelled:'已取消'};
-export type Run={id:string;skill:string;status:keyof typeof statuses;summary:string;updatedAt:number;options?:Record<string,string>};
-export type Trip={
+export type Run={id:string;skill:string;status:keyof typeof statuses;summary:string;updatedAt:number;options?:Record<string,string>;guestTrip?:Trip};
+type Trip={
   params:Record<string,string>;
   items:{day:number;start:string;end:string;title:string;cost?:number;source?:number;detail?:string;point?:[number,number]}[];
   weather?:{day:number;text:string;source:number}[];
@@ -143,6 +143,7 @@ function sourceName(url:string){
 export function BriefCard({run}:{run:Run}){
   const [detail,set]=useState<Detail|null>();
   useEffect(()=>{
+    if(run.guestTrip)return;
     let controller:AbortController;
     function refresh(){
       controller?.abort();
@@ -153,7 +154,10 @@ export function BriefCard({run}:{run:Run}){
     refresh();
     window.addEventListener('neo-runs',refresh);window.addEventListener('focus',refresh);
     return ()=>{controller.abort();window.removeEventListener('neo-runs',refresh);window.removeEventListener('focus',refresh);};
-  },[run.id]);
+  },[run.id,run.guestTrip]);
+  if(run.guestTrip)return <article className="neo-brief">
+    <h2>{run.summary}</h2><Itinerary trip={run.guestTrip}/>
+  </article>;
   return <article className="neo-brief">
     {detail?.trip?<><h2>{detail.trip.params.city} · {detail.trip.params.days} 天</h2>
       <Itinerary trip={detail.trip}/></>:detail===null?'简报已删除或暂不可用':'正在读取简报…'}

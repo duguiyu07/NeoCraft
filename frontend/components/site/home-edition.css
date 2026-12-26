@@ -1,17 +1,9 @@
-/* Keep the atlas on its own original theme tokens. */
 .community-shell[data-edition] {
-  --edition-paper: #f8f6f0;
-  --edition-detail: #866032;
-  --edition-accent: #285d4f;
-  --edition-rule: #dadbd1;
-  --edition-title: "Songti SC", "STSong", "SimSun", serif;
-  background: var(--edition-paper);
-}
-[data-neocraft-theme="night"] .community-shell[data-edition] {
-  --edition-paper: #132023;
-  --edition-detail: #ddbc85;
-  --edition-accent: #bbd8c9;
-  --edition-rule: #314144;
+  --edition-paper: var(--nc-bg);
+  --edition-detail: var(--nc-muted);
+  --edition-accent: var(--nc-strong);
+  --edition-rule: var(--nc-line);
+  --edition-title: var(--font-body);
 }
 [data-edition] :is(.community-topbar,.community-agent,.community-bottom-nav,.community-interest) {
   --nc-line: var(--edition-rule);
@@ -32,16 +24,12 @@
 }
 [data-edition] .community-interest-bar svg {transform:rotate(45deg)}
 [data-edition] .community-interest-bar a:hover {text-decoration:underline}
-[data-edition] .community-card h3 {font: bold 1.16rem/1.5 var(--edition-title)}
-[data-edition] .community-card {border-radius:12px}
-[data-edition] .community-card p {line-height:1.72}
 [data-edition] .community-site-footer {border-top:1px solid var(--edition-rule)}
 @media(min-width:1024px) {
   [data-edition] .community-primary-nav {gap:4px}
   [data-edition] .community-brand-logo {width:clamp(120px,10vw,154px)}
   [data-edition] .community-agent:not([data-full=true]) {background:var(--edition-paper)}
   [data-edition] .community-guide-toggle[aria-expanded=true] {top:13px}
-  [data-edition] .community-interest .community-cards {grid-template-columns:repeat(3,minmax(0,1fr)); --feed-gap:22px}
   [data-edition] .account-popover {left:auto;right:-50px;transform:none}
 }
 @media(max-width:1100px) {
@@ -55,7 +43,6 @@
   [data-edition] .community-brand-logo {width:clamp(90px,28vw,146px)}
   [data-edition] .community-primary-nav a {min-width:44px; padding-inline:4px; font-size:14px}
   [data-edition] .community-interest-bar {padding-block:24px 12px; margin-bottom:14px}
-  [data-edition] .community-card h3 {font-size:1rem}
 }
 @media(max-width:360px) {
   [data-edition] .community-topbar {gap:2px;padding-inline:7px}

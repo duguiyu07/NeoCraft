@@ -9,7 +9,13 @@ public final class GuideContract {
 
     public record Message(String role, String content) {}
     public record Request(UUID id, UUID session, List<Message> messages, String postId, Integer revision, String focus, UUID explorationId,
-                          List<String> references, String skill, UUID runId, UUID conversationId, Long runVersion, Map<String,String> options) {
+                          List<String> references, String skill, UUID runId, UUID conversationId, Long runVersion, Map<String,String> options,
+                          Trip guestTrip) {
+        public Request(UUID id, UUID session, List<Message> messages, String postId, Integer revision, String focus,
+                       UUID explorationId, List<String> references, String skill, UUID runId, UUID conversationId,
+                       Long runVersion, Map<String,String> options) {
+            this(id,session,messages,postId,revision,focus,explorationId,references,skill,runId,conversationId,runVersion,options,null);
+        }
         public Request(UUID id, UUID session, List<Message> messages, String postId, Integer revision, String focus, UUID explorationId) {
             this(id,session,messages,postId,revision,focus,explorationId,null,null,null,null,null,null);
         }

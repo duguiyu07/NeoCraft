@@ -14,7 +14,7 @@ async function ok(response){
 async function signup(client){
   const password=randomUUID();
   await ok(await client.post('/api/account/register',{data:{
-    username:'neo'+password.slice(0,8),password,confirmPassword:password,agreementAccepted:true,
+    username:'neo'+password.slice(0,8),password,confirmPassword:password,
   }}));
 }
 const base='/api/guide/';

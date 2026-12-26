@@ -20,15 +20,15 @@ export default function Game(){
   const {user}=useMember();
   const [entry,setEntry]=useState<Entry>();
   const [failed,setFailed]=useState(false);
-  const id=user?.id;
+  const id=user?.id??'guest';
   useEffect(()=>{
     let active=true;
-    if(id)void platform.start(id).then(data=>{if(active)setEntry(data);}).catch(()=>{if(active)setFailed(true);});
+    void platform.start(id).then(data=>{if(active)setEntry(data);}).catch(()=>{if(active)setFailed(true);});
     return ()=>{active=false;};
   },[id]);
-  if(!entry||!user||entry.state.member!==id)return <div className="loading">{failed?
+  if(!entry||entry.state.member!==id)return <div className="loading">{failed?
     <button onClick={()=>location.reload()}>未能读取存档，点击重试</button>:'正在翻开百艺录…'}</div>;
-  return <Adventure key={id} entry={entry} nickname={entry.author?.nickname||user.username}/>;
+  return <Adventure key={id} entry={entry} nickname={entry.author?.nickname||user?.username||'游客'}/>;
 }
 
 function Adventure({entry,nickname}:{entry:Entry;nickname:string}) {

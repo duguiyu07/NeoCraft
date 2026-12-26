@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
     return [
       {source: '/province/:province/', destination: '/?province=:province', permanent: false},
       {source: '/about/', destination: '/content/post/about/', permanent: false},
+      {source: '/content/post/privacy/', destination: '/agreement/#privacy', permanent: false},
       {source: '/privacy/', destination: '/agreement/#privacy', permanent: false},
       {source: '/experience/:rest*', destination: '/', permanent: false},
     ];

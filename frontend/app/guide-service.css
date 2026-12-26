@@ -10,17 +10,17 @@
 .guide-admin button:disabled { opacity: .5; cursor: default; }
 .guide-error { color: #992f32; }
 
-.guide-ai-unavailable { margin-top: .55rem; padding: .45rem .65rem; border-radius: var(--nc-radius-md); background: #edf4ee; color: #36584c; font-size: .88rem; line-height: 1.5; }
-.guide-admin { min-height: 100svh; padding: clamp(16px, 4vw, 56px); background: #f1f8f3; color: #173f34; }
+.guide-ai-unavailable { margin-top: .55rem; padding: .45rem .65rem; border-radius: var(--nc-radius-md); background: #f0f0f0; color: #494949; font-size: .88rem; line-height: 1.5; }
+.guide-admin { min-height: 100svh; padding: clamp(16px, 4vw, 56px); background: #f4f4f4; color: #2e2e2e; }
 .guide-admin-header, .guide-admin-nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem; margin: 0 auto 1.15rem; }
 .guide-admin-header h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.8rem); font-weight: 800; }
 .guide-admin-header a { text-decoration: underline; text-underline-offset: 3px; }
 .guide-admin-nav { justify-content: flex-start; }
 .guide-admin-nav label { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
-.guide-admin button, .guide-admin select { border: 1px solid #afcabb; border-radius: var(--nc-radius-sm); background: #fffefa; padding: .4rem .7rem; color: #173f34; }
+.guide-admin button, .guide-admin select { border: 1px solid #bcbcbc; border-radius: var(--nc-radius-sm); background: #fdfdfd; padding: .4rem .7rem; color: #2e2e2e; }
 .guide-admin button[aria-pressed=true] { background: #1e6b59; color: #fff; border-color: #1e6b59; }
 .guide-admin-metrics, .guide-admin-distributions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: .8rem; }
-.guide-admin-metrics div, .guide-admin-card { min-width: 0; background: #fffefa; padding: 1rem; border: 1px solid #d4e5da; border-radius: var(--nc-radius-lg); }
+.guide-admin-metrics div, .guide-admin-card { min-width: 0; background: #fdfdfd; padding: 1rem; border: 1px solid #dcdcdc; border-radius: var(--nc-radius-lg); }
 .guide-admin-metrics dd { font-size: clamp(1.5rem, 5vw, 2.15rem); font-weight: 800; font-variant-numeric: tabular-nums; }
 .guide-admin-card h2 { margin-bottom: .45rem; font-size: 1.12rem; font-weight: 800; }
 .guide-admin-card :is(ol,ul) { list-style: none; margin: .6rem 0; padding: 0; }
@@ -33,12 +33,12 @@
 .guide-admin-legend span+span::before { background: #af6728; }
 .guide-admin-bars { display: grid; gap: .2rem; flex: 1; }
 .guide-admin-bars div { display: grid; grid-template-columns: minmax(0,1fr) 2rem; align-items: center; font-size: .73rem; line-height: 1.1; text-align: right; }
-.guide-admin-bars i { display: block; background: #ecf3ed; border-radius: 2px; }
+.guide-admin-bars i { display: block; background: #efefef; border-radius: 2px; }
 .guide-admin-bars span { display: block; height: .34rem; background: #2c795f; border-radius: 2px; }
 .guide-admin-bars div+div span { background: #af6728; }
 .guide-admin-conversations { display: grid; grid-template-columns: minmax(210px,1fr) minmax(0,3fr); gap: .9rem; }
 .guide-admin-conversations li button { display: flex; justify-content: space-between; gap: .5rem; width: 100%; text-align: left; }
-.guide-admin-conversations .guide-admin-turns li { display: grid; gap: .45rem; border-top: 1px solid #d4e5da; padding-block: .65rem; }
+.guide-admin-conversations .guide-admin-turns li { display: grid; gap: .45rem; border-top: 1px solid #dcdcdc; padding-block: .65rem; }
 .guide-admin-turns strong { margin-right: .65rem; }
 .guide-admin-turns p { white-space: pre-wrap; }
 .guide-admin-page-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .75rem; }
@@ -50,7 +50,7 @@
 body:has(.admin-workspace, .admin-login) { --site-zoom: 1; zoom: 1; }
 .guide-admin.admin-login {
   display: grid; place-items: center; min-height: 100svh;
-  background: #f5f6f8;
+  background: #f6f6f6;
 }
 .admin-login-card { width: min(100%, 408px); padding: 24px; background: white; border-radius: var(--nc-radius-sm); }
 .admin-login-card h1 { margin: 5px 0 16px; font-size: 1.35rem; font-weight: 800; }
@@ -58,7 +58,7 @@ body:has(.admin-workspace, .admin-login) { --site-zoom: 1; zoom: 1; }
 .admin-login-card form, .admin-login-card label { display: grid; gap: 7px; }
 .admin-login-card form { gap: 16px; margin-bottom: 20px; }
 .admin-login-card input {
-  width: 100%; border: 1px solid #afcabb; border-radius: var(--nc-radius-sm); padding: 10px 12px; background: white;
+  width: 100%; border: 1px solid #bcbcbc; border-radius: var(--nc-radius-sm); padding: 10px 12px; background: white;
 }
 .admin-login-card input:focus-visible { outline: 2px solid #1e6b59; outline-offset: 2px; }
 .admin-login-card button.guide-primary { min-height: 44px; border-color: #1e6b59; background: #1e6b59; color: white; }

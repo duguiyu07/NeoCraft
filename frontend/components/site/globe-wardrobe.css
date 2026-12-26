@@ -56,7 +56,7 @@
 [data-symbol=pulse] .nc16-face:before,[data-symbol=pulse] .nc16-face:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid #ffdf94;animation:nc16-pulse 2.4s infinite var(--delay)}
 [data-symbol=pulse] .nc16-face:after{animation-delay:calc(var(--delay) - 1.2s)}
 [data-design-id=fire] [data-symbol=pulse] .nc16-face{background:#fff7c9;box-shadow:0 0 12px 6px #ffb33c91}
-[data-symbol=flight] .nc16-face{width:23px;height:23px;background:#174945;color:#ffdda4;font:17px Georgia}
+[data-symbol=flight] .nc16-face{width:23px;height:23px;background:#174945;color:#ffdda4;font:17px var(--font-body)}
 [data-design-id=silk] [data-symbol=flight] .nc16-face{background:#e9be73;color:#342c22}
 [data-symbol=orbit] .nc16-face{border:1px solid #fffbdfc9;background:transparent;box-shadow:none;animation:nc16-orbit 9s linear var(--delay) infinite}
 [data-symbol=orbit] .nc16-face b{position:absolute;top:-10px;font-size:20px;animation:nc16-orbit 9s linear var(--delay) infinite reverse}

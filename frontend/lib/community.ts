@@ -14,7 +14,7 @@ export type Post = {
 export type Author = import('./content').Author;
 export type ContentCard = {
   type: ContentType; id: string; title: string; summary: string | null; coverUrl: string | null;
-  coverAlt: string | null; author: string | null; publishedAt: number; privateAt: number | null;
+  coverAlt: string | null; authorProfile?: Author; author: string | null; publishedAt: number; privateAt: number | null;
 };
 export type Profile = {
   author: Author; bio: string | null; publicLikes: boolean; publicBookmarks: boolean;

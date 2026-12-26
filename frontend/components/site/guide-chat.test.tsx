@@ -44,7 +44,10 @@ vi.mock('next/navigation',()=>({usePathname:()=>'/guide/',useSearchParams:()=>ne
 vi.mock('next/link',()=>({default:({href,children}:{href:string;children?:unknown})=><a href={href}>{children as never}</a>}));
 vi.mock('./guide-orb',()=>({default:()=>null}));
 vi.mock('./companion',()=>({default:()=>null,CompanionMemory:class{pause(){}}}));
-vi.mock('./trips',()=>({BriefCard:()=>null,refreshTrips:()=>{}}));
+vi.mock('./trips',()=>({
+  BriefCard:({run}:{run:{id:string;status:string}})=><div data-brief={run.id}>{run.status}</div>,
+  refreshTrips:()=>{},
+}));
 vi.mock('./neo-tools',()=>({PostPicker:()=>null,TripTools:()=>null}));
 vi.mock('./member-session',()=>({useMember:()=>({user:{id:'member-1'},checking:false})}));
 vi.mock('./visitor-privacy',()=>({useVisitorPrivacy:()=>({preferences:{ai:true,enabled:true},record:()=>{},refreshPreferences:()=>{}})}));
@@ -139,6 +142,18 @@ it('hides article dividers in trip mode even for a turn with an article scope',(
   const html=renderToStaticMarkup(<GuideChat/>);
   expect(html).toContain('想玩几天？');
   expect(html).not.toContain('查看原帖');
+});
+
+it('shows the first draft or completed card once per trip, skipping pending turns',()=>{
+  state.skill='trip';
+  state.rows=['waiting','draft','done','done'].map((status,i)=>({
+    seq:i+1,id:'question-'+i,question:'继续',refs:[],at:1700000000000+i,
+    answer:{text:'进展',run:{id:i===3?'second':'first',status,summary:'杭州',updatedAt:i}},
+  }));
+  const html=renderToStaticMarkup(<GuideChat/>);
+  expect(html.match(/data-brief="first"/g)).toHaveLength(1);
+  expect(html).toContain('data-brief="first">draft');
+  expect(html).toContain('data-brief="second">done');
 });
 
 it('does not inject post divider or原文1 on travel turns without postId/sources, while keeping them on reading turns',()=>{

@@ -29,7 +29,7 @@ for(const mobile of [false,true]){
   try{
     assert.equal((await api.get('/api/game/bootstrap')).status(),401);
     const password=randomUUID();
-    const reg=await send('/api/account/register',{username:'town'+randomUUID().slice(0,8),password,confirmPassword:password,agreementAccepted:true});
+    const reg=await send('/api/account/register',{username:'town'+randomUUID().slice(0,8),password,confirmPassword:password});
     assert.equal(reg.status(),200,await reg.text());
     const before=await game();
     assert.equal(before.stage,'new');

@@ -2,7 +2,7 @@
 .box small { display:block; }
 .box button { margin-top:12px; padding:10px 14px; min-height:44px; }
 .box article { background:var(--nc-paper); border:1px solid var(--nc-line); padding:18px; margin-top:16px; border-radius:10px; }
-.box h4 { font:600 22px/1.5 "Songti SC",SimSun,serif; margin:6px 0 12px; }
+.box h4 { font:600 22px/1.5 var(--font-body); margin:6px 0 12px; }
 .box p { margin:8px 0; }
 .box .outcome { font-weight:600; color:var(--nc-accent); }
 .box dl { display:grid; grid-template-columns:4.5em minmax(0,1fr); gap:10px; margin:16px 0; }

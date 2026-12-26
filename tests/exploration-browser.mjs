@@ -13,7 +13,7 @@ try {
   const post=(path,data)=>api.post(path,{data,headers:{Origin:baseURL}});
   assert((await (await api.get('/api/visitor')).json()).policy.endsWith('|mock'));
   const signupPassword=randomUUID();
-  assert((await post('/api/account/register',{username:'visit'+randomUUID().slice(0,9),password:signupPassword,confirmPassword:signupPassword,agreementAccepted:true})).ok());
+  assert((await post('/api/account/register',{username:'visit'+randomUUID().slice(0,9),password:signupPassword,confirmPassword:signupPassword})).ok());
 
   await page.goto('/');
   const input=page.getByLabel('发给Neo的消息');

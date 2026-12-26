@@ -4,6 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Layers, X, RotateCcw, ChevronLeft, ChevronRight, Map as MapIcon, Globe2} from 'lucide-react';
 import {choose, defaults, designs, extras, key, loadStyle, modes, presets, sliders, type Style} from './globe-style';
 import './globe-wardrobe.css';
+import {useMember} from './member-session';
 import {useAtlas} from './atlas-frame';
 import type {Entry} from '@/lib/content';
 
@@ -11,6 +12,7 @@ const previews:Record<string,string>={dot:'⠿',node:'✣',emoji:'🏺',label:'�
 const kinds=[...modes.map(d=>[d[3],d[1]]),...extras];
 export function GlobeWardrobe({apply,unfold}:{apply:(s:Style,entries:Entry[])=>void;unfold:number}){
   const {entries}=useAtlas();
+  const {user}=useMember();
   const [style,setStyle]=useState<Style>(loadStyle);
   const [open,setOpen]=useState(false),[tab,setTab]=useState(0);
   const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null);
@@ -18,8 +20,8 @@ export function GlobeWardrobe({apply,unfold}:{apply:(s:Style,entries:Entry[])=>v
   if(seen!==unfold){setSeen(unfold);if(style.flat)setStyle({...style,flat:false})}
   useEffect(()=>{
     apply(style,entries);
-    try{localStorage.setItem(key,JSON.stringify(style))}catch{/* session only */}
-  },[apply,style,entries]);
+    try{if(user)localStorage.setItem(key,JSON.stringify(style))}catch{/* session only */}
+  },[apply,style,entries,user]);
   function save(s:Style){setStyle(s)}
   function adjust(changes:Partial<Style>){save({...style,...changes})}
   useEffect(()=>{

@@ -4,6 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {usePathname, useSearchParams} from 'next/navigation';
 import {createPortal} from 'react-dom';
 import {X} from 'lucide-react';
+import {useMember} from './member-session';
 import {useAtlas} from './atlas-frame';
 import {useLayoutSession} from './layout-session';
 
@@ -15,6 +16,7 @@ function clamp(n:number){
 }
 
 export default function GuideOrb({unread}:{unread:number}){
+  const {user}=useMember();
   const desktop=useLayoutSession();
   const path=usePathname();
   const view=useSearchParams().get('view');
@@ -36,13 +38,13 @@ export default function GuideOrb({unread}:{unread:number}){
     const resize=()=>move(p=>({...p,bottom:clamp(p.bottom)}));
     const frame=requestAnimationFrame(()=>{
       try{
-        const saved=JSON.parse(localStorage.getItem(key)??'null');
+        const saved=user&&JSON.parse(localStorage.getItem(key)??'null');
         if(Number.isFinite(saved?.bottom))move({left:saved.left??saved.right>innerWidth/2,bottom:clamp(saved.bottom)});
       }catch{/* Memory only */}
     });
     window.addEventListener('resize',resize);
     return ()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);};
-  },[]);
+  },[user]);
   if(desktop!==false||showGuide||editing||(home&&feedVisible))return null;
   return createPortal(<div className="neo-dock" style={{bottom:position.bottom,[position.left?'left':'right']:10}}
     onPointerDown={e=>{
@@ -66,7 +68,7 @@ export default function GuideOrb({unread}:{unread:number}){
       if(!d.moved)return;
       const next={left:e.clientX<innerWidth/2,bottom:clamp(d.start.bottom+d.y-e.clientY)};
       move(next);
-      try{localStorage.setItem(key,JSON.stringify(next));}catch{}
+      try{if(user)localStorage.setItem(key,JSON.stringify(next));}catch{}
     }}
     onPointerCancel={e=>{drag.current=null;e.currentTarget.style.translate='';}}
     onClickCapture={e=>{

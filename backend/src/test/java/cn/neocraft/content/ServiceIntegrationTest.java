@@ -165,6 +165,13 @@ class ServiceIntegrationTest {
     void settledModelTokensMatchBalanceAndAdminTotals() throws Exception {
         var member = register();
         String cookie = member.cookie();
+        // Only pre-existing, opted-in accounts have a separate operations transcript.
+        var prefs = json.readTree(send("/api/visitor","GET",null,cookie,null).body());
+        String policy = prefs.get("policy").asString();
+        db.sql("""
+                INSERT INTO visitor_preference(id, member_id, ai, analytics, ai_policy, stats_policy, ai_rev, analytics_rev, updated_at)
+                VALUES (?, ?, TRUE, TRUE, ?, ?, 1, 1, ?)
+                """).params("a".repeat(64),member.id,policy,policy.substring(0,policy.indexOf('|')),System.currentTimeMillis()).update();
         long before = chatTokens();
         for (int i = 1; i <= 2; i++) {
             var request = chat(UUID.randomUUID(), "token-fixture");
@@ -193,7 +200,7 @@ class ServiceIntegrationTest {
     }
 
     @Test
-    void guestQuotaIsSeparateAndRequiresConsent() throws Exception {
+    void guestQuotaIsSeparateWithoutConsentPrompt() throws Exception {
         assertEquals(200,send("/api/posts/feed","GET",null,null,null).statusCode());
         assertEquals(200,send("/api/posts/about","GET",null,null,null).statusCode());
         assertEquals(401,send("/api/posts/mine","GET",null,null,null).statusCode());
@@ -201,16 +208,11 @@ class ServiceIntegrationTest {
         assertEquals(401,send("/api/posts","POST",Map.of(),null,null).statusCode());
         var visitor = send("/api/visitor","GET",null,null,null);
         String cookie = visitor.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
-        String policy = json.readTree(visitor.body()).get("policy").asString();
         String path = "/api/guide/chat";
         var message = chat(UUID.randomUUID(),"你好");
-        assertEquals(403,send(path,"POST",message,cookie,null).statusCode());
-        var agreement = send("/api/visitor/agreement","POST",Map.of("agreementAccepted",true,"policy",policy),cookie,null);
-        assertEquals(200,agreement.statusCode(),agreement.body());
-        cookie += "; " + agreement.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
         var cloud = new java.util.HashMap<>(message);
         cloud.put("conversationId",UUID.randomUUID());
-        assertEquals(403,send(path,"POST",cloud,cookie,null).statusCode());
+        assertEquals(400,send(path,"POST",cloud,cookie,null).statusCode());
         var member = register();
         var reply = send(path,"POST",message,cookie,null);
         assertEquals(200,reply.statusCode(),reply.body());
@@ -252,17 +254,19 @@ class ServiceIntegrationTest {
     }
 
     @Test
-    void accountAgreementProfileAndReset() throws Exception {
+    void accountWithoutAgreementProfileAndReset() throws Exception {
         String name = "user" + UUID.randomUUID().toString().substring(0, 10);
         var data = new java.util.HashMap<String,Object>(Map.of("username",name,"password","password1","confirmPassword","password1"));
         String signup = "/api/account/register";
         assertEquals(200, send("/api/healthz", "GET", null, null, null).statusCode());
         assertEquals(200, send("/api/healthz/guide", "GET", null, null, null).statusCode());
         assertEquals(401, send("/api/posts", "GET", null, null, null).statusCode());
-        assertEquals(400, send(signup,"POST",data,null,null).statusCode());
-        data.put("agreementAccepted", "true");
-        assertEquals(400, send(signup,"POST",data,null,null).statusCode());
-        data.put("agreementAccepted", true);
+        assertEquals(200, send("/api/posts/discover", "GET", null, null, null).statusCode());
+        assertEquals(200, send("/api/game/levels", "GET", null, null, null).statusCode());
+        for(String route:List.of("/api/posts/mine", "/api/game/bootstrap", "/api/account/profile",
+                "/api/guide/conversations", "/api/guide/runs", "/api/messages/unread"))
+            assertEquals(401, send(route, "GET", null, null, null).statusCode(), route);
+        assertEquals(401,send("/api/posts","POST",Map.of(),null,null).statusCode());
         data.put("confirmPassword", "wrong");
         assertEquals(400, send(signup,"POST",data,null,null).statusCode());
         data.put("confirmPassword", "password1");
@@ -271,12 +275,7 @@ class ServiceIntegrationTest {
         String uid = json.readTree(response.body()).get("user").get("id").asString();
         String cookie = response.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
         String profile = "/api/account/profile";
-        String agreement = "/api/account/agreement";
-        String policy = json.readTree(send("/api/visitor","GET",null,cookie,null).body()).get("policy").asString();
-        db.sql("UPDATE visitor_preference SET ai_policy='old' WHERE member_id=?").param(uid).update();
-        assertEquals(400, send(agreement,"POST",Map.of("agreementAccepted",false,"policy",policy),cookie,null).statusCode());
-        assertEquals(400, send(agreement,"POST",Map.of("agreementAccepted",true,"policy","old"),cookie,null).statusCode());
-        assertEquals(200, send(agreement,"POST",Map.of("agreementAccepted",true,"policy",policy),cookie,null).statusCode());
+        assertEquals(0,db.sql("SELECT COUNT(*) FROM visitor_preference WHERE member_id=?").param(uid).query(Integer.class).single());
         var fields = new java.util.HashMap<String,Object>(Map.of("publicLikes",true,"publicBookmarks",false,
                 "country","中国","region","浙江","birthday","2000-02-29"));
         assertEquals(200, send(profile,"PUT",fields,cookie,null).statusCode());
@@ -295,11 +294,6 @@ class ServiceIntegrationTest {
             assertEquals(401,send(profile,"GET",null,cookie,null).statusCode());
             assertEquals(401,send("/api/account/login","POST",data,null,null).statusCode());
             data.put("password","password2");
-            data.remove("agreementAccepted");
-            assertEquals(200,send("/api/account/login","POST",data,null,null).statusCode());
-            db.sql("UPDATE visitor_preference SET stats_policy='old' WHERE member_id=?").param(uid).update();
-            assertEquals(428,send("/api/account/login","POST",data,null,null).statusCode());
-            data.put("agreementAccepted",true);
             assertEquals(200,send("/api/account/login","POST",data,null,null).statusCode());
         } finally {
             db.sql("UPDATE member_account SET group_id=1 WHERE id=?").param(admin.id).update();
@@ -340,7 +334,15 @@ class ServiceIntegrationTest {
         String cookie = user.cookie;
         var question = new java.util.HashMap<>(chat(UUID.randomUUID(), "讲讲这篇"));
         String path = "/api/guide/chat";
-        assertEquals(401, send(path, "POST", question, null, null).statusCode());
+        String guest = send("/api/visitor","GET",null,null,null).headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
+        assertEquals(200, send(path, "POST", question, guest, null).statusCode());
+        assertEquals(0,db.sql("SELECT COUNT(*) FROM guide_turn WHERE request_id=?")
+                .param(question.get("id").toString()).query(Integer.class).single());
+        for(String key:List.of("conversationId","explorationId","runId")){
+            var forged = new java.util.HashMap<>(question);
+            forged.put(key,UUID.randomUUID());
+            assertEquals(400,send(path,"POST",forged,guest,null).statusCode());
+        }
         var post = send("/api/posts", "POST", Map.of("requestId", UUID.randomUUID(),
                 "title", "陪读测试", "markdown", "试试拉坯，写下体验。"), user.cookie, null);
         assertEquals(200, post.statusCode(), post.body());
@@ -467,7 +469,7 @@ class ServiceIntegrationTest {
         db.sql("UPDATE member_account SET group_id=3 WHERE id=?").param(admin.id).update();
         String secret = UUID.randomUUID().toString();
         var credentials = Map.of("username", "login" + UUID.randomUUID().toString().substring(0,12),
-                "password", secret, "confirmPassword", secret, "agreementAccepted", true);
+                "password", secret, "confirmPassword", secret);
         var registration = send("/api/account/register", "POST", credentials, null, null);
         var uid = json.readTree(registration.body()).get("user").get("id").asString();
         assertTrue(uid.matches("[1-9][0-9]*"));
@@ -507,7 +509,7 @@ class ServiceIntegrationTest {
     private Account register() throws Exception {
         String secret = UUID.randomUUID().toString();
         var response = send("/api/account/register", "POST", Map.of("username", "member" + UUID.randomUUID().toString().substring(0, 12),
-                "password", secret, "confirmPassword", secret, "agreementAccepted", true), null, null);
+                "password", secret, "confirmPassword", secret), null, null);
         assertEquals(200, response.statusCode(), response.body());
         return new Account(json.readTree(response.body()).get("user").get("id").asString(),
                 response.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0]);

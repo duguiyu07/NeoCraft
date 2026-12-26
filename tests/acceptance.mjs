@@ -52,7 +52,7 @@ async function token(role) {
 async function memberVisitor(){
   const password=randomUUID();
   const response=await status(await call('/api/account/register',{method:'POST',body:{
-    username:'agent'+randomUUID().slice(0,8),password,confirmPassword:password,agreementAccepted:true,
+    username:'agent'+randomUUID().slice(0,8),password,confirmPassword:password,
   }}),200);
   const cookie=response.headers.get('set-cookie').split(';')[0];
   return {cookie, user:(await response.json()).user, preferences:await json(await call('/api/visitor',{cookie}))};
@@ -192,19 +192,17 @@ async function guideWorkflow() {
 
     const events = await call('/api/visitor/events', {method: 'POST', cookie: visitor.cookie,
       body: {id: randomUUID(), kind: 'page_view', label: '/experience/'}});
-    await status(events, 400);
+    await status(events, 403);
     await status(await call('/api/visitor/events', {method: 'POST', cookie: visitor.cookie,
-      body: {id: randomUUID(), kind: 'page_view', label: '/content/post/longquan-celadon/'}}), 204);
+      body: {id: randomUUID(), kind: 'page_view', label: '/content/post/longquan-celadon/'}}), 403);
     for (const days of [7, 30, 90]) {
       const stats = await json(await call('/admin/api/stats?days=' + days, {role: 'operator'}));
       assert.equal(stats.daily.length, days);
-      assert(stats.totals.ai_reply >= 4);
+      assert(stats.tokenDaily.some(row=>row.purpose==='chat'));
     }
     const list = await json(await call('/admin/api/conversations?page=1', {role: 'operator'}));
-    const key = list.items.find(row => row.key === visitor.user.id)?.key;
-    assert(key);
-    const detail = await json(await call('/admin/api/conversations/' + key, {role: 'operator'}));
-    assert(detail.items.some(turn => turn.user.includes('[邮箱]')) && !JSON.stringify(detail).includes('fake@example.test'));
+    assert(!list.items.some(row=>row.key===visitor.user.id));
+    assert(!JSON.stringify(conversation).includes('fake@example.test'));
 
     if (process.env.TEST_DEMO_FAULTS === '1') {
       const retry = randomUUID();
@@ -222,7 +220,7 @@ async function guideWorkflow() {
       console.log(JSON.stringify({check: 'timeout-release', trace, elapsedMs,
         remainingBefore: afterError.remaining, remainingAfterRetry: afterTimeout.remaining}));
     }
-    await status(await call('/admin/api/conversations/' + key, {role: 'operator'}), 200);
+    await status(await call('/admin/api/conversations/' + visitor.user.id, {role: 'operator'}), 404);
     await status(await settings('campus'), 200);
     await status(await chat(visitor.cookie, '你好'), 403);
     await status(await settings('off'), 200);

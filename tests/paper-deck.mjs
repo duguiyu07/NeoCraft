@@ -19,7 +19,7 @@ const shot = async name => {
 try {
   const password = randomUUID();
   const res = await ctx.request.post('/api/account/register',{headers:{Origin:baseURL},data:{
-    username:'纸艺'+randomUUID().slice(0,6),password,confirmPassword:password,agreementAccepted:true}});
+    username:'纸艺'+randomUUID().slice(0,6),password,confirmPassword:password}});
   assert(res.ok(),await res.text());
   await page.addInitScript(()=>localStorage.setItem('neocraft-theme','day'));
   await page.goto('/');

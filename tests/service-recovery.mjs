@@ -39,7 +39,7 @@ switch (phase) {
 
 
     const signupPassword=randomUUID();
-    const member = await send('/api/account/register', {username:'recover'+randomUUID().slice(0,8),password:signupPassword,confirmPassword:signupPassword,agreementAccepted:true});
+    const member = await send('/api/account/register', {username:'recover'+randomUUID().slice(0,8),password:signupPassword,confirmPassword:signupPassword});
     assert.equal(member.status, 200);
     const cookie = member.headers.get('set-cookie').split(';')[0];
     const consent = await get('/api/visitor',{Cookie:cookie});

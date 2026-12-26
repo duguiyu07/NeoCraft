@@ -13,7 +13,7 @@ try{
  const initial=await (await api.get('/api/visitor')).json();
  assert(initial.policy.endsWith('|mock'));
  const signupPassword=randomUUID();
- assert.equal((await send('/api/account/register',{username:'test'+randomUUID().slice(0,9),password:signupPassword,confirmPassword:signupPassword,agreementAccepted:true})).status(),200);
+ assert.equal((await send('/api/account/register',{username:'test'+randomUUID().slice(0,9),password:signupPassword,confirmPassword:signupPassword})).status(),200);
 
  const balance=async()=> (await (await api.get('/api/guide/quota')).json()).remaining;
  const start=await balance();

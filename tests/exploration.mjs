@@ -22,7 +22,7 @@ try {
   const settings=await (await api.get('/api/visitor')).json();
   assert(settings.policy.endsWith('|mock'));
   const signupPassword=randomUUID();
-  await post('/api/account/register',{username:'trip'+randomUUID().slice(0,10),password:signupPassword,confirmPassword:signupPassword,agreementAccepted:true});
+  await post('/api/account/register',{username:'trip'+randomUUID().slice(0,10),password:signupPassword,confirmPassword:signupPassword});
 
   assert.match((await ask('查看记忆')).text,/没开启/);
   const generic=await ask('给我推荐帖子');

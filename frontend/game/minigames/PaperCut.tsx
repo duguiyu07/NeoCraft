@@ -89,7 +89,7 @@ export function PaperCut({state,initial,busy,finish,read,close}:Props){
       <div className="cut-info">
         <h2>{board.name}</h2>
         {won!==undefined?<div className="cut-won">
-          <strong>{won?'初次完成 · 经验 +'+won:'新配色已保存'}</strong>
+          <strong>{won?'初次完成 · 经验 +'+won:state.member==='guest'?'新配色已应用':'新配色已保存'}</strong>
           <p>窗花已经贴在铺子的窗前。<br/>这次 {moves.length} 步，最佳 {record?.best} 步。
             {record?.best===board.par?'已达最少步数！':'还可以试试更短的解法。'}</p>
           <div className="actions">

@@ -43,13 +43,14 @@ class ProfileFeed {
                 SELECT 'post' AS content_type, p.id AS content_id, p.title, p.summary,
                     NULLIF(JSON_UNQUOTE(JSON_EXTRACT(p.images_json, '$[0].src')), 'null') AS cover_url,
                     NULLIF(JSON_UNQUOTE(JSON_EXTRACT(p.images_json, '$[0].alt')), 'null') AS cover_alt,
-                    COALESCE(u.nickname, m.username) AS author, p.published_at, p.private_at,
+                    COALESCE(u.nickname, m.username) AS author, p.author_id, u.avatar_path, g.official, p.published_at, p.private_at,
                 """ + (timestamp == null ? " p.published_at" : timestamp) + """
                     AS sort_at
                 FROM community_post p JOIN member_account m ON m.id = p.author_id
+                JOIN member_group g ON g.id = m.group_id
                 LEFT JOIN member_profile u ON u.member_id = m.id
                 """ + join(relation, "'post'", "p.id") + """
-                WHERE p.hidden_at IS NULL AND p.withdrawn_at IS NULL AND p.deleted_at IS NULL
+                WHERE p.id <> 'privacy' AND p.hidden_at IS NULL AND p.withdrawn_at IS NULL AND p.deleted_at IS NULL
                     AND (p.private_at IS NULL OR p.author_id = :viewer)
                 """ + (relation == null ? " AND p.author_id = :owner" : "");
         List<Row> rows = db.sql("SELECT * FROM (" + posts + """
@@ -60,7 +61,8 @@ class ProfileFeed {
                 .param("type", cursor.type()).param("id", cursor.id()).param("limit", PAGE_SIZE + 1)
                 .query((rs, index) -> new Row(new Card(rs.getString("content_type"), rs.getString("content_id"),
                         rs.getString("title"), rs.getString("summary"), rs.getString("cover_url"), rs.getString("cover_alt"),
-                        rs.getString("author"), rs.getLong("published_at"), rs.getObject("private_at", Long.class)),
+                        rs.getString("author"), new Profiles.Author(rs.getString("author_id"), rs.getString("author"),
+                                Profiles.avatar(rs.getString("avatar_path")), rs.getBoolean("official")), rs.getLong("published_at"), rs.getObject("private_at", Long.class)),
                         rs.getLong("sort_at"))).list();
         String next = null;
         if (rows.size() > PAGE_SIZE) {
@@ -77,7 +79,7 @@ class ProfileFeed {
     }
 
     public record Card(String type, String id, String title, String summary, String coverUrl, String coverAlt,
-                       String author, long publishedAt, Long privateAt) {}
+                       String author, Profiles.Author authorProfile, long publishedAt, Long privateAt) {}
     public record Page(List<Card> items, String nextCursor) {}
     private record Row(Card card, long time) {}
 

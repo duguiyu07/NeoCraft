@@ -31,7 +31,7 @@ public class GuideRegistry {
         targets.add(new Target("page", "zoom-out", "缩小地球", List.of("缩小地球")));
         content.provinces().forEach(p -> targets.add(new Target("province", p.id(), p.name(),
                 Stream.of(p.name(), p.fullName()).distinct().toList())));
-        content.list(null, null, null, null).stream()
+        content.list(null, null, null, null).stream().filter(item -> !"privacy".equals(item.slug()))
                 .forEach(item -> targets.add(new Target(item.type(), item.slug(), item.title(),
                         Stream.concat(Stream.of(item.title()), item.aliases().stream()).distinct().limit(32).toList())));
         if (targets.size() > 5000) return List.copyOf(targets.subList(0, 5000));

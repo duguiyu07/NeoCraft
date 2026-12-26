@@ -1,7 +1,6 @@
 package cn.neocraft.community;
 
 import cn.neocraft.security.OriginPolicy;
-import cn.neocraft.guide.AgentClient;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.CacheControl;
@@ -17,10 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class AccountApi {
     private final Members members;
     private final OriginPolicy origin;
-    private final AgentClient agent;
 
-    public AccountApi(Members members, OriginPolicy origin, AgentClient agent) {
-        this.agent = agent;
+    public AccountApi(Members members, OriginPolicy origin) {
         this.members = members;
         this.origin = origin;
     }
@@ -34,21 +31,21 @@ public class AccountApi {
     ResponseEntity<Session> register(@RequestBody Credentials input, HttpServletRequest request, HttpServletResponse response) {
         origin.require(request);
         members.limit(request, "register", 8);
-        return signedIn(members.register(input, agent.providerId(), request), response);
+        return signedIn(members.register(input, request), response);
     }
 
     @PostMapping("/login")
     ResponseEntity<Session> login(@RequestBody Credentials input, HttpServletRequest request, HttpServletResponse response) {
         origin.require(request);
         members.limit(request, "login", 20);
-        return signedIn(members.login(input, request, false, agent.providerId()), response);
+        return signedIn(members.login(input, request, false), response);
     }
 
     @PostMapping("/admin-login")
     ResponseEntity<Session> adminLogin(@RequestBody Credentials input, HttpServletRequest request, HttpServletResponse response) {
         origin.require(request);
         members.limit(request, "login", 20);
-        return signedIn(members.login(input, request, true, agent.providerId()), response);
+        return signedIn(members.login(input, request, true), response);
     }
 
     @PostMapping("/logout")
@@ -81,8 +78,7 @@ public class AccountApi {
                 group != null && group.canAdmin()));
     }
 
-    public record Credentials(String username, String password, String confirmPassword, Object agreementAccepted) {
-        boolean accepted() { return Boolean.TRUE.equals(agreementAccepted); }
+    public record Credentials(String username, String password, String confirmPassword) {
         @Override public String toString() { return "Credentials[redacted]"; }
     }
     record PasswordChange(String previous, String password) {}

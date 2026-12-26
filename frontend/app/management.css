@@ -1,8 +1,8 @@
 .admin-workspace, .manage-dialog {
-  --line: #dce1e5; --muted: #606d79; --green: #17614e;
-  color: #222e37; font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+  --line: #e1e1e1; --muted: #6d6d6d; --green: #17614e;
+  color: #2d2d2d; font: 14px/1.5 var(--font-body);
 }
-.admin-workspace { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 100svh; background: #f6f7f9; }
+.admin-workspace { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 100svh; background: #f7f7f7; }
 .manage-sidebar {
   display: flex; flex-direction: column; gap: 8px; background: #fff; padding: 0 10px 10px;
   border-right: 1px solid var(--line); position: sticky; height: 100svh; top: 0; overflow: auto;
@@ -13,10 +13,10 @@
 .manage-sidebar h2 { margin: 14px 10px 4px; font-size: 12px; color: var(--muted); font-weight: 500; }
 .manage-sidebar :is(a,footer button) {
   display: flex; align-items: center; gap: 9px; width: 100%; border-radius: var(--nc-radius-xs); padding: 8px 10px;
-  color: #33424d; text-decoration: none; margin: 2px 0;
+  color: #414141; text-decoration: none; margin: 2px 0;
 }
-.manage-sidebar :is(a,footer button):hover { background: #f2f5f6; }
-.manage-sidebar a[aria-current] { background: #e8f2ee; color: var(--green); font-weight: 650; }
+.manage-sidebar :is(a,footer button):hover { background: #f4f4f4; }
+.manage-sidebar a[aria-current] { background: #ededed; color: var(--green); font-weight: 650; }
 .manage-sidebar footer { margin-top: auto; border-top: 1px solid var(--line); padding-top: 8px; }
 .manage-work { min-width: 0; }
 .manage-work .guide-admin { background: transparent; padding: 18px 22px; color: inherit; font-size: inherit; min-height: auto; }
@@ -26,19 +26,19 @@
 .manage-work .guide-admin :is(.guide-admin-card, .guide-admin-metrics div), .manage-box {
   padding: 12px; background: white; border: 1px solid var(--line); border-radius: var(--nc-radius-sm); min-width: 0;
 }
-.manage-work .guide-admin h2, .manage-dialog h2 { font-size: 16px; font-weight: 650; color: #222e37; }
+.manage-work .guide-admin h2, .manage-dialog h2 { font-size: 16px; font-weight: 650; color: #2d2d2d; }
 .manage-work .guide-admin-distributions { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; }
 .manage-work .admin-feedback:empty { display: none; }
 .manage-work .admin-editor-head h2 { margin: 0; }
 .manage-work .admin-fields:has(.admin-filepath) > label:first-of-type { grid-column: 1/-1; }
 .manage-work .guide-admin-metrics dd { font-size: 22px; }
 :is(.manage-work .guide-admin,.manage-dialog) :where(button,select,input,textarea,.admin-file-button,.admin-editor-actions > a) {
-  margin: 0; min-width: 0; padding: 5px 9px; border: 1px solid #cdd5dc; border-radius: var(--nc-radius-xs);
+  margin: 0; min-width: 0; padding: 5px 9px; border: 1px solid #d5d5d5; border-radius: var(--nc-radius-xs);
   background: white; color: inherit; font: inherit; font-size: 13px; line-height: 20px;
 }
 :is(.manage-work,.manage-dialog) button:not(:disabled) { cursor: pointer; }
 :is(.manage-work .guide-admin,.manage-dialog) button:disabled { opacity: .5; cursor: default; }
-:is(.manage-work .guide-admin,.manage-dialog) button:hover:not(:disabled) { background: #f3f6f7; border-color: #9dafa9; }
+:is(.manage-work .guide-admin,.manage-dialog) button:hover:not(:disabled) { background: #f5f5f5; border-color: #a7a7a7; }
 :is(.manage-work .guide-admin,.manage-dialog) button.admin-primary { background: var(--green); border-color: var(--green); color: white; }
 :is(.manage-work .guide-admin,.manage-dialog) button.admin-primary:hover:not(:disabled) { background: #114f40; }
 :is(.manage-work .guide-admin,.manage-dialog) label { font-size: 13px; }
@@ -54,9 +54,9 @@
 .manage-filter.extra label { width: 166px; }
 .manage-scroll { overflow: auto; }
 .manage-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
-.manage-table :is(th,td) { padding: 8px 10px; border-bottom: 1px solid #e7ebed; white-space: nowrap; text-align: left; }
-.manage-table th { font-weight: 550; color: #485561; background: #f4f6f8; }
-.manage-table tr:hover { background: #f9fbfb; }
+.manage-table :is(th,td) { padding: 8px 10px; border-bottom: 1px solid #eaeaea; white-space: nowrap; text-align: left; }
+.manage-table th { font-weight: 550; color: #555555; background: #f6f6f6; }
+.manage-table tr:hover { background: #fafafa; }
 .manage-table td:not(:last-child) { max-width: 13rem; white-space: normal; overflow-wrap: anywhere; }
 .manage-table td.manage-title { min-width: 180px; max-width: 26rem; font-weight: 550; }
 .manage-table small, .manage-dialog small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; font-weight: 400; }
@@ -65,10 +65,10 @@
 .manage-work .guide-admin .manage-table td button { border: none; background: transparent; padding: 4px 0; }
 .manage-work .manage-table td button+button { margin-left: 14px; }
 .manage-work .manage-table td button:hover:not(:disabled) { background: transparent; text-decoration: underline; }
-.manage-table .state { display: inline-block; font-size: 12px; white-space: nowrap; color: #4b5967; background: #edf0f4; padding: 2px 6px; border-radius: var(--nc-radius-xs); }
-.state.published { color: var(--green); background: #e9f4ef; }
-.state.unlisted { color: #933b33; background: #faeeeb; }
-.state.updated { color: #835318; background: #f9f0e0; }
+.manage-table .state { display: inline-block; font-size: 12px; white-space: nowrap; color: #595959; background: #f0f0f0; padding: 2px 6px; border-radius: var(--nc-radius-xs); }
+.state.published { color: var(--green); background: #efefef; }
+.state.unlisted { color: #933b33; background: #f1f1f1; }
+.state.updated { color: #835318; background: #eeeeee; }
 .manage-pager,.manage-actions { justify-content: flex-end; margin-top: 12px; }
 .manage-pager { font-size: 13px; color: var(--muted); }
 .manage-pager [role=status] { margin-right: auto; }
@@ -79,7 +79,7 @@
   white-space: normal; overflow-wrap: anywhere;
 }
 .manage-group-list span { white-space: nowrap; font-size: 12px; color: var(--muted); }
-.manage-work .guide-admin .manage-group-list button[aria-pressed=true] { color: var(--green); background: #e8f2ee; font-weight: 650; }
+.manage-work .guide-admin .manage-group-list button[aria-pressed=true] { color: var(--green); background: #ededed; font-weight: 650; }
 .manage-rules { padding: 14px 18px; }
 .manage-rules header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; }
 .manage-rules header button { margin-left: auto; }

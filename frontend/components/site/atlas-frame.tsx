@@ -5,7 +5,7 @@ import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {MessageCircle, X, Maximize2, Minimize2} from 'lucide-react';
 import {projectsOf, type ContentDetail, type Catalog, type Entry, type Project, type Province, type Selection} from '@/lib/content';
-import type {MapMarker} from '@/lib/community';
+import type {ContentCard, MapMarker} from '@/lib/community';
 import {useCineWorks} from './use-cine-works';
 import {mapAddress, readAtlasState, readingAddress} from './atlas-state';
 import AtlasMapFallback, {type GlobeFocus} from './atlas-map-fallback';
@@ -15,6 +15,9 @@ import {useMember} from './member-session';
 import {TripDialog,useTripMarkers} from './trips';
 import {SheetHeader} from './guide-orb';
 import './home-edition.css';
+import ReadingRoute from './reading-route';
+import {warmReading} from './reading-request';
+import NeoResize from './neo-resize';
 import CommunityNav, {type ThemeMode} from './community-nav';
 
 const Globe = dynamic(() => import('./globe-atlas').catch(() => AtlasMapFallback), {ssr: false});
@@ -28,7 +31,7 @@ type AtlasContextValue = {
   neoFull:boolean; showGuide: boolean; showReaderGuide: (open:boolean) => void;
   quote: string; setQuote: (value:string) => void;
   province: string | null; navigate: (id: string | null) => void; worldView: boolean; setWorldView: (active: boolean) => void;
-  selection: Selection | null; openDetail: (selection: Selection, trigger?: HTMLElement) => void; closeDetail: () => void;
+  selection: Selection | null; openDetail: (selection: Selection, trigger?: HTMLElement, card?: ContentCard) => void; closeDetail: () => void;
   readingOrigin: (post: string, current: boolean) => DOMRectReadOnly | null;
   mode: ThemeMode; changeTheme: (mode: ThemeMode) => void;
   map: ReactNode; night: boolean; refreshCatalog: () => void;
@@ -110,7 +113,9 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   const agent = useRef<HTMLElement>(null);
   const focus = useRef<HTMLElement | null>(null);
   const postOrigin = useRef<{id: string; rect: DOMRectReadOnly} | null>(null);
-  const awaitingDetail = useRef('');
+  const [source,setSource] = useState('');
+  const [preview,setPreview] = useState<ContentCard>();
+  const [width,setWidth] = useState<number>();
   const hadDetail = useRef(false);
   const {province, selection, worldView} = readAtlasState(pathname, new URLSearchParams(params), catalog);
   const readingFull = Boolean(selection && (desktop === false || params.get('mode') === 'full'));
@@ -127,11 +132,14 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   const viewKey=(selection?.id??'')+':'+readingFull;
   const [lastView,setLastView]=useState(viewKey);
   if(lastView!==viewKey){setLastView(viewKey);setSheet(false);setQuote('');}
-  const showHome = pathname === '/' || Boolean(selection) || (desktop && guideRoute);
+  // A native history entry retains the underlying Next page, including its feed and scroll position.
+  const inlineReader = Boolean(selection && source && window.history.state?.atlasFromMap);
+  const background = inlineReader ? source : selection ? '/' : pathname;
+  const showHome = background === '/' || (desktop && background === '/guide/');
   const [homeVisited, setHomeVisited] = useState(Boolean(showHome));
   if (showHome && !homeVisited) setHomeVisited(true);
   const [savedMode, clock] = useSyncExternalStore(subscribeTheme, themeSnapshot, serverTheme).split(':');
-  const mode = override ?? savedMode as ThemeMode;
+  const mode = override ?? (user ? savedMode as ThemeMode : 'auto');
   const night = mode === 'auto' ? clock === '1' : mode === 'night';
 
   useEffect(() => {
@@ -156,7 +164,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
 
   function changeTheme(next: ThemeMode) {
     setOverride(next);
-    try {localStorage.setItem('neocraft-theme', next);} catch { /* Keep the choice for this visit. */ }
+    try {if(user)localStorage.setItem('neocraft-theme', next);} catch { /* Keep the choice for this visit. */ }
   }
 
   const refreshCatalog = useCallback(() => {
@@ -196,10 +204,6 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   useEffect(() => {
     if (selection) {
       hadDetail.current = true;
-      if (awaitingDetail.current === pathname) {
-        history.replaceState({...history.state, atlasFromMap: true}, '', location.href);
-        awaitingDetail.current = '';
-      }
       return;
     }
     if (!hadDetail.current) return;
@@ -243,13 +247,15 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
     if(ids.length&&reveal)moveTo(null,false);
   }
 
-  function openDetail(next: Selection, trigger?: HTMLElement) {
+  function openDetail(next: Selection, trigger?: HTMLElement, card?: ContentCard) {
     maximize(false);
     setSheet(false);
     if(next.id.startsWith('cine:')) {
       router.push('/cine/works/'+next.id.split(':')[1]+'/');
       return;
     }
+    setPreview(card);
+    warmReading(next);
     const address = readingAddress(next, {province, worldView}, new URL(location.href));
     if (selection) {
       history.replaceState({atlasFromMap: history.state?.atlasFromMap === true}, '', address);
@@ -257,8 +263,8 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
       const active = document.activeElement;
       focus.current = trigger ?? (active instanceof HTMLElement ? active : null);
       postOrigin.current = next.kind === 'post' && trigger ? {id: next.id, rect: trigger.getBoundingClientRect()} : null;
-      awaitingDetail.current = address.split('?')[0];
-      router.push(address, {scroll: false});
+      setSource(pathname);
+      history.pushState({atlasFromMap:true}, '', address);
     }
   }
 
@@ -296,16 +302,18 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
     province, navigate, worldView, setWorldView, selection, openDetail, closeDetail, readingOrigin, map, mode, changeTheme, night, expanded, setExpanded,
     entries, provinces, projects, refreshCatalog,
   }}>
-    <div className="community-shell" data-edition={pathname === '/' || Boolean(selection) || undefined} data-guide-open={Boolean(desktop && showGuide && !readingFull)}>
+    <div className="community-shell" style={width ? {'--neo-width':width+'px'} as React.CSSProperties : undefined} data-edition={background === '/' || undefined} data-guide-open={Boolean(desktop && showGuide && !readingFull)}>
       <TripDialog/>
-      <CommunityNav themeToggle={pathname === '/' && !selection ? {night, changeTheme} : undefined} pathname={pathname} blocked={Boolean(selection)}/>
+      <CommunityNav themeToggle={pathname === '/' && !selection ? {night, changeTheme} : undefined} pathname={background} blocked={Boolean(selection)}/>
       <div className="community-workspace">
         <div className="community-main" inert={neoFull}>
           {homeVisited && <div className="community-home-slot" hidden={!showHome} inert={Boolean(selection)}>{home}</div>}
-          {children}
+          <div className="community-route" inert={inlineReader}>{children}</div>
+          {inlineReader && <ReadingRoute initial={null} initialFull={false} card={preview}/>}
         </div>
         <aside ref={agent} id="neocraft-guide" data-full={neoFull} className="community-agent" hidden={!showGuide}
           data-sheet={overlay} data-standalone={guideRoute&&!desktop} aria-label="Neo" onKeyDown={e=>{if(overlay&&e.key==='Escape'&&!(e.target as HTMLElement).closest('dialog')){e.preventDefault();setSheet(false);}}}>
+          {desktop&&showGuide&&!overlay&&!neoFull&&<NeoResize resize={setWidth}/>}
           {overlay&&showGuide&&<SheetHeader close={()=>setSheet(false)}/>}
           {guide}
         </aside>

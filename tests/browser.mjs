@@ -49,7 +49,7 @@ async function checkComposerPictures(page) {
 async function signInReader(page) {
   const password=randomUUID();
   const result=await page.request.post(base+'/api/account/register',{headers:{Origin:new URL(base).origin},
-    data:{username:'reader'+randomUUID().slice(0,8),password,confirmPassword:password,agreementAccepted:true}});
+    data:{username:'reader'+randomUUID().slice(0,8),password,confirmPassword:password}});
   assert.equal(result.status(),200);
 }
 
@@ -61,7 +61,7 @@ async function pictures() {
     const headers = {Origin:new URL(base).origin};
     const signupPassword=randomUUID();
     const registration = await page.request.post(base+'/api/account/register', {headers,
-      data:{username:'配图'+randomUUID().slice(0,8),password:signupPassword,confirmPassword:signupPassword,agreementAccepted:true}});
+      data:{username:'配图'+randomUUID().slice(0,8),password:signupPassword,confirmPassword:signupPassword}});
     assert.equal(registration.status(),200);
     await page.goto(base+'/publish/');
     await checkComposerPictures(page);
@@ -318,9 +318,9 @@ async function mobile() {
     assert.equal(await page.getByRole('button', {name: /全屏阅读|返回浮窗/}).count(), 0);
     if (screenshots) await page.screenshot({path: resolve(screenshots, 'reading-mobile-full.png')});
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
-    await page.goto(base + '/content/post/singapore-tea-2025/#section-1');
-    await page.locator('.reading-dialog #section-1').waitFor();
-    assert.equal(new URL(page.url()).hash, '#section-1');
+    await page.goto(base + '/content/post/singapore-tea-2025/#source');
+    await page.locator('.reading-dialog #source').waitFor();
+    assert.equal(new URL(page.url()).hash, '#source');
     await page.getByRole('button', {name: '关闭阅读'}).click();
     await page.waitForURL(url => url.pathname === '/' && url.searchParams.get('view') === 'world');
     await page.goto(base + '/about/#overview');
@@ -487,14 +487,16 @@ async function community() {
     const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
     page.setDefaultTimeout(25_000);
     const title = '浏览器投稿 ' + randomUUID().slice(0, 8);
-    await page.goto(base + '/');
+    await page.goto(base + '/mine/');
     await page.getByRole('button', {name: '注册', exact: true}).click();
     await page.getByLabel('用户名').fill('网页验收' + randomUUID().slice(0, 8));
     const password = randomUUID();
     await page.getByLabel('密码', {exact: true}).fill(password);
     await page.getByLabel('确认密码').fill(password);
-    await page.locator('[name=agreementAccepted]').check();
+    assert.equal(await page.locator('[name=agreementAccepted]').count(),0);
     await page.getByRole('button', {name: '创建账号'}).click();
+    await page.locator('.community-profile-page').waitFor();
+    await page.goto(base + '/');
 
     const feature = page.getByRole('region', {name: '今日一艺'});
     await feature.getByRole('button', {name: /问问 Neo/}).waitFor();

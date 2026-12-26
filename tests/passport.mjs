@@ -12,7 +12,7 @@ async function student(width) {
   assert.equal((await api.get(endpoint)).status(),401);
   const password = randomUUID();
   const result = await api.post('/api/account/register', {headers, data:{
-    username:'手艺人'+randomUUID().slice(0,7),password,confirmPassword:password,agreementAccepted:true,
+    username:'手艺人'+randomUUID().slice(0,7),password,confirmPassword:password,
   }});
   assert.equal(result.status(),200);
   const member = (await result.json()).user.id;

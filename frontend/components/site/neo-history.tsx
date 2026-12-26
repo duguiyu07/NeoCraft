@@ -2,12 +2,10 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import * as z from 'zod/mini';
 import {History,PanelLeft,SquarePen,Trash2,X} from 'lucide-react';
 import {NeoQuota} from './community-account';
-import type {Run} from './trips';
+import type {Exchange} from './neo-transcript';
 import type {Options,Reference} from './neo-tools';
 
 export type Conversation={id:string;title:string;skill:'chat'|'trip';updatedAt:number;parentId?:string};
-type Exchange={seq:number;id:string;question:string;refs:string[];at:number;answer?:{
-  text:string;postId?:string;deletedRun?:boolean;run?:Run;sources?:{id:string;title:string;revision:number}[];suggestions?:string[];skipped?:string[]}};
 type Draft={text:string;refs:Reference[];options:Options;dirty?:boolean};
 const base='/api/guide/conversations';
 const conversationSchema=z.object({
@@ -22,7 +20,7 @@ const draftSchema=z.object({
 });
 export function readDraft(uid:string,id:string):Draft{
   try{
-    const raw=localStorage.getItem('neo:draft:'+uid+':'+id);
+    const raw=uid&&localStorage.getItem('neo:draft:'+uid+':'+id);
     if(raw)return draftSchema.parse(JSON.parse(raw));
   }catch{/* Treat unavailable, outdated or malformed storage as an empty draft. */}
   return {text:'',refs:[],options:{}};

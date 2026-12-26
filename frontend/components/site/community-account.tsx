@@ -208,6 +208,6 @@ export default function CommunityAccount({profileId}: {profileId?: string} = {})
   if (!checking && !error && user) return <CommunityProfile key={user.id} id={user.id} tools={{
     posts: <MyPosts/>, settings: <div className="settings-stack"><h2>设置</h2><ProfileSettings password={<PasswordForm/>}/><Preferences/></div>, logout: () => void logout(), loggingOut, notice,
   }}/>;
-  if (!checking && !error) return <main className="community-page account-entry"><div><h1>登录或注册</h1><SignIn/></div></main>;
+  if (!checking && !error && !user) return <main className="community-page account-entry"><SignIn/></main>;
   return <AccountLoading checking={checking} error={error} retry={retry}/>;
 }

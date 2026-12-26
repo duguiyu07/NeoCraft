@@ -16,7 +16,7 @@ async function create() {
   const api = await request.newContext({baseURL,extraHTTPHeaders:{Origin:baseURL}});
   const password = randomUUID();
   const {user} = await json(api.post('/api/account/register',{data:{username:'对读'+randomUUID().slice(0,6),
-    password,confirmPassword:password,agreementAccepted:true}}));
+    password,confirmPassword:password}}));
   const member = user.id;
   const current = () => json(api.get(base));
   const set = async matching => json(api.put(base,{data:{...await current(),matching,
