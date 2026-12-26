@@ -11,7 +11,7 @@ from datetime import date, datetime
 import httpx
 
 from .contracts import TripItem, TripLink, TripWeather, Usage
-from .model import BudgetExceeded, GatewayError, completion
+from .gateway import BudgetExceeded, GatewayError, completion
 from .travel_sources import CITIES, distance
 from .travel_tools import Result, Tools, ZONE
 

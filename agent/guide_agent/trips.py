@@ -13,7 +13,7 @@ from .contracts import GuideRequest, Reply, Trip, TripItem, TripLink, Usage
 from .decisions import travel_turn
 from .itinerary import build
 from .mock_trips import simulate
-from .model import BudgetExceeded
+from .gateway import BudgetExceeded
 from .slots import normalize_city
 from .travel_sources import CITIES, DESTINATIONS
 from .travel_tools import Tools, ZONE
