@@ -498,6 +498,7 @@ async function community() {
     await page.locator('.community-profile-page').waitFor();
     await page.goto(base + '/');
 
+    await page.getByLabel('开始新对话').click();
     const feature = page.getByRole('region', {name: '今日一艺'});
     await feature.getByRole('button', {name: /问问 Neo/}).waitFor();
     assert.equal((await page.request.get(base + '/neo.webp')).status(), 200);
@@ -540,18 +541,20 @@ async function community() {
     await signInReader(mobilePage);
     await mobilePage.goto(base + '/');
     await mobilePage.locator('.community-globe-canvas').waitFor();
-    const inline = mobilePage.locator('#craft-inline').getByRole('region', {name: '今日一艺'});
-    await inline.getByRole('button', {name: /问问 Neo/}).waitFor();
+    assert.equal(await mobilePage.locator('#interests .craft-feature,#craft-inline .craft-feature').count(),0);
+    await mobilePage.locator('.guide-orb').click();
+    await mobilePage.getByLabel('开始新对话').click();
+    await mobilePage.locator('#neocraft-guide .craft-question').waitFor();
+    await mobilePage.getByLabel('收起陪读').click();
     if (screenshots) await mobilePage.screenshot({path: resolve(screenshots, 'neo-home-mobile.png')});
     assert(await mobilePage.evaluate(() => {
       const hero = document.querySelector('#home-map').getBoundingClientRect();
       const canvas = document.querySelector('.community-globe-canvas').getBoundingClientRect();
       const map = document.querySelector('.community-globe-frame').getBoundingClientRect();
-      const feature = document.querySelector('#craft-inline .craft-feature').getBoundingClientRect();
       const feed = document.querySelector('#interests').getBoundingClientRect();
       const nav = document.querySelector('.community-bottom-nav').getBoundingClientRect();
       return canvas.top > hero.top && canvas.bottom < hero.bottom && map.height <= 560
-        && feature.top < nav.top && feature.bottom <= feed.top;
+        && feed.top >= hero.bottom - 2 && nav.top > hero.top;
     }));
     await mobilePage.getByRole('button', {name: '全屏展开地球'}).click();
     await mobilePage.waitForFunction(() => {

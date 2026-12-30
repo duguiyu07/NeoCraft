@@ -33,26 +33,39 @@ try{
   await send('我们聊聊陶瓷吧');
   const last=panel.locator('.chat-bubble[data-role=user]').filter({hasText:'我们聊聊陶瓷吧'});
   await last.waitFor();
-  const reopen=async minutes=>{
+  const records=await (await page.request.get('/api/guide/conversations')).json();
+  const id=records[0].id;
+  const rows=await (await page.request.get('/api/guide/conversations/'+id+'/messages')).json();
+  const at=rows[0].answer.answeredAt;
+  assert(Number.isFinite(at));
+  async function clock(delta){
+    await page.evaluate(now=>{Date.now=()=>now;},at+delta);
+  }
+  async function reopen(delta){
     await page.getByLabel('隐藏Neo').click();
-    await page.evaluate(minutes=>{
-      window.realNow??=Date.now;
-      Date.now=()=>window.realNow()+minutes*60000;
-    },minutes);
-    await Promise.all([page.waitForResponse(r=>r.url().endsWith('/messages')),page.getByRole('button',{name:'问Neo',exact:true}).click()]);
-  };
-  await reopen(119);
+    await clock(delta);
+    await Promise.all([page.waitForResponse(r=>r.url().endsWith('/conversations?page=0')),
+      page.getByRole('button',{name:'问Neo',exact:true}).click()]);
+    await page.waitForTimeout(200);
+  }
+  await reopen(299000);
+  await last.waitFor();
+  await reopen(300000);
   await last.waitFor();
   await input.fill('尚未发送的需求');
-  await reopen(180);
+  await clock(301000);
+  await page.getByLabel('全屏',{exact:true}).click();
+  await page.getByLabel('退出全屏').click();
   await last.waitFor();
   assert.equal(await input.inputValue(),'尚未发送的需求');
-  await input.fill('');
-  await reopen(180);
+  await reopen(301000);
   await last.waitFor({state:'detached'});
+  await panel.locator('.craft-feature').waitFor();
+  assert.equal(await input.inputValue(),'');
   await page.getByLabel('展开历史对话').click();
   await page.getByTitle('我们聊聊陶瓷吧').click();
   await last.waitFor();
+  assert.equal(await input.inputValue(),'尚未发送的需求');
   assert.deepEqual(errors,[]);
   console.log('PASS sidebar idle protection, draft and history');
 }catch(error){await snap('idle-failure');console.log(errors);throw error;}

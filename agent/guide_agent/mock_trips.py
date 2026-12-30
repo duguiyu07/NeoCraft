@@ -1,10 +1,9 @@
 """Offline fixtures for GUIDE_MODEL_MODE=mock. Never used to interpret live requests."""
 import re
-from datetime import date, timedelta
 
 from .contracts import TripItem
 from .brief import checkpoint, destination_prompt
-from .slots import CALENDAR, CITY, apply_explicit, asked, normalize_city, normalize_origin
+from .slots import explicit_date, CITY, apply_explicit, asked, normalize_city, normalize_origin
 
 DELEGATE = re.compile(r"(?:你)?帮我选|你来定|你决定|随便安排|^随便[吧。！!]*$|全都可以")
 
@@ -19,25 +18,9 @@ def parse(params, query, today, last_question=""):
         p["origin"] = normalize_origin(p["origin"])
     if p.get("city") and p["city"] == p.get("origin"):
         p["origin"] = "当地"
-    when = CALENDAR.search(query)
-    if when:
-        try:
-            start = date(int(when[1] or today.year), int(when[2]), int(when[3]))
-            if not when[1] and start < today:
-                start = start.replace(year=today.year+1)
-            p["date"] = start.isoformat() if start >= today else ""
-        except ValueError:
-            p["date"] = ""
-    elif "周末" in query:
-        p["date"] = (today+timedelta(days=5-today.weekday()+(7 if "下周末" in query or today.weekday()==6 else 0))).isoformat()
-    elif weekday := re.search(r"(?<!一)(下|本|这)?(?:周|星期)([一二三四五六日天])",query):
-        target="一二三四五六日".index(weekday[2].replace("天","日"))
-        offset=target-today.weekday()
-        p["date"]=(today+timedelta(days=offset+7 if weekday[1]=="下" or offset<0 else offset)).isoformat()
-    elif "后天" in query:
-        p["date"]=(today+timedelta(days=3 if "大后天" in query else 2)).isoformat()
-    elif "明天" in query or "今天" in query:
-        p["date"] = (today+timedelta(days=int("明天" in query))).isoformat()
+    when = explicit_date(query, today)
+    if when is not None:
+        p["date"] = when
     if DELEGATE.search(query) or (asked("days", last_question) and query in ("都可以", "几天都行")):
         defaults = {"days":"2", "date":"待定", "budget":"不限", "origin":"当地", "people":"1"}
         for key, value in defaults.items():

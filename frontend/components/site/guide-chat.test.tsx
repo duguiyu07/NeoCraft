@@ -5,7 +5,7 @@ import {beforeEach,expect,it,vi} from 'vitest';
 const state={
   skill:'trip' as 'trip'|'chat',
   draftText:'继续规划',
-  restored:false,
+  restored:false,article:true,
   rows:[] as Array<{seq:number;id:string;question:string;refs:string[];at:number;answer?:{
     text:string;postId?:string;run?:{id:string;status:string;summary:string;updatedAt:number;options?:Record<string,string>};
     sources?:{id:string;title:string;revision:number}[];suggestions?:string[]}}>,
@@ -48,12 +48,12 @@ vi.mock('./trips',()=>({
   BriefCard:({run}:{run:{id:string;status:string}})=><div data-brief={run.id}>{run.status}</div>,
   refreshTrips:()=>{},
 }));
-vi.mock('./neo-tools',()=>({PostPicker:()=>null,TripTools:()=>null}));
+vi.mock('./neo-tools',()=>({PostPicker:()=>null}));
 vi.mock('./member-session',()=>({useMember:()=>({user:{id:'member-1'},checking:false})}));
 vi.mock('./visitor-privacy',()=>({useVisitorPrivacy:()=>({preferences:{ai:true,enabled:true},record:()=>{},refreshPreferences:()=>{}})}));
 vi.mock('./atlas-frame',()=>({useAtlas:()=>({
   article:{postRevision:7,restricted:false,metadata:{slug:'eastern-style',title:'做东方题材越久，越觉得真正的中式感'}},
-  selection:{id:'eastern-style'},
+  selection:state.article?{id:'eastern-style'}:null,
   quote:'真正的中式感',
   setQuote:()=>{},
   showGuide:true,
@@ -71,8 +71,8 @@ vi.mock('./atlas-frame',()=>({useAtlas:()=>({
 
 vi.mock('./neo-history',()=>({
   HistoryNav:()=>null,
-  shouldRenew:()=>false,
-  readDraft:()=>({text:state.draftText,refs:[],options:{},dirty:false}),
+
+  readDraft:()=>({text:state.draftText,refs:[]}),
   storeDraft:()=>{},
   useCloud:(_uid:string,restore:(rows:typeof state.rows,older:boolean)=>void)=>{
     if(state.rows.length&&!state.restored){state.restored=true;restore(state.rows,false);}
@@ -83,12 +83,13 @@ vi.mock('./neo-history',()=>({
       error:'',
       cursor:undefined,
       busy:()=>{},
+      unlink:()=>{},
       prepare:async()=>{},
       accepted:()=>{},
       start:()=>{},
       open:()=>{},
       load:async()=>{},
-      stillIdle:async()=>false,
+      cancelOpening:()=>{},reopen:async()=>{},
       resumeTrip:async()=>{},
     };
   },
@@ -97,13 +98,14 @@ vi.mock('./neo-history',()=>({
 import GuideChat from './guide-chat';
 
 beforeEach(()=>{
+  state.article=true;
   state.submitted=null;
   state.rows=[];
   state.restored=false;
   state.draftText='继续规划';
 });
 
-it('omits postId, revision, and focus from /api/guide/chat payload when planningMode is true',async()=>{
+it('does not reactivate travel mode from a legacy skill flag',async()=>{
   const requests:Array<Record<string,unknown>>=[];
   const fetchMock=vi.fn(async(_url:string,init?:RequestInit)=>{
     requests.push(JSON.parse(String(init?.body??'{}')));
@@ -123,10 +125,10 @@ it('omits postId, revision, and focus from /api/guide/chat payload when planning
   await state.submitted!({preventDefault:()=>{}});
 
   expect(requests).toHaveLength(2);
-  expect(requests[0].skill).toBe('trip');
-  expect(requests[0]).not.toHaveProperty('postId');
-  expect(requests[0]).not.toHaveProperty('revision');
-  expect(requests[0]).not.toHaveProperty('focus');
+  expect(requests[0].skill).toBeUndefined();
+  expect(requests[0]).toHaveProperty('postId');
+  expect(requests[0]).toHaveProperty('revision');
+  expect(requests[0]).toHaveProperty('focus');
 
   expect(requests[1].skill).toBeUndefined();
   expect(requests[1].postId).toBe('eastern-style');
@@ -135,16 +137,16 @@ it('omits postId, revision, and focus from /api/guide/chat payload when planning
   vi.unstubAllGlobals();
 });
 
-it('hides article dividers in trip mode even for a turn with an article scope',()=>{
+it('preserves article dividers in old conversations',()=>{
   state.skill='trip';
   state.rows=[{seq:1,id:'legacy-trip',question:'去杭州',refs:[],at:1700000000000,
     answer:{text:'想玩几天？',postId:'eastern-style'}}];
   const html=renderToStaticMarkup(<GuideChat/>);
   expect(html).toContain('想玩几天？');
-  expect(html).not.toContain('查看原帖');
+  expect(html).toContain('查看原帖');
 });
 
-it('shows the first draft or completed card once per trip, skipping pending turns',()=>{
+it('shows the latest draft or completed card once per trip, skipping pending turns',()=>{
   state.skill='trip';
   state.rows=['waiting','draft','done','done'].map((status,i)=>({
     seq:i+1,id:'question-'+i,question:'继续',refs:[],at:1700000000000+i,
@@ -152,7 +154,7 @@ it('shows the first draft or completed card once per trip, skipping pending turn
   }));
   const html=renderToStaticMarkup(<GuideChat/>);
   expect(html.match(/data-brief="first"/g)).toHaveLength(1);
-  expect(html).toContain('data-brief="first">draft');
+  expect(html).toContain('data-brief="first">done');
   expect(html).toContain('data-brief="second">done');
 });
 
@@ -182,4 +184,15 @@ it('does not inject post divider or原文1 on travel turns without postId/source
   const readHtml=renderToStaticMarkup(<GuideChat/>);
   expect(readHtml).toContain('查看原帖');
   expect(readHtml).toContain('原文1');
+});
+
+it('keeps every turn in one bubble log without the recommendation deck',()=>{
+  state.article=false;
+  state.skill='chat';
+  state.rows=['第一问','继续'].map((question,i)=>({seq:i+1,id:'q'+i,at:1000+i,refs:[],question,answer:{text:'回复'+i}}));
+  const html=renderToStaticMarkup(<GuideChat/>);
+  expect(html).toContain('第一问');
+  expect(html).toContain('继续');
+  expect(html).not.toContain('paper-deck');
+  expect(html).not.toContain('轮对话');
 });

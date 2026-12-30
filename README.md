@@ -4,7 +4,7 @@
 
 ---
 
-[Try NeoCraft online](https://cr.salmon-isle.com) · [Changelog](CHANGELOG.md) · [v0.5.1 release notes](docs/v0.5.1.md)
+[Try NeoCraft online](https://cr.salmon-isle.com) · [Changelog](CHANGELOG.md)
 
 Guests can browse public posts, chat with Neo, plan trips, and play in Baiyi Town. Reloading clears guest progress. Sign in to save new activity, publish, comment, like, or bookmark posts.
 
@@ -14,7 +14,7 @@ The guest allowance defaults to 20,000 tokens per day and stays separate from ac
 
 - **Explore the globe.** Discover living traditions, local crafts, and stories from cities around the world on an interactive 3D map.
 - **Share your interests.** Publish posts with photos, join discussions, or read with an AI guide that suggests related stories and can remember your interests with your permission.
-- **Plan a trip with Neo.** Reference up to ten posts, refine a private itinerary across devices, and keep or delete a travel brief independently of the conversation.
+- **Plan a trip with Neo.** Turn on travel mode in the current chat to check transport, accommodation, or weather. Neo automatically saves generated briefs for members. Edits update the same brief, which you can keep or delete independently of the chat.
 - **Try a craft.** Visit Baiyi Town to design a Bai tie-dye pattern, solve Yuxian paper-cutting puzzles, and save your creations.
 
 NeoCraft uses a Next.js 16 and React 19 frontend written in TypeScript, with WebGL for the globe and Phaser 4 for the interactive town. The Java 21 and Spring Boot 4 backend organizes the application by domain. Java manages access and application state, while Python handles semantic search and language model calls.

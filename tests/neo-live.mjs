@@ -65,7 +65,9 @@ try{
   assert.equal(hotelURL.searchParams.get('adult'),'2');
   assert.match(stay.detail,/2 晚含税总价/);
   const amount=offers.reduce((sum,i)=>sum+i.cost,0).toLocaleString('zh-CN');
-  await page.locator('.neo-brief').getByText('已列费用小计 ¥'+amount).waitFor();
+  await page.locator('.neo-brief .neo-run').click();
+  await page.locator('.neo-dialog').getByText('已列费用小计 ¥'+amount).waitFor();
+  await page.getByLabel('关闭简报').click();
   assert((await (await page.request.get('/api/guide/trips/markers')).json()).some(m=>m.id===first.run.id));
   await page.goto('/mine/?view=neo');
   await page.locator('.neo-history .neo-run').click();
@@ -79,6 +81,7 @@ try{
   await snap('live-stops');
   await page.locator('.neo-resume').click();
   await page.locator('.neo-brief').waitFor();
+  await page.getByRole('button',{name:'旅游规划',exact:true}).click();
   const update=await send('改成两天');
   assert.equal(update.run.id,first.run.id);
   const revised=await getTrip(update.run.id);

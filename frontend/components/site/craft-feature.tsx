@@ -1,6 +1,6 @@
 "use client";
 
-import {ArrowUpRight, Info, Plane, MessageCircle} from 'lucide-react';
+import {ArrowUpRight, Info} from 'lucide-react';
 import {articleHref, type Entry} from '@/lib/content';
 import {useAtlas} from './atlas-frame';
 import {stories} from './craft-stories';
@@ -15,13 +15,13 @@ export function PhotoCredit({story}: {story: typeof stories[number]}) {
   </details>;
 }
 
-export default function CraftFeature({story, position, total, move, inline, ask, busy, open, plan}: {
+export default function CraftFeature({story, position, total, move, ask, busy}: {
   story: Feature; position: number; total: number; move: (offset: number) => void;
-  inline: boolean; ask: () => void; busy: boolean; open: () => void; plan?: () => void;
+  ask: () => void; busy: boolean;
 }) {
   const {openDetail} = useAtlas();
   const post = {kind: 'post', id: story.slug} as const;
-  return <section className="craft-feature" data-placement={inline ? 'inline' : 'side'} aria-label="今日一艺">
+  return <section className="craft-feature" data-placement="side" aria-label="今日一艺">
     <PaperDeck label="篇工艺" position={position} total={total} move={move} loop>
       <a className="craft-article" href={articleHref(post)} onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -36,9 +36,5 @@ export default function CraftFeature({story, position, total, move, inline, ask,
         {story.question}
       </button>
     </PaperDeck>
-    {!inline && <div className="craft-links">
-      <button aria-label="打开对话" title="打开对话" onClick={open}><MessageCircle size={19}/></button>
-      {plan && <button aria-label="旅游规划" title="旅游规划" disabled={busy} onClick={plan}><Plane size={19}/></button>}
-    </div>}
   </section>;
 }

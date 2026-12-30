@@ -18,12 +18,39 @@ class GuideRunsTest {
     }
 
     @Test void distinguishesReadingAndPhysicalTravel() {
-        var req=new Request(UUID.randomUUID(), UUID.randomUUID(),List.of(),null,null,null);
-        assertFalse(GuideRuns.mockPlanning(req,"帮我规划路线"));
-        assertFalse(GuideRuns.mockPlanning(req,"带我逛逛站内的茶文化贴文"));
-        assertFalse(GuideRuns.mockPlanning(req,"下一站"));
-        assertTrue(GuideRuns.mockPlanning(req,"参考这篇贴文帮我规划旅行"));
-        assertTrue(GuideRuns.mockPlanning(req,"周末去杭州玩两天，怎么走"));
+        assertFalse(GuideRuns.travelIntent("帮我规划路线"));
+        assertFalse(GuideRuns.travelIntent("带我逛逛站内的茶文化贴文"));
+        assertFalse(GuideRuns.travelIntent("下一站"));
+        assertTrue(GuideRuns.travelIntent("参考这篇贴文帮我规划旅行"));
+        assertTrue(GuideRuns.travelIntent("周末去杭州玩两天，怎么走"));
+    }
+
+    @Test void savesTypedBriefWithoutItineraryFields() {
+        var db = org.mockito.Mockito.mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        var json = new tools.jackson.databind.ObjectMapper();
+        var clock = java.time.Clock.fixed(java.time.Instant.ofEpochMilli(900), java.time.ZoneOffset.UTC);
+        var runs = new GuideRuns(db, null, null, json, clock, true);
+        var attempt = new GuideRuns.Attempt("7", UUID.randomUUID(), UUID.randomUUID(), null, 0, false);
+        var notes = Map.of("text","青瓷烧制笔记");
+        runs.saveBrief(attempt, "notes", "done", "青瓷", notes, true);
+        org.mockito.Mockito.verify(db).update(
+            org.mockito.ArgumentMatchers.contains("INSERT INTO guide_run"),
+            org.mockito.ArgumentMatchers.eq(attempt.id().toString()), org.mockito.ArgumentMatchers.eq("7"),
+            org.mockito.ArgumentMatchers.eq("notes"), org.mockito.ArgumentMatchers.eq(attempt.token().toString()),
+            org.mockito.ArgumentMatchers.eq("done"), org.mockito.ArgumentMatchers.eq("青瓷"),
+            org.mockito.ArgumentMatchers.eq(json.writeValueAsString(notes)),
+            org.mockito.ArgumentMatchers.eq(900L), org.mockito.ArgumentMatchers.eq(true));
+    }
+
+    @Test void onlyConfirmedSuggestionsBecomeTravelRequirements() {
+        var offer=new Message("assistant","开启旅行模式后，我可以接着这个问题帮你查询或规划。要开启吗？");
+        var weather=new Message("user","杭州天气");
+        var flight=new Message("user","上海机票");
+        var answer=new Message("assistant","天气晴");
+        var current=new Message("user","去杭州玩两天");
+        assertEquals(List.of(weather,answer,current),GuideService.travelContext(List.of(
+                weather,offer,new Message("user","开启旅行模式"),answer,flight,offer,current)));
+        assertFalse(GuideRuns.travelIntent("不用查天气了"));
     }
 
     @Test void rejectsInvalidCoordinatesAndWeatherReferences() {

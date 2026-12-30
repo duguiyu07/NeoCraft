@@ -30,7 +30,6 @@ const time=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hour
 type Props={
   messages:Saved[];
   entries:Entry[];
-  planningMode:boolean;
   queued:number;
   retryScope:string|null;
   busy:boolean;
@@ -38,10 +37,13 @@ type Props={
   openPost:(id:string)=>void;
 };
 
-export function GuideMessages({messages,entries,planningMode,queued,retryScope,busy,retry,openPost}:Props){
+export function GuideMessages({messages,entries,queued,retryScope,busy,retry,openPost}:Props){
   const latest=messages.at(-1);
-  const dividers=planningMode?null:postDividers(messages,entries);
-  const shown=new Set<string>();
+  const dividers=postDividers(messages,entries);
+  const latestBrief=new Map<string,Saved>();
+  for(const item of messages){
+    if(item.run&&(item.run.status==='done'||item.run.status==='draft'))latestBrief.set(item.run.id,item);
+  }
 
   // Keep native links for new tabs. In-tab navigation shares the map's history and focus handling.
   function openSource(id:string){
@@ -57,8 +59,7 @@ export function GuideMessages({messages,entries,planningMode,queued,retryScope,b
     const post=dividers?.get(item.id);
     const prev=messages[i-1];
     const run=item.run;
-    const currentCard=run&&(run.status==='done'||run.status==='draft')&&!shown.has(run.id)?run:null;
-    if(currentCard)shown.add(currentCard.id);
+    const currentCard=run&&latestBrief.get(run.id)===item?run:null;
     const newDay=!prev||date.format(prev.at)!==date.format(item.at);
     return <Fragment key={item.id}>
       {(newDay||item.at-prev.at>=300000)&&<time className="bubble-date" dateTime={new Date(item.at).toISOString()}>
@@ -83,7 +84,7 @@ export function GuideMessages({messages,entries,planningMode,queued,retryScope,b
 
          {item.link&&<Link href={item.link}>{'前往我的'}</Link>}
        </div>)}
-      {currentCard&&<BriefCard run={currentCard}/>}
+      {currentCard&&<div className="chat-bubble" data-role="assistant"><BriefCard run={currentCard}/></div>}
     </Fragment>;
   });
 }

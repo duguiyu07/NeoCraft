@@ -23,8 +23,6 @@ import CommunityNav, {type ThemeMode} from './community-nav';
 const Globe = dynamic(() => import('./globe-atlas').catch(() => AtlasMapFallback), {ssr: false});
 type AtlasContextValue = {
   gallery: ReturnType<typeof useCineWorks>;
-  craftSlot: HTMLDivElement | null;
-  setCraftSlot: (node: HTMLDivElement | null) => void;
   article: ContentDetail | null; setArticle: (value: ContentDetail | null) => void;
   zoomMap: (factor:number)=>void;
   markPosts:(ids:string[],reveal?:boolean)=>void;
@@ -78,7 +76,6 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   const params = useSearchParams();
   const [catalog, setCatalog] = useState(initial);
   const [markers, setMarkers] = useState(initialMarkers);
-  const [craftSlot,setCraftSlot] = useState<HTMLDivElement | null>(null);
   const [marked,setMarked]=useState<{ids:string[];owner?:string;query?:string}>({ids:[]});
   const discover = pathname.replace(/\/$/, '') === '/discover';
   const workQuery = discover ? params.get('q')?.trim() ?? '' : marked.query ?? '';
@@ -297,7 +294,7 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
   </div>;
 
   return <AtlasContext.Provider value={{
-    gallery, craftSlot, setCraftSlot,
+    gallery,
     article: article?.metadata.slug===selection?.id ? article : null, setArticle, quote, setQuote, neoFull, showGuide, showReaderGuide, zoomMap, markPosts,
     province, navigate, worldView, setWorldView, selection, openDetail, closeDetail, readingOrigin, map, mode, changeTheme, night, expanded, setExpanded,
     entries, provinces, projects, refreshCatalog,
@@ -326,7 +323,6 @@ export default function AtlasFrame({catalog: initial, initialMarkers, home, guid
         inert={readingFull}
         aria-controls="neocraft-guide" aria-label={showGuide ? '隐藏Neo' : '显示Neo'}
         onClick={() => {
-          if(!guideOpen)window.dispatchEvent(new Event('neo-reopen'));
           maximize(false);setGuideOpen(open=>!open);
         }}>
         {showGuide ? <X size={17}/> : <MessageCircle size={21}/>}{!showGuide&&<span>Neo</span>}

@@ -4,7 +4,7 @@
 
 ## Contribution workflow
 
-For each product version bump, add a short entry at the top of [the changelog](CHANGELOG.md) covering features, fixes, and related refactoring.
+Maintain one [changelog](CHANGELOG.md) for all versions. Add a short entry at the top for each version covering features, fixes, related refactoring, and any required migration. Keep reusable setup and recovery steps in this guide.
 
 Start by describing what you want to change. If you use a coding agent, you can give it this instruction followed by your idea.
 

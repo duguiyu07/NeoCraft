@@ -36,6 +36,21 @@ import static cn.neocraft.guide.GuideContract.*;
 public class GuideService {
     private static final Logger LOG = LoggerFactory.getLogger(GuideService.class);
     private static final String UNAVAILABLE = "Neo暂时无法回复，请稍后重试。";
+    private static final String OFFER = "开启旅行模式后，我可以接着这个问题帮你查询或规划。要开启吗？";
+
+    // Keep the visible conversation intact. Only confirmed requests are travel requirements.
+    static List<Message> travelContext(List<Message> messages) {
+        var context=new java.util.ArrayList<Message>();
+        for(int i=0;i<messages.size();i++){
+            Message message=messages.get(i);
+            if("assistant".equals(message.role()) && OFFER.equals(message.content()) && !context.isEmpty()){
+                if(i+1<messages.size() && "开启旅行模式".equals(messages.get(i+1).content()))i++;
+                else context.removeLast();
+            }else context.add(message);
+        }
+        return context;
+    }
+
     private final Map<CallKey, Call> calls = new ConcurrentHashMap<>();
     private final Clock clock;
     private final PrivacyStore privacy;
@@ -98,7 +113,7 @@ public class GuideService {
         boolean pending = false;
         String outcome = "unavailable";
         Usage usage = null;
-        GuideRuns.Attempt attempt=null;
+
         try {
             slot = slots.tryAcquire();
             if (!slot) return ResponseEntity.status(503).header("Retry-After", "1")
@@ -114,8 +129,14 @@ public class GuideService {
             Reading reading = reading(request);
             String question=messages.getLast().content();
             boolean mock="mock".equals(status.providerId());
-            boolean planning=request.runId()!=null || "trip".equals(request.skill()) ||
-                request.conversationId()==null && mock && GuideRuns.mockPlanning(request,question);
+            boolean planning="trip".equals(request.skill());
+            if(!planning&&runs.canSuggest(question)){
+                var offer=Map.<String,Object>of("text",OFFER,"offerTrip",true);
+                history.finish(request,offer);
+                completed=true;
+                return ResponseEntity.ok(offer);
+            }
+            if(planning)messages=travelContext(messages);
             if(mock&&!planning&&question.matches("(请|帮我|给我|想)*规划(一条|一下)?路线[。？！]?")){
                 var reply=Map.<String,Object>of("text","想在站内阅读，还是计划实地出行？","local",true,
                     "suggestions",List.of("站内阅读路线","实地旅行"));
@@ -150,14 +171,8 @@ public class GuideService {
             if (call.cancelled) return failure(403, "此对话已停止", trace);
 
             long deadline = started + timeout;
-            GuideRoute route;
-            if (!mock && !planning && turn.refs().isEmpty() && request.conversationId() == null) {
-                var selection = call.ask(new AgentRequest(request.id(), trace, deadline, status.providerId(),
-                        messages, List.of(), null, budget, null, null, true));
-                route = GuideRoute.selected(selection, budget);
-            } else {
-                route = new GuideRoute(planning, budget, null);
-            }
+            // Travel intent alone can suggest the skill, never grant tool access.
+            GuideRoute route=new GuideRoute(planning,budget,null);
             if (!mock && !route.planning() && turn.refs().isEmpty() && plan.context() == null) {
                 plan = exploration.prepare(uid, request, siteQuery);
             }
@@ -171,13 +186,14 @@ public class GuideService {
             }
             Reading enriched = exploration.enrich(request, reading, messages.getLast().content());
             if (clock.millis() >= deadline) throw new TimeoutException();
-            if (route.planning()) attempt = runs.start(guest ? null : uid, request);
-            var run = attempt;
+            var attempt = planning ? runs.start(guest ? null : uid, request) : null;
             var result = plan.direct() != null
                     ? new Result((String) plan.direct().get("text"), "conversation", null, List.of(), null, List.of())
                     : registry.validate(call.ask(new AgentRequest(request.id(), trace, deadline, status.providerId(),
-                            messages, catalog, enriched, route.remaining(), plan.context(), run == null ? null : run.input())));
-            if ((run == null) != (result.trip() == null)) throw new GuideRegistry.InvalidReply();
+                            messages, catalog, enriched, route.remaining(), plan.context(), attempt == null ? null : attempt.input())));
+            if (!planning && (result.trip()!=null || "lookup".equals(result.outcome())))
+                throw new GuideRegistry.InvalidReply();
+            var run = result.trip()==null ? null : attempt;
             usage = result.usage();
             usage = route.totalUsage(usage);
             Result answer = new Result(result.text(), result.outcome(), result.action(), result.choices(), usage,
@@ -252,8 +268,6 @@ public class GuideService {
                 if(pending)try{history.abort(request);}catch(DataAccessException ex){LOG.warn("History cleanup failed {}",trace);}
                 call.cancel();
                 if (reserved) release(reservation);
-                if(!guest && attempt!=null)try{runs.fail(attempt,"cancelled".equals(outcome));}
-                catch(DataAccessException error){LOG.warn("Could not finalize trip {}",trace);}
             }
             if (slot) slots.release();
             calls.remove(key, call);

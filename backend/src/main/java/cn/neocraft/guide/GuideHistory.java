@@ -86,7 +86,7 @@ class GuideHistory {
         db.update("""
             DELETE r FROM guide_run r JOIN guide_exchange e ON e.answer->>'$.run.id'=r.id
             JOIN guide_conversation c ON e.conversation_id=c.id
-            WHERE c.member_id=? AND c.id=? AND r.member_id=? AND COALESCE(JSON_LENGTH(r.detail,'$.items'),0)=0
+            WHERE c.member_id=? AND c.id=? AND r.member_id=? AND r.saved=FALSE
             """,uid,id.toString(),uid);
         db.update("DELETE FROM guide_conversation WHERE member_id=? AND id=?",uid,id.toString());
     }
@@ -155,7 +155,7 @@ class GuideHistory {
             if (!text.isBlank()) messages.add(new Message("assistant", text));
         }
         messages.add(current);
-        if(refs.isEmpty()&&(c.skill().equals("trip")||current.content().matches("(?s).*(贴文|攻略|之前|刚才|引用|这些|那篇|参考|文章|上面|其中|再推荐).*"))) {
+        if(refs.isEmpty()&&("trip".equals(req.skill())||current.content().matches("(?s).*(贴文|攻略|之前|刚才|引用|这些|那篇|参考|文章|上面|其中|再推荐).*"))) {
             refs=db.query("""
                 SELECT refs FROM guide_exchange WHERE conversation_id=? AND answer->>'$.explicitRefs'='true'
                 ORDER BY seq DESC LIMIT 1
@@ -174,18 +174,29 @@ class GuideHistory {
     public void finish(Request req,Map<String,Object> reply) {
         if(req.conversationId()==null)return;
         var saved=new LinkedHashMap<>(reply);
+        long answeredAt=clock.millis();
+        saved.put("answeredAt",answeredAt);
         if(req.postId()!=null&&!reply.containsKey("run"))saved.put("postId",req.postId());
         if(req.references()!=null&&!req.references().isEmpty())saved.put("explicitRefs",true);
         if(db.update("UPDATE guide_exchange SET answer=? WHERE request_id=? AND conversation_id=? AND answer IS NULL",
             json.writeValueAsString(saved),req.id().toString(),req.conversationId().toString())!=1)
             throw conflict("对话已删除或请求已结束");
-        db.update("UPDATE guide_conversation SET updated_at=?,skill=IF(?, 'trip',skill) WHERE id=?",
-            clock.millis(),reply.containsKey("run"),req.conversationId().toString());
+        db.update("UPDATE guide_conversation SET updated_at=? WHERE id=?",
+            answeredAt,req.conversationId().toString());
     }
 
     void abort(Request req) {
-        if(req.conversationId()!=null)db.update("DELETE FROM guide_exchange WHERE request_id=? AND conversation_id=? AND answer IS NULL",
-            req.id().toString(),req.conversationId().toString());
+        if(req.conversationId()==null)return;
+        String id=req.conversationId().toString();
+        if(db.update("DELETE FROM guide_exchange WHERE request_id=? AND conversation_id=? AND answer IS NULL",
+                req.id().toString(),id)>0){
+            db.update("""
+                UPDATE guide_conversation SET updated_at=COALESCE((
+                  SELECT COALESCE(CAST(answer->>'$.answeredAt' AS UNSIGNED), started_at)
+                  FROM guide_exchange WHERE conversation_id=? ORDER BY seq DESC LIMIT 1
+                ),0) WHERE id=?
+                """,id,id);
+        }
     }
 
     void visit(String uid,String post) {

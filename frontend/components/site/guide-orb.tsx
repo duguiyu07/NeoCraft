@@ -21,17 +21,7 @@ export default function GuideOrb({unread}:{unread:number}){
   const path=usePathname();
   const view=useSearchParams().get('view');
   const editing=path==='/mine/'&&(view==='permissions'||view==='passport');
-  const {showGuide,showReaderGuide,expanded,selection,craftSlot}=useAtlas();
-  const [feedVisible,setFeedVisible]=useState(false);
-  const home=path==='/'&&!expanded&&!selection&&desktop===false;
-  useEffect(()=>{
-    if(!home||!craftSlot)return;
-    const feed=document.getElementById('interests');
-    if(!feed)return;
-    const observer=new IntersectionObserver(([entry])=>setFeedVisible(entry.isIntersecting));
-    observer.observe(feed);
-    return ()=>observer.disconnect();
-  },[home,craftSlot]);
+  const {showGuide,showReaderGuide}=useAtlas();
   const [position,move]=useState<Position>({left:false,bottom:96});
   const drag=useRef<{x:number;y:number;start:Position;id:number;moved:boolean}|null>(null);
   useEffect(()=>{
@@ -45,7 +35,7 @@ export default function GuideOrb({unread}:{unread:number}){
     window.addEventListener('resize',resize);
     return ()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);};
   },[user]);
-  if(desktop!==false||showGuide||editing||(home&&feedVisible))return null;
+  if(desktop!==false||showGuide||editing)return null;
   return createPortal(<div className="neo-dock" style={{bottom:position.bottom,[position.left?'left':'right']:10}}
     onPointerDown={e=>{
       if(!e.isPrimary||e.button!==0)return;
@@ -76,7 +66,7 @@ export default function GuideOrb({unread}:{unread:number}){
       drag.current=null;
     }}>
     <button type="button" className="guide-orb" aria-label={unread?'问Neo，'+unread+' 条未读消息':'问Neo'}
-      aria-controls="neocraft-guide" onClick={()=>{window.dispatchEvent(new Event('neo-reopen'));showReaderGuide(true);}}>
+      aria-controls="neocraft-guide" onClick={()=>showReaderGuide(true)}>
       {unread>0&&<span>{unread>99?'99+':unread}</span>}
     </button>
   </div>,document.body);

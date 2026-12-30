@@ -123,7 +123,7 @@ class Reply(BaseModel):
     trip: Trip | None = None
     text: MessageText
     planTrip: bool | None = None
-    outcome: Literal["selection", "matched", "ambiguous", "unmatched", "conversation"]
+    outcome: Literal["lookup", "selection", "matched", "ambiguous", "unmatched", "conversation"]
     action: Action | None = None
     choices: list[Action] | None = None
     usage: Usage | None = None

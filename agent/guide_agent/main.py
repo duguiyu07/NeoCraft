@@ -13,7 +13,7 @@ from .contracts import GuideRequest, Reply
 from .gateway import BudgetExceeded, GatewayError, Settings
 from .model import generate, text_card
 from .navigation import navigate
-from .trips import plan
+from .travel_chat import travel_chat
 from .decisions import classify_trip
 from .retrieval import router
 
@@ -77,7 +77,7 @@ def build_app(settings: Settings | None = None, transport=None):
                     call.cancel()
                 await asyncio.gather(*pending, return_exceptions=True)
 
-    app = FastAPI(version="0.5.1", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(version="0.5.2", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
     def authenticated(authorization: str = Header(default="")):
         expected = ("Bearer " + config.internal_key).encode()
@@ -130,7 +130,7 @@ def build_app(settings: Settings | None = None, transport=None):
             if body.classifyTrip:
                 return await classify_trip(config, request.app.state.client, body)
             if body.trip is not None:
-                return await plan(config,request.app.state.client,body)
+                return await travel_chat(config, request.app.state.client, body)
             action = None if body.context else navigate(body.messages[-1].content, body.catalog)
             return action or await generate(config, request.app.state.client, body.messages, body.reading, body.budget, body.context)
 

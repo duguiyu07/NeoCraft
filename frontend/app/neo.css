@@ -36,11 +36,6 @@
   --rim:#b4b4b4;--wash:#eeeeee;--ink:#404040;--bounce:5.1s;
   width:min(25cqw,84px);top:6px;animation-delay:-3.4s;
 }
-.community-agent .paper-card .chat-bubble[data-failed] {max-width:calc(100% - 42px)}
-.paper-card .neo-welcome {
-  display:grid;justify-items:center;gap:18px;padding:clamp(18px,5vh,54px) 0;
-  background:var(--nc-soft);
-}
 .bubble-suggestions[data-topics=true] button::after{
   content:"";position:absolute;bottom:12%;right:23%;width:12%;height:5%;border-radius:50%;
   rotate:-32deg;background:#fff9;
@@ -119,39 +114,21 @@
 }
 
 .neo-guest-note{display:block;margin-top:6px;font-size:13px;font-weight:400;color:var(--nc-muted)}
-.neo-welcome{text-align:center;font-size:20px;font-weight:650;color:var(--nc-strong)}
-.community-guide-panel:has(.neo-welcome) .bubble-chat{justify-content:center}
-.community-guide-panel:has(.neo-welcome) .bubble-log{flex:1;justify-content:safe flex-end}
-.community-guide-panel:has(.neo-welcome) .bubble-compose{padding-bottom:4px}
-.community-agent:not([data-sheet=true]) .bubble-chat:has(.neo-welcome) .bubble-log{flex:0 1 auto}
 /* Shared Neo conversation shell */
 .community-guide-toggle.neo-max[aria-expanded=true]{right:54px}
 .community-agent .community-guide-panel{position:relative;isolation:isolate}
 .community-agent .bubble-chat{padding-top:39px}
 .community-agent .bubble-compose{flex:none;min-width:0;max-height:65dvh;overflow:auto;scrollbar-width:thin}
-.community-agent .bubble-chat:has(.neo-welcome) .bubble-compose{display:grid!important;gap:9px}
-.community-agent .bubble-chat:has(.neo-welcome) .neo-input{order:0!important}
-.community-agent .bubble-chat:has(.neo-welcome) .bubble-log{min-height:0}
 .neo-input:has(.neo-plan-start) {grid-template-columns:auto auto minmax(0,1fr);gap:4px}
 .neo-input .neo-plan-start {padding:8px}
-.paper-card .neo-photo {flex:none;width:100%;height:clamp(90px,23dvh,240px);position:relative}
-.neo-photo > [role=img] {height:100%;background:center 46% / cover}
-.neo-photo .craft-credit {top:6px;right:6px;z-index:1}
-.community-agent .paper-card .neo-photo + .chat-bubble[data-role=user] {background:none;padding:0 6px}
-.community-agent[data-sheet=true] .paper-card .neo-photo {display:none}
-.community-agent[data-sheet=true] .paper-card .bubble-log {gap:6px}
-.community-agent[data-sheet=true] .paper-card .chat-bubble {font-size:15px;line-height:1.6}
-.community-agent[data-sheet=true] .paper-card .chat-bubble[data-role=user] {padding:5px 6px;font-weight:650}
-.community-agent[data-sheet=true] .paper-controls button {height:34px}
-.community-agent[data-sheet=true] .paper-controls {margin-top:-4px}
 .neo-input:not(:has(.neo-attach)){grid-template-columns:1fr}
-.neo-nav,.neo-panel,.neo-mode,.neo-attach,.neo-chips,.neo-plan-start,.neo-import,.neo-brief{color:var(--nc-ink)}
-:is(.neo-nav,.neo-mode,.neo-chips,.neo-panel) button,.neo-attach,.neo-plan-start,.neo-more,.neo-import{
+.neo-nav,.neo-panel,.neo-attach,.neo-chips,.neo-plan-start,.neo-brief{color:var(--nc-ink)}
+:is(.neo-nav,.neo-chips,.neo-panel) button,.neo-attach,.neo-plan-start,.neo-more{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;color:inherit;
   border-radius:12px;cursor:pointer;font-size:14px;line-height:1.35;transition:background .16s
 }
-:is(.neo-nav,.neo-mode,.neo-panel) button:not(:disabled):hover,.neo-attach:hover,.neo-chips button,.neo-plan-start:hover,.neo-import:hover,.neo-more:hover{background:var(--nc-soft)}
-:is(.neo-nav,.neo-mode,.neo-panel) button:disabled{opacity:.5;cursor:default}
+:is(.neo-nav,.neo-panel) button:not(:disabled):hover,.neo-attach:hover,.neo-chips button,.neo-plan-start:hover,.neo-more:hover{background:var(--nc-soft)}
+:is(.neo-nav,.neo-panel) button:disabled{opacity:.5;cursor:default}
 .neo-nav{position:absolute;left:0;top:0;z-index:3;pointer-events:auto}
 .neo-nav[data-open=true]{display:flex;flex-direction:column;bottom:0;width:min(304px,100%);padding:17px 14px;background:var(--nc-paper);border:1px solid var(--nc-line);border-radius:18px;box-shadow:0 16px 52px #0002}
 .neo-nav-head{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
@@ -182,21 +159,11 @@ body:has(.community-agent[data-full=true]),body:has(.neo-panel[open]){overflow:h
 .community-agent[data-full=true] .bubble-compose:focus-within{border-color:var(--nc-accent)}
 .community-agent[data-full=true] .neo-input form{border:0;box-shadow:none;background:none;padding:0}
 .community-agent[data-full=true] .neo-input input{font-size:16px;padding:10px 0}
-.community-agent[data-full=true] .bubble-chat:has(.neo-welcome) .bubble-compose{order:0;padding:20px 22px}
-.community-agent[data-full=true] .bubble-chat:has(.neo-welcome) .neo-input{min-height:72px;align-items:start}
-.community-agent[data-full=true] .neo-welcome{display:grid;justify-items:center;text-align:center;gap:22px}
-.community-agent[data-full=true] .neo-welcome strong{font-size:clamp(23px,2.4vw,34px);letter-spacing:-.04em}
-.neo-preview{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px auto}
-.neo-preview span{font-size:13px;color:var(--nc-strong);background:var(--nc-soft);border-radius:12px;padding:8px}
-[data-full=true] .neo-preview{gap:16px}
-[data-full=true] .neo-preview span{display:grid;place-items:center;width:150px;height:100px;font-size:16px;background:linear-gradient(140deg,var(--nc-paper),var(--nc-soft));border:1px solid var(--nc-line);border-radius:20px}
-.neo-plan-start,.neo-mode .neo-tag,.neo-attach{justify-self:start;border:1px solid var(--nc-line);color:var(--nc-strong);background:var(--nc-soft)}
-.neo-mode,.neo-chips{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-.neo-mode button,.neo-chips button,.neo-plan-start{font-size:13px;padding:7px 8px;overflow-wrap:anywhere}
+.neo-plan-start,.neo-attach{justify-self:start;border:1px solid var(--nc-line);color:var(--nc-strong);background:var(--nc-soft)}
+.neo-chips{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.neo-chips button,.neo-plan-start{font-size:13px;padding:7px 8px;overflow-wrap:anywhere}
 .neo-chips button{max-width:100%;text-align:left}
 .neo-chips svg{flex:none}
-.neo-import{display:flex;flex-direction:column;width:100%;padding:20px;border:1px dashed var(--nc-line);border-radius:15px;color:var(--nc-strong)}
-.neo-import small{color:var(--nc-muted)}
 .neo-panel{margin:auto;max-width:calc(100vw - 22px);width:430px;padding:0;border:1px solid var(--nc-line);background:var(--nc-paper);border-radius:23px;box-shadow:0 20px 90px #0f0f0f38;max-height:90dvh}
 .neo-panel::backdrop{background:#10101070;backdrop-filter:blur(5px)}
 .neo-panel>section{display:flex;flex-direction:column;padding:18px 22px;gap:16px;max-height:88dvh}
@@ -205,10 +172,6 @@ body:has(.community-agent[data-full=true]),body:has(.neo-panel[open]){overflow:h
 .neo-panel nav{justify-content:flex-start;gap:6px}
 .neo-panel button[aria-pressed=true]:not(.neo-tile){background:var(--nc-soft);color:var(--nc-strong);font-weight:650}
 .neo-panel input,.neo-picker-bar label{min-width:0;background:var(--nc-soft);color:inherit;font-size:14px;border:0;padding:10px;border-radius:10px}
-.neo-options{display:grid;gap:16px;overflow:auto}
-.neo-options strong{display:block;margin-bottom:8px;font-size:14px}
-.neo-options button{margin:3px;border:1px solid var(--nc-line);padding:9px 13px}
-.neo-options input[type=number]{width:76px;text-align:center}
 .neo-panel footer{border-top:1px solid var(--nc-line);padding-top:12px;gap:5px}
 .neo-panel footer button:first-child{margin-right:auto}
 .neo-panel footer span{font-size:13px;color:var(--nc-muted)}
@@ -250,21 +213,27 @@ body:has(.community-agent[data-full=true]),body:has(.neo-panel[open]){overflow:h
 }
 @media(max-width:1023px){
   .community-agent[data-sheet=true] .neo-nav{top:0;left:0}
-  .community-agent[data-sheet=true] .bubble-chat{padding-top:28px}
+  .community-agent[data-sheet=true] .bubble-chat{padding-top:38px}
   .community-agent .bubble-compose{max-height:45dvh}
-  .neo-preview{display:none}
 }
 
 .neo-brief{flex:none}
 .neo-overview{font-size:14px;line-height:1.8}
-.neo-mode .neo-tag{flex-shrink:0}
 @media(max-width:1023px){
-  .community-agent[data-sheet=true] .neo-import{padding:8px}
-  .community-agent[data-sheet=true] .neo-import small{display:none}
   .community-agent[data-sheet=true] .bubble-compose{max-height:min(47dvh,70%)}
 }
 
-.neo-preview span{display:grid;justify-items:center;gap:9px}
-.neo-preview svg{width:24px;height:24px;stroke-width:1.5}
-[data-full=true] .neo-preview span{height:132px;align-content:center;gap:15px;background:radial-gradient(ellipse at top left,var(--nc-soft),transparent),var(--nc-paper)}
-[data-full=true] .neo-preview svg{width:37px;height:37px;stroke-width:1.35}
+
+.neo-thread {
+  display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);
+  flex:1;min-height:0;min-width:0;
+}
+.neo-thread > .bubble-log,.neo-recommendations {grid-area:1/1;min-height:0}
+.neo-thread > .bubble-log {justify-content:safe flex-end}
+.neo-recommendations {container:neo-chat / size;display:grid;overflow:auto;align-content:safe center;pointer-events:auto}
+.neo-recommendations[data-fading=true] {pointer-events:none;z-index:1;animation:neo-fade-out .2s ease-out both}
+@keyframes neo-fade-out {from {opacity:1} to {opacity:0}}
+.neo-input .neo-plan-start[aria-pressed=true] {background:var(--nc-strong);color:var(--nc-paper)}
+.neo-thread .chat-bubble:has(.neo-brief){width:91%;white-space:normal}
+.neo-thread .neo-brief {margin:0;padding:0;border:0;background:none;box-shadow:none}
+.neo-thread .neo-brief .neo-run {margin:0;padding:0;background:transparent}
